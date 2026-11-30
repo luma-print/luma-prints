@@ -586,3 +586,42 @@ test('a customer can accept low resolution and the order is flagged for the shop
   const admin = await (await fetch(base + '/admin', { headers: ADMIN })).text();
   assert.match(admin, /customer accepted low resolution/);
 });
+
+
+test('a double-sided designed holiday card stores both files and keeps pack prices', async () => {
+  const front = await stage('luma-card-5x7_front.jpg');
+  const back = await stage('luma-card-5x7_back.jpg');
+  const { status, json } = await orderStaged([front.json.id], [{
+    finish: 'invitations_matte', size: '5x7 (Pack of 25)', qty: 1, fileIndex: 0,
+    paper: 'Card stock 100 lb',
+    customerDesigned: true,
+    doubleSided: true,
+    backUpload: back.json.id
+  }]);
+  assert.equal(status, 200, JSON.stringify(json));
+  const order = saved(idFrom(json));
+  const line = order.items[0];
+  assert.equal(line.customerDesigned, true);
+  assert.equal(line.doubleSided, true);
+  assert.equal(line.originalName, 'luma-card-5x7_front.jpg');
+  assert.equal(line.backOriginalName, 'luma-card-5x7_back.jpg');
+  assert.ok(line.backFile);
+  assert.notEqual(line.file, line.backFile);
+  assert.equal(line.unit, 18);
+  assert.equal(line.lineTotal, 18);
+  assert.equal(order.files.length, 2);
+  assert.ok(order.files.some(f => f.originalName === 'luma-card-5x7_front.jpg' && f.attachmentName.startsWith('PRINT-AS-IS_customer-designed_')));
+  assert.ok(order.files.some(f => f.originalName === 'luma-card-5x7_back.jpg' && f.attachmentName.startsWith('PRINT-AS-IS_customer-designed_')));
+  const { summary, stripeLineItems, cleanupStaged } = require('../server');
+  assert.match(summary(order), /CUSTOMER-DESIGNED, print as-is · double-sided/);
+  assert.match(summary(order), /back: luma-card-5x7_back.jpg/);
+  const stripe = stripeLineItems(order.items, 0);
+  assert.match(stripe[0].price_data.product_data.name, /CUSTOMER-DESIGNED, print as-is · double-sided/);
+  const admin = await (await fetch(base + '/admin', { headers: ADMIN })).text();
+  assert.match(admin, /CUSTOMER-DESIGNED, print as-is · double-sided/);
+  assert.match(admin, /luma-card-5x7_front.jpg/);
+  assert.match(admin, /luma-card-5x7_back.jpg/);
+  cleanupStaged();
+  assert.equal(fs.existsSync(upPath(line.file)), true);
+  assert.equal(fs.existsSync(upPath(line.backFile)), true);
+});

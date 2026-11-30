@@ -186,8 +186,66 @@
     ];
   }
 
-  function templatesFor(product) {
-    return product === "card" ? cardTemplates() : photoTemplates();
+  function backMsgTexts(y, compact) {
+    y = y == null ? 0.64 : y;
+    return [
+      { id: "message", role: "message", text: "Thinking of you this season", x: 0.08, y: y, w: 0.84, fontId: "serif", fontSize: compact ? 0.036 : 0.04, color: "#2A2622", align: "center" },
+      { id: "from", role: "from", text: "With love", x: 0.08, y: y + (compact ? 0.12 : 0.14), w: 0.84, fontId: "body", fontSize: 0.028, color: "#5C534A", align: "center" }
+    ];
+  }
+
+  function cardBackTemplates() {
+    return [
+      { id: "blank", name: "Blank back", slots: [], texts: [] },
+      {
+        id: "back-photo",
+        name: "One photo",
+        slots: [{ id: "main", x: 0.10, y: 0.08, w: 0.80, h: 0.50 }],
+        texts: [
+          { id: "message", role: "message", text: "Thinking of you this season", x: 0.08, y: 0.64, w: 0.84, fontId: "serif", fontSize: 0.042, color: "#2A2622", align: "center" },
+          { id: "from", role: "from", text: "With love", x: 0.08, y: 0.80, w: 0.84, fontId: "body", fontSize: 0.03, color: "#5C534A", align: "center" }
+        ]
+      },
+      { id: "grid-2-side", name: "Two photos side by side", slots: gridSlots("p", 2, 1, { x: 0.07, y: 0.08, w: 0.86, h: 0.48 }, 0.02), texts: backMsgTexts(0.62) },
+      { id: "grid-2-stack", name: "Two photos stacked", slots: gridSlots("p", 1, 2, { x: 0.22, y: 0.06, w: 0.56, h: 0.54 }, 0.018), texts: backMsgTexts(0.66) },
+      {
+        id: "back-3",
+        name: "Three photos",
+        slots: [
+          { id: "hero", x: 0.08, y: 0.06, w: 0.84, h: 0.34 },
+          { id: "left", x: 0.08, y: 0.42, w: 0.40, h: 0.24 },
+          { id: "right", x: 0.52, y: 0.42, w: 0.40, h: 0.24 }
+        ],
+        texts: backMsgTexts(0.72, true)
+      },
+      { id: "back-4", name: "Four photos", slots: gridSlots("p", 2, 2, { x: 0.08, y: 0.05, w: 0.84, h: 0.60 }, 0.016), texts: backMsgTexts(0.70, true) },
+      {
+        id: "back-message",
+        name: "Personal message",
+        slots: [],
+        texts: [
+          { id: "greeting", role: "greeting", text: "A note from us", x: 0.10, y: 0.14, w: 0.80, fontId: "serif", fontSize: 0.055, color: "#2A2622", align: "center" },
+          { id: "message", role: "message", text: "May your days be warm, bright, and full of good company.", x: 0.12, y: 0.36, w: 0.76, fontId: "body", fontSize: 0.036, color: "#3A3734", align: "center" },
+          { id: "from", role: "from", text: "With love", x: 0.10, y: 0.68, w: 0.80, fontId: "serif", fontSize: 0.034, color: "#2A2622", align: "center" },
+          { id: "year", role: "year", text: YEAR, x: 0.10, y: 0.80, w: 0.80, fontId: "sans", fontSize: 0.026, color: "#5C534A", align: "center" }
+        ]
+      },
+      {
+        id: "back-greeting",
+        name: "Centered greeting",
+        slots: [],
+        texts: [
+          { id: "greeting", role: "greeting", text: "Happy Holidays", x: 0.08, y: 0.32, w: 0.84, fontId: "serif", fontSize: 0.08, color: "#2A2622", align: "center" },
+          { id: "message", role: "message", text: "from our home to yours", x: 0.10, y: 0.52, w: 0.80, fontId: "body", fontSize: 0.034, color: "#5C534A", align: "center" },
+          { id: "year", role: "year", text: YEAR, x: 0.10, y: 0.66, w: 0.80, fontId: "sans", fontSize: 0.028, color: "#5C534A", align: "center" }
+        ]
+      }
+    ];
+  }
+
+  function templatesFor(product, side) {
+    if (product === "card") return side === "back" ? cardBackTemplates() : cardTemplates();
+    return photoTemplates();
   }
 
   function isTwoPhotoTemplate(id) {
@@ -200,27 +258,45 @@
   }
 
   function maybeAutoOrientTwoPhoto() {
-    if (!studio.state || !isTwoPhotoTemplate(studio.state.templateId)) return;
-    var next = twoPhotoIdForSize(studio.state.sizeKey);
-    if (next !== studio.state.templateId) studio.state.templateId = next;
+    if (!studio.state) return;
+    function orient(page) {
+      if (!page || !isTwoPhotoTemplate(page.templateId)) return;
+      var next = twoPhotoIdForSize(studio.state.sizeKey);
+      if (next !== page.templateId) page.templateId = next;
+    }
+    if (studio.state.product === "card") {
+      orient(studio.state.front);
+      orient(studio.state.back);
+    } else orient(studio.state);
   }
 
-  function defaultTemplate(product) {
-    return templatesFor(product)[0];
+  function defaultTemplate(product, side) {
+    return templatesFor(product, side)[0];
   }
 
-  function clone(obj) {
-    return JSON.parse(JSON.stringify(obj));
+  function design(st) {
+    st = st || studio.state;
+    if (!st) return null;
+    if (st.product === "card") return st.side === "back" ? st.back : st.front;
+    return st;
   }
 
-  function uid(prefix) {
-    return (prefix || "id") + "-" + Math.random().toString(36).slice(2, 9);
+  function isBackDesigned(st) {
+    st = st || studio.state;
+    if (!st || st.product !== "card" || !st.back) return false;
+    if (st.back.templateId && st.back.templateId !== "blank") return true;
+    if ((st.back.stickers || []).length) return true;
+    if ((st.back.texts || []).some(function (t) { return t && t.text && String(t.text).trim() && !t._stock; })) {
+      var tpl = templatesFor("card", "back").find(function (t) { return t.id === st.back.templateId; });
+      var stock = {};
+      (tpl && tpl.texts || []).forEach(function (t) { stock[t.id] = t.text; });
+      return st.back.texts.some(function (t) { return t && t.text && String(t.text).trim() && t.text !== stock[t.id]; });
+    }
+    return false;
   }
 
-  function defaultState(opts) {
-    var product = opts.product || "photo";
-    var sizeKey = opts.sizeKey || (product === "card" ? "5x7 (Pack of 25)" : "4x6");
-    var tpl = templatesFor(product).find(function (t) { return t.id === opts.templateId; }) || defaultTemplate(product);
+  function pageFromTemplate(product, templateId, side) {
+    var tpl = templatesFor(product, side).find(function (t) { return t.id === templateId; }) || defaultTemplate(product, side);
     var slots = {};
     tpl.slots.forEach(function (s) { slots[s.id] = { photoId: null, zoom: 1, x: 0.5, y: 0.5, rotation: 0 }; });
     var texts = tpl.texts.map(function (t) {
@@ -238,18 +314,67 @@
       };
     });
     return {
-      product: product,
-      sizeKey: sizeKey,
       templateId: tpl.id,
       backgroundId: product === "card" ? "ivory" : "white",
       borderId: product === "photo" && tpl.id === "bleed" ? "none" : (tpl.id === "polaroid" ? "polaroid" : (product === "card" ? "none" : "white-medium")),
       borderColor: "#ffffff",
       radius: 0,
-      side: "front",
       slots: slots,
       texts: texts,
-      filters: { brightness: 0, contrast: 0, saturation: 0, look: "none" }
+      filters: { brightness: 0, contrast: 0, saturation: 0, look: "none" },
+      stickers: []
     };
+  }
+
+  function clone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function uid(prefix) {
+    return (prefix || "id") + "-" + Math.random().toString(36).slice(2, 9);
+  }
+
+  function defaultState(opts) {
+    var product = opts.product || "photo";
+    var sizeKey = opts.sizeKey || (product === "card" ? "5x7 (Pack of 25)" : "4x6");
+    if (product === "card") {
+      return {
+        product: "card",
+        sizeKey: sizeKey,
+        side: "front",
+        front: pageFromTemplate("card", opts.templateId, "front"),
+        back: pageFromTemplate("card", "blank", "back")
+      };
+    }
+    var page = pageFromTemplate("photo", opts.templateId, "front");
+    page.product = "photo";
+    page.sizeKey = sizeKey;
+    page.side = "front";
+    return page;
+  }
+
+  function normalizeState(st) {
+    if (!st) return st;
+    if (st.product === "card" && !st.front) {
+      st.front = {
+        templateId: st.templateId || "classic",
+        backgroundId: st.backgroundId || "ivory",
+        borderId: st.borderId || "none",
+        borderColor: st.borderColor || "#ffffff",
+        radius: st.radius || 0,
+        slots: st.slots || {},
+        texts: st.texts || [],
+        filters: st.filters || { brightness: 0, contrast: 0, saturation: 0, look: "none" },
+        stickers: st.stickers || []
+      };
+      st.back = pageFromTemplate("card", "blank", "back");
+    }
+    if (st.product === "card") {
+      if (!st.front.stickers) st.front.stickers = [];
+      if (st.back && !st.back.stickers) st.back.stickers = [];
+      if (!st.side) st.side = "front";
+    } else if (!st.stickers) st.stickers = [];
+    return st;
   }
 
   function el(tag, attrs, children) {
@@ -307,12 +432,324 @@
   };
 
   function currentTemplate() {
-    return templatesFor(studio.state.product).find(function (t) { return t.id === studio.state.templateId; }) || defaultTemplate(studio.state.product);
+    var st = studio.state;
+    var d = design();
+    if (!st || !d) return defaultTemplate("photo");
+    return templatesFor(st.product, st.side).find(function (t) { return t.id === d.templateId; }) || defaultTemplate(st.product, st.side);
   }
 
   function inches() {
     return parseInches(studio.state.sizeKey);
   }
+
+  var STICKER_GROUP = "holiday";
+
+  function stickerList() {
+    return [
+      { id: "snowflake", group: "holiday", name: "Snowflake", tintable: true, tint: "#5B8FA8", viewBox: "0 0 100 100", svg: function (c) { return '<g fill="none" stroke="'+c+'" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(50 50)">'+[0,60,120,180,240,300].map(function (a) { return '<g transform="rotate('+a+')"><path stroke-width="5" d="M0 0 L0 -42"/><path stroke-width="4" d="M-11 -22 L0 -14 L11 -22"/><path stroke-width="3.5" d="M-8 -34 L0 -28 L8 -34"/></g>'; }).join("")+'</g></g><circle cx="50" cy="50" r="6" fill="'+c+'"/>'; }, draw: function (g, s, c) { var K = global.Konva, wrap = iconWrap(g, s); for (var i = 0; i < 6; i++) { var arm = new K.Group({ x: 50, y: 50, rotation: i * 60 }); arm.add(new K.Line({ points: [0, 0, 0, -42], stroke: c, strokeWidth: 5, lineCap: "round", listening: false })); arm.add(new K.Line({ points: [-11, -22, 0, -14, 11, -22], stroke: c, strokeWidth: 4, lineCap: "round", lineJoin: "round", listening: false })); arm.add(new K.Line({ points: [-8, -34, 0, -28, 8, -34], stroke: c, strokeWidth: 3.5, lineCap: "round", listening: false })); wrap.add(arm); } wrap.add(new K.Circle({ x: 50, y: 50, radius: 6, fill: c, listening: false })); } },
+      { id: "ornament", group: "holiday", name: "Ornament", tintable: true, tint: "#B23A48", viewBox: "0 0 100 100", svg: function (c) { return '<path d="M46 18 h8 v8 h-8z" fill="#C4A36A"/><path d="M50 10 a6 6 0 0 1 0 8" fill="none" stroke="#C4A36A" stroke-width="3"/><circle cx="50" cy="60" r="30" fill="'+c+'"/><circle cx="40" cy="48" r="8" fill="#fff" opacity=".28"/><path d="M42 18 h16 v10 h-16z" fill="#C4A36A"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Path({ data: "M50 10 A6 6 0 0 1 50 18", stroke: "#C4A36A", strokeWidth: 3, fill: "transparent", listening: false })); w.add(new K.Rect({ x: 42, y: 16, width: 16, height: 10, fill: "#C4A36A", cornerRadius: 1, listening: false })); w.add(new K.Circle({ x: 50, y: 60, radius: 30, fill: c, listening: false })); w.add(new K.Circle({ x: 40, y: 48, radius: 8, fill: "rgba(255,255,255,.28)", listening: false })); } },
+      { id: "tree", group: "holiday", name: "Tree", tintable: true, tint: "#1F4E3D", viewBox: "0 0 100 100", svg: function (c) { return '<rect x="44" y="78" width="12" height="14" fill="#6B4A2B"/><path d="M50 8 L78 40 H62 L80 62 H20 L38 40 H22 Z" fill="'+c+'"/><path d="M50 8 L56 16 L50 14 L44 16 Z" fill="#C4A36A"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Rect({ x: 44, y: 78, width: 12, height: 14, fill: "#6B4A2B", listening: false })); w.add(new K.Line({ points: [50, 8, 78, 40, 62, 40, 80, 62, 20, 62, 38, 40, 22, 40], closed: true, fill: c, listening: false })); w.add(new K.Line({ points: [50, 8, 56, 16, 50, 14, 44, 16], closed: true, fill: "#C4A36A", listening: false })); } },
+      { id: "gift", group: "holiday", name: "Gift", tintable: true, tint: "#8A3B2A", viewBox: "0 0 100 100", svg: function (c) { return '<rect x="18" y="38" width="64" height="48" rx="3" fill="'+c+'"/><rect x="18" y="28" width="64" height="16" rx="2" fill="'+shade(c, -20)+'"/><rect x="46" y="28" width="8" height="58" fill="#C4A36A"/><rect x="18" y="48" width="64" height="8" fill="#C4A36A"/><path d="M50 28 C50 18 38 16 38 24 C38 30 50 30 50 28 C50 18 62 16 62 24 C62 30 50 30 50 28" fill="#C4A36A"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Rect({ x: 18, y: 38, width: 64, height: 48, cornerRadius: 3, fill: c, listening: false })); w.add(new K.Rect({ x: 18, y: 28, width: 64, height: 16, cornerRadius: 2, fill: shade(c, -20), listening: false })); w.add(new K.Rect({ x: 46, y: 28, width: 8, height: 58, fill: "#C4A36A", listening: false })); w.add(new K.Rect({ x: 18, y: 48, width: 64, height: 8, fill: "#C4A36A", listening: false })); w.add(new K.Path({ data: "M50 28 C50 18 38 16 38 24 C38 30 50 30 50 28 C50 18 62 16 62 24 C62 30 50 30 50 28", fill: "#C4A36A", listening: false })); } },
+      { id: "star", group: "holiday", name: "Star", tintable: true, tint: "#C4A36A", viewBox: "0 0 100 100", svg: function (c) { return '<polygon fill="'+c+'" points="50,8 61,38 94,38 67,58 77,90 50,72 23,90 33,58 6,38 39,38"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Star({ x: 50, y: 52, numPoints: 5, innerRadius: 16, outerRadius: 42, fill: c, listening: false })); } },
+      { id: "holly", group: "holiday", name: "Holly", tintable: true, tint: "#1F4E3D", viewBox: "0 0 100 100", svg: function (c) { return '<ellipse cx="36" cy="58" rx="28" ry="16" transform="rotate(-32 36 58)" fill="'+c+'"/><ellipse cx="68" cy="58" rx="28" ry="16" transform="rotate(32 68 58)" fill="'+shade(c, -15)+'"/><circle cx="44" cy="36" r="8" fill="#B23A48"/><circle cx="56" cy="34" r="8" fill="#9A2E3C"/><circle cx="50" cy="44" r="8" fill="#B23A48"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Ellipse({ x: 36, y: 58, radiusX: 28, radiusY: 16, rotation: -32, fill: c, listening: false })); w.add(new K.Ellipse({ x: 68, y: 58, radiusX: 28, radiusY: 16, rotation: 32, fill: shade(c, -15), listening: false })); w.add(new K.Circle({ x: 44, y: 36, radius: 8, fill: "#B23A48", listening: false })); w.add(new K.Circle({ x: 56, y: 34, radius: 8, fill: "#9A2E3C", listening: false })); w.add(new K.Circle({ x: 50, y: 44, radius: 8, fill: "#B23A48", listening: false })); } },
+      { id: "candy-cane", group: "holiday", name: "Candy cane", tintable: true, tint: "#B23A48", viewBox: "0 0 100 100", svg: function (c) { return '<path d="M62 18 C78 18 84 32 84 40 C84 50 74 54 66 54 C58 54 54 46 54 40 H66 C66 44 68 46 72 46 C76 46 78 44 78 40 C78 34 74 28 62 28 C42 28 36 46 36 62 V88 H48 V62 C48 48 52 36 62 18" fill="'+c+'"/><path d="M62 18 C70 22 74 30 74 38" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M54 48 L46 72" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M48 78 L46 88" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Path({ data: "M62 22 C78 22 86 34 86 42 C86 52 76 56 68 56 C60 56 56 48 56 42 H68 C68 46 70 48 74 48 C78 48 80 46 80 42 C80 36 76 30 64 30 C46 30 38 48 38 64 V90 H50 V64 C50 50 54 34 62 22 Z", fill: c, listening: false })); w.add(new K.Line({ points: [66, 24, 76, 36], stroke: "#fff", strokeWidth: 5, lineCap: "round", listening: false })); w.add(new K.Line({ points: [54, 50, 46, 72], stroke: "#fff", strokeWidth: 5, lineCap: "round", listening: false })); w.add(new K.Line({ points: [48, 80, 46, 90], stroke: "#fff", strokeWidth: 5, lineCap: "round", listening: false })); } },
+      { id: "santa-hat", group: "holiday", name: "Santa hat", tintable: true, tint: "#B23A48", viewBox: "0 0 100 100", svg: function (c) { return '<path d="M22 70 L50 12 L82 70 Z" fill="'+c+'"/><ellipse cx="50" cy="72" rx="36" ry="14" fill="#F4EFE8"/><circle cx="50" cy="14" r="10" fill="#F4EFE8"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Line({ points: [22, 70, 50, 12, 82, 70], closed: true, fill: c, listening: false })); w.add(new K.Ellipse({ x: 50, y: 72, radiusX: 36, radiusY: 14, fill: "#F4EFE8", listening: false })); w.add(new K.Circle({ x: 50, y: 14, radius: 10, fill: "#F4EFE8", listening: false })); } },
+      { id: "merry-christmas", group: "holiday", name: "Merry Christmas", tintable: true, tint: "#1F4E3D", viewBox: "0 0 160 56", badge: { text: "Merry Christmas", font: "Georgia, 'Times New Roman', serif", italic: true }, svg: function (c) { return badgeSvg("Merry Christmas", c, 160, 56, true); } },
+      { id: "happy-new-year", group: "holiday", name: "Happy New Year", tintable: true, tint: "#1F4E3D", viewBox: "0 0 160 56", badge: { text: "Happy New Year", font: "Georgia, 'Times New Roman', serif", italic: true }, svg: function (c) { return badgeSvg("Happy New Year", c, 160, 56, true); } },
+      { id: "feliz-navidad", group: "holiday", name: "Feliz Navidad", tintable: true, tint: "#8A3B2A", viewBox: "0 0 160 56", badge: { text: "Feliz Navidad", font: "Georgia, 'Times New Roman', serif", italic: true }, svg: function (c) { return badgeSvg("Feliz Navidad", c, 160, 56, true); } },
+      { id: "heart", group: "celebration", name: "Heart", tintable: true, tint: "#B23A48", viewBox: "0 0 100 100", svg: function (c) { return '<path fill="'+c+'" d="M50 86 C18 64 10 40 28 24 C38 16 50 22 50 34 C50 22 62 16 72 24 C90 40 82 64 50 86 Z"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Path({ data: "M50 86 C18 64 10 40 28 24 C38 16 50 22 50 34 C50 22 62 16 72 24 C90 40 82 64 50 86 Z", fill: c, listening: false })); } },
+      { id: "balloon", group: "celebration", name: "Balloon", tintable: true, tint: "#3D6B99", viewBox: "0 0 100 100", svg: function (c) { return '<ellipse cx="50" cy="42" rx="24" ry="30" fill="'+c+'"/><path d="M50 72 L46 78 L54 78 Z" fill="'+c+'"/><path d="M50 78 C44 88 58 90 50 98" fill="none" stroke="#5C534A" stroke-width="2"/><ellipse cx="42" cy="32" rx="7" ry="10" fill="#fff" opacity=".3"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Ellipse({ x: 50, y: 42, radiusX: 24, radiusY: 30, fill: c, listening: false })); w.add(new K.Line({ points: [50, 72, 46, 78, 54, 78], closed: true, fill: c, listening: false })); w.add(new K.Path({ data: "M50 78 C44 88 58 90 50 98", stroke: "#5C534A", strokeWidth: 2, fill: "transparent", listening: false })); w.add(new K.Ellipse({ x: 42, y: 32, radiusX: 7, radiusY: 10, fill: "rgba(255,255,255,.3)", listening: false })); } },
+      { id: "confetti", group: "celebration", name: "Confetti", tintable: true, tint: "#C4A36A", viewBox: "0 0 100 100", svg: function (c) { return '<rect x="14" y="18" width="10" height="16" rx="1" fill="'+c+'" transform="rotate(-20 19 26)"/><rect x="70" y="16" width="10" height="16" rx="1" fill="#B23A48" transform="rotate(18 75 24)"/><rect x="40" y="60" width="10" height="16" rx="1" fill="#1F4E3D" transform="rotate(-8 45 68)"/><circle cx="30" cy="70" r="6" fill="#3D6B99"/><circle cx="78" cy="58" r="6" fill="'+c+'"/><circle cx="52" cy="28" r="5" fill="#B23A48"/><rect x="58" y="74" width="12" height="8" fill="#3D6B99" transform="rotate(25 64 78)"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Rect({ x: 14, y: 18, width: 10, height: 16, cornerRadius: 1, fill: c, rotation: -20, listening: false })); w.add(new K.Rect({ x: 70, y: 16, width: 10, height: 16, cornerRadius: 1, fill: "#B23A48", rotation: 18, listening: false })); w.add(new K.Rect({ x: 40, y: 60, width: 10, height: 16, cornerRadius: 1, fill: "#1F4E3D", rotation: -8, listening: false })); w.add(new K.Circle({ x: 30, y: 70, radius: 6, fill: "#3D6B99", listening: false })); w.add(new K.Circle({ x: 78, y: 58, radius: 6, fill: c, listening: false })); w.add(new K.Circle({ x: 52, y: 28, radius: 5, fill: "#B23A48", listening: false })); w.add(new K.Rect({ x: 58, y: 74, width: 12, height: 8, fill: "#3D6B99", rotation: 25, listening: false })); } },
+      { id: "congrats", group: "celebration", name: "Congrats", tintable: true, tint: "#1F4E3D", viewBox: "0 0 160 56", badge: { text: "Congrats", font: "Georgia, 'Times New Roman', serif", italic: true }, svg: function (c) { return badgeSvg("Congrats", c, 160, 56, true); } },
+      { id: "cake", group: "celebration", name: "Birthday cake", tintable: true, tint: "#8A3B2A", viewBox: "0 0 100 100", svg: function (c) { return '<rect x="18" y="52" width="64" height="28" rx="3" fill="'+c+'"/><rect x="24" y="38" width="52" height="18" rx="3" fill="'+shade(c, 25)+'"/><rect x="32" y="24" width="8" height="16" fill="#F4EFE8"/><rect x="46" y="20" width="8" height="20" fill="#F4EFE8"/><rect x="60" y="24" width="8" height="16" fill="#F4EFE8"/><circle cx="36" cy="22" r="4" fill="#C4A36A"/><circle cx="50" cy="18" r="4" fill="#C4A36A"/><circle cx="64" cy="22" r="4" fill="#C4A36A"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Rect({ x: 18, y: 52, width: 64, height: 28, cornerRadius: 3, fill: c, listening: false })); w.add(new K.Rect({ x: 24, y: 38, width: 52, height: 18, cornerRadius: 3, fill: shade(c, 25), listening: false })); w.add(new K.Rect({ x: 32, y: 24, width: 8, height: 16, fill: "#F4EFE8", listening: false })); w.add(new K.Rect({ x: 46, y: 20, width: 8, height: 20, fill: "#F4EFE8", listening: false })); w.add(new K.Rect({ x: 60, y: 24, width: 8, height: 16, fill: "#F4EFE8", listening: false })); w.add(new K.Circle({ x: 36, y: 22, radius: 4, fill: "#C4A36A", listening: false })); w.add(new K.Circle({ x: 50, y: 18, radius: 4, fill: "#C4A36A", listening: false })); w.add(new K.Circle({ x: 64, y: 22, radius: 4, fill: "#C4A36A", listening: false })); } },
+      { id: "circle", group: "shapes", name: "Circle", tintable: true, tint: "#1F4E3D", viewBox: "0 0 100 100", svg: function (c) { return '<circle cx="50" cy="50" r="40" fill="'+c+'"/>'; }, draw: function (g, s, c) { iconWrap(g, s).add(new global.Konva.Circle({ x: 50, y: 50, radius: 40, fill: c, listening: false })); } },
+      { id: "square", group: "shapes", name: "Square", tintable: true, tint: "#1F4E3D", viewBox: "0 0 100 100", svg: function (c) { return '<rect x="16" y="16" width="68" height="68" rx="6" fill="'+c+'"/>'; }, draw: function (g, s, c) { iconWrap(g, s).add(new global.Konva.Rect({ x: 16, y: 16, width: 68, height: 68, cornerRadius: 6, fill: c, listening: false })); } },
+      { id: "diamond", group: "shapes", name: "Diamond", tintable: true, tint: "#1F4E3D", viewBox: "0 0 100 100", svg: function (c) { return '<polygon fill="'+c+'" points="50,8 92,50 50,92 8,50"/>'; }, draw: function (g, s, c) { iconWrap(g, s).add(new global.Konva.Line({ points: [50, 8, 92, 50, 50, 92, 8, 50], closed: true, fill: c, listening: false })); } },
+      { id: "badge", group: "shapes", name: "Badge", tintable: true, tint: "#C4A36A", viewBox: "0 0 100 100", svg: function (c) { return '<path fill="'+c+'" d="M50 8 L86 24 V56 C86 76 50 94 50 94 C50 94 14 76 14 56 V24 Z"/>'; }, draw: function (g, s, c) { iconWrap(g, s).add(new global.Konva.Path({ data: "M50 8 L86 24 V56 C86 76 50 94 50 94 C50 94 14 76 14 56 V24 Z", fill: c, listening: false })); } },
+      { id: "banner", group: "shapes", name: "Banner", tintable: true, tint: "#8A3B2A", viewBox: "0 0 140 60", svg: function (c) { return '<path fill="'+c+'" d="M6 8 H134 L122 30 L134 52 H6 L18 30 Z"/>'; }, draw: function (g, s, c) { var aspect = 140 / 60; var w = iconWrap(g, s, 140, 60); w.add(new global.Konva.Path({ data: "M6 8 H134 L122 30 L134 52 H6 L18 30 Z", fill: c, listening: false })); } },
+      { id: "burst", group: "shapes", name: "Burst", tintable: true, tint: "#C4A36A", viewBox: "0 0 100 100", svg: function (c) { return '<polygon fill="'+c+'" points="50,4 57,28 80,12 70,36 96,36 74,50 96,64 70,64 80,88 57,72 50,96 43,72 20,88 30,64 4,64 26,50 4,36 30,36 20,12 43,28"/>'; }, draw: function (g, s, c) { iconWrap(g, s).add(new global.Konva.Star({ x: 50, y: 50, numPoints: 12, innerRadius: 22, outerRadius: 46, fill: c, listening: false })); } },
+      { id: "ribbon", group: "shapes", name: "Ribbon", tintable: true, tint: "#B23A48", viewBox: "0 0 100 100", svg: function (c) { return '<circle cx="50" cy="42" r="16" fill="'+c+'"/><path d="M38 50 L22 88 L42 72 L50 54 Z" fill="'+c+'"/><path d="M62 50 L78 88 L58 72 L50 54 Z" fill="'+shade(c, -20)+'"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Circle({ x: 50, y: 42, radius: 16, fill: c, listening: false })); w.add(new K.Line({ points: [38, 50, 22, 88, 42, 72, 50, 54], closed: true, fill: c, listening: false })); w.add(new K.Line({ points: [62, 50, 78, 88, 58, 72, 50, 54], closed: true, fill: shade(c, -20), listening: false })); } },
+      { id: "plus", group: "shapes", name: "Plus", tintable: true, tint: "#1F4E3D", viewBox: "0 0 100 100", svg: function (c) { return '<rect x="40" y="16" width="20" height="68" rx="4" fill="'+c+'"/><rect x="16" y="40" width="68" height="20" rx="4" fill="'+c+'"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Rect({ x: 40, y: 16, width: 20, height: 68, cornerRadius: 4, fill: c, listening: false })); w.add(new K.Rect({ x: 16, y: 40, width: 68, height: 20, cornerRadius: 4, fill: c, listening: false })); } },
+      { id: "oval", group: "shapes", name: "Oval", tintable: true, tint: "#1F4E3D", viewBox: "0 0 100 100", svg: function (c) { return '<ellipse cx="50" cy="50" rx="42" ry="28" fill="'+c+'"/>'; }, draw: function (g, s, c) { iconWrap(g, s).add(new global.Konva.Ellipse({ x: 50, y: 50, radiusX: 42, radiusY: 28, fill: c, listening: false })); } },
+      { id: "tag", group: "shapes", name: "Tag", tintable: true, tint: "#5C534A", viewBox: "0 0 100 100", svg: function (c) { return '<path fill="'+c+'" d="M12 50 L40 18 H88 V82 H40 Z"/><circle cx="32" cy="50" r="6" fill="#F4EFE8"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Path({ data: "M12 50 L40 18 H88 V82 H40 Z", fill: c, listening: false })); w.add(new K.Circle({ x: 32, y: 50, radius: 6, fill: "#F4EFE8", listening: false })); } }
+    ];
+  }
+
+  function badgeSvg(text, c, w, h, italic) {
+    var ink = contrastInk(c);
+    return '<rect x="2" y="6" width="'+(w-4)+'" height="'+(h-12)+'" rx="14" fill="'+c+'"/><text x="'+ (w/2) +'" y="'+ (h/2+6) +'" text-anchor="middle" font-family="Georgia, Times New Roman, serif" font-style="'+(italic ? "italic" : "normal")+'" font-size="16" font-weight="700" fill="'+ink+'">'+text+'</text>';
+  }
+
+  function contrastInk(c) {
+    var h = (c || "#000").replace("#", "");
+    if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+    var r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    var y = (r * 299 + g * 587 + b * 114) / 1000;
+    return y > 160 ? "#2A2622" : "#FAF7F2";
+  }
+
+  function shade(hex, amt) {
+    var h = (hex || "#888888").replace("#", "");
+    if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+    var n = function (v) { return ("0" + Math.max(0, Math.min(255, v + amt)).toString(16)).slice(-2); };
+    return "#" + n(parseInt(h.slice(0, 2), 16)) + n(parseInt(h.slice(2, 4), 16)) + n(parseInt(h.slice(4, 6), 16));
+  }
+
+  function iconWrap(parent, size, vbW, vbH) {
+    vbW = vbW || 100;
+    vbH = vbH || 100;
+    var scale = size / Math.max(vbW, vbH);
+    var g = new global.Konva.Group({ x: -vbW * scale / 2, y: -vbH * scale / 2, scaleX: scale, scaleY: scale, listening: false });
+    parent.add(g);
+    return g;
+  }
+
+  function stickerById(id) {
+    return stickerList().find(function (s) { return s.id === id; });
+  }
+
+  function selectedSticker() {
+    if (!studio.selected || studio.selected.kind !== "sticker") return null;
+    var list = (design() && design().stickers) || [];
+    return list.find(function (s) { return s.id === studio.selected.id; }) || null;
+  }
+
+  function addSticker(type) {
+    var def = stickerById(type);
+    var d = design();
+    if (!def || !d) return null;
+    pushHistory();
+    if (!d.stickers) d.stickers = [];
+    var z = 0;
+    d.stickers.forEach(function (s) { if ((s.z || 0) >= z) z = (s.z || 0) + 1; });
+    var n = d.stickers.length;
+    var item = {
+      id: uid("stk"),
+      type: def.id,
+      x: 0.72 - (n % 4) * 0.08,
+      y: 0.16 + (n % 5) * 0.08,
+      scale: def.badge ? 0.42 : 0.2,
+      rotation: 0,
+      flipH: false,
+      tint: def.tint,
+      z: z
+    };
+    d.stickers.push(item);
+    studio.selected = { kind: "sticker", id: item.id };
+    studio.cropping = null;
+    if (isPhoneStudio()) setMobileTab("stickers");
+    renderChrome();
+    redrawPage();
+    return item;
+  }
+
+  function removeSelectedSticker() {
+    var s = selectedSticker();
+    var d = design();
+    if (!s || !d) return;
+    pushHistory();
+    d.stickers = (d.stickers || []).filter(function (x) { return x.id !== s.id; });
+    studio.selected = null;
+    renderChrome();
+    redrawPage();
+  }
+
+  function shiftStickerLayer(dir) {
+    var s = selectedSticker();
+    var d = design();
+    if (!s || !d) return;
+    var list = (d.stickers || []).slice().sort(function (a, b) { return (a.z || 0) - (b.z || 0); });
+    var i = list.findIndex(function (x) { return x.id === s.id; });
+    var j = i + dir;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    pushHistory();
+    var tmp = list[i].z || 0;
+    list[i].z = list[j].z || 0;
+    list[j].z = tmp;
+    redrawPage();
+    syncStickerChrome();
+  }
+
+  function bindStickerDom(root) {
+    root.querySelector("#ls-sticker-groups").addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-sticker-group]");
+      if (!btn) return;
+      STICKER_GROUP = btn.getAttribute("data-sticker-group");
+      syncStickerChrome();
+    });
+    root.querySelector("#ls-sticker-lib").addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-sticker]");
+      if (btn) addSticker(btn.getAttribute("data-sticker"));
+    });
+    root.querySelector("#ls-sticker-up").addEventListener("click", function () { shiftStickerLayer(1); });
+    root.querySelector("#ls-sticker-down").addEventListener("click", function () { shiftStickerLayer(-1); });
+    root.querySelector("#ls-sticker-flip").addEventListener("click", function () {
+      var s = selectedSticker();
+      if (!s) return;
+      pushHistory();
+      s.flipH = !s.flipH;
+      redrawPage();
+    });
+    root.querySelector("#ls-sticker-del").addEventListener("click", removeSelectedSticker);
+    root.querySelector("#ls-sticker-tint").addEventListener("input", function (e) {
+      var s = selectedSticker();
+      if (!s) return;
+      s.tint = e.target.value;
+      redrawPage();
+    });
+    root.querySelector("#ls-sticker-tint").addEventListener("change", function () { if (selectedSticker()) pushHistory(); });
+  }
+
+  function syncStickerChrome() {
+    var root = studio.root;
+    if (!root) return;
+    root.querySelectorAll("[data-sticker-group]").forEach(function (b) {
+      var on = b.getAttribute("data-sticker-group") === STICKER_GROUP;
+      b.classList.toggle("is-on", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    var lib = root.querySelector("#ls-sticker-lib");
+    if (lib) {
+      lib.innerHTML = "";
+      stickerList().filter(function (d) { return d.group === STICKER_GROUP; }).forEach(function (d) {
+        var b = el("button", { type: "button", class: "ls-sticker-btn", "data-sticker": d.id, title: d.name, "aria-label": d.name });
+        b.innerHTML = '<svg viewBox="'+d.viewBox+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+d.svg(d.tint)+'</svg><span>'+d.name+'</span>';
+        lib.appendChild(b);
+      });
+    }
+    var s = selectedSticker();
+    var def = s ? stickerById(s.type) : null;
+    var controls = root.querySelector("#ls-sticker-controls");
+    var empty = root.querySelector("#ls-sticker-empty");
+    if (controls) controls.hidden = !s;
+    if (empty) empty.hidden = !!s;
+    var tintWrap = root.querySelector("#ls-sticker-tint-wrap");
+    if (tintWrap) tintWrap.hidden = !(s && def && def.tintable);
+    var tint = root.querySelector("#ls-sticker-tint");
+    if (tint && s) tint.value = toHex(s.tint || (def && def.tint) || "#1F4E3D");
+  }
+
+  function drawStickers(parent, layout, mount) {
+    var Konva = global.Konva;
+    var page = design();
+    var list = ((page && page.stickers) || []).slice().sort(function (a, b) { return (a.z || 0) - (b.z || 0); });
+    studio.transformer = null;
+    list.forEach(function (s) { drawOneSticker(parent, s, layout, mount); });
+  }
+
+  function drawOneSticker(parent, s, layout, mount) {
+    var def = stickerById(s.type);
+    if (!def) return;
+    var Konva = global.Konva;
+    var box = Math.max(18, (s.scale || 0.2) * Math.min(layout.pw, layout.ph));
+    var cx = (s.x == null ? 0.5 : s.x) * layout.pw;
+    var cy = (s.y == null ? 0.5 : s.y) * layout.ph;
+    var group = new Konva.Group({
+      x: cx,
+      y: cy,
+      rotation: s.rotation || 0,
+      scaleX: s.flipH ? -1 : 1,
+      scaleY: 1,
+      draggable: !studio.cropping,
+      name: "sticker-" + s.id
+    });
+    var hitW = box;
+    var hitH = box;
+    if (def.badge) {
+      hitW = box;
+      hitH = box * 0.4;
+      drawBadgeSticker(group, def, s, hitW, hitH);
+    } else if (def.draw) {
+      def.draw(group, box, s.tint || def.tint);
+      hitW = box;
+      hitH = box;
+    }
+    group.add(new Konva.Rect({
+      x: -hitW / 2,
+      y: -hitH / 2,
+      width: hitW,
+      height: hitH,
+      fill: "rgba(0,0,0,0)"
+    }));
+    group.on("mousedown touchstart", function (e) {
+      e.cancelBubble = true;
+      studio.selected = { kind: "sticker", id: s.id };
+      if (isPhoneStudio()) setMobileTab("stickers");
+      renderChrome();
+      redrawPage();
+    });
+    group.on("dragend", function () {
+      pushHistory();
+      s.x = group.x() / layout.pw;
+      s.y = group.y() / layout.ph;
+      s.x = Math.min(1.05, Math.max(-0.05, s.x));
+      s.y = Math.min(1.05, Math.max(-0.05, s.y));
+      redrawPage();
+    });
+    group.on("transformend", function () {
+      pushHistory();
+      var sx = Math.abs(group.scaleX()) || 1;
+      var sy = Math.abs(group.scaleY()) || 1;
+      s.scale = (s.scale || 0.2) * ((sx + sy) / 2);
+      s.rotation = group.rotation();
+      s.x = group.x() / layout.pw;
+      s.y = group.y() / layout.ph;
+      group.scaleX(s.flipH ? -1 : 1);
+      group.scaleY(1);
+      redrawPage();
+    });
+    parent.add(group);
+    var selected = studio.selected && studio.selected.kind === "sticker" && studio.selected.id === s.id;
+    if (selected && !studio.cropping) {
+      var tr = new Konva.Transformer({
+        nodes: [group],
+        rotateEnabled: true,
+        enabledAnchors: ["top-left", "top-right", "bottom-left", "bottom-right"],
+        boundBoxFunc: function (oldBox, newBox) {
+          if (Math.abs(newBox.width) < 16 || Math.abs(newBox.height) < 16) return oldBox;
+          return newBox;
+        },
+        rotateAnchorOffset: 18,
+        borderStroke: "#1F4E3D",
+        anchorStroke: "#1F4E3D",
+        anchorFill: "#FAF7F2",
+        anchorSize: 10
+      });
+      (mount || parent).add(tr);
+      studio.transformer = tr;
+    }
+  }
+
+  function drawBadgeSticker(group, def, s, w, h) {
+    var K = global.Konva;
+    var c = s.tint || def.tint;
+    var ink = contrastInk(c);
+    group.add(new K.Rect({
+      x: -w / 2,
+      y: -h / 2,
+      width: w,
+      height: h,
+      fill: c,
+      cornerRadius: h * 0.28,
+      listening: false
+    }));
+    group.add(new K.Text({
+      x: -w / 2 + 4,
+      y: -h / 2,
+      width: w - 8,
+      height: h,
+      text: def.badge.text,
+      fontSize: Math.max(10, h * 0.38),
+      fontFamily: def.badge.font,
+      fontStyle: def.badge.italic ? "italic" : "normal",
+      fontWeight: "700",
+      fill: ink,
+      align: "center",
+      verticalAlign: "middle",
+      listening: false
+    }));
+  }
+
 
   function studioMarkup() {
     return (
@@ -329,12 +766,15 @@
             '<button type="button" class="btn ls-add">Add to cart</button>' +
           '</div>' +
         '</header>' +
+        '<div class="ls-card-nav" hidden>' +
+          '<div class="ls-sides" role="tablist" aria-label="Card side">' +
+            '<button type="button" class="ls-side is-on" data-side="front" aria-selected="true">Front</button>' +
+            '<button type="button" class="ls-side" data-side="back" aria-selected="false">Back</button>' +
+          '</div>' +
+          '<p class="ls-side-note"></p>' +
+        '</div>' +
         '<div class="ls-body">' +
           '<section class="ls-preview-col">' +
-            '<div class="ls-sides" hidden>' +
-              '<button type="button" class="ls-side is-on" data-side="front">Front</button>' +
-              '<button type="button" class="ls-side" data-side="back">Back</button>' +
-            '</div>' +
             '<div class="ls-stage-wrap">' +
               '<div class="ls-page-shadow">' +
                 '<div class="ls-stage-host" id="ls-stage-host"></div>' +
@@ -375,7 +815,7 @@
                 '<div class="ls-finish-row"></div>' +
               '</div>' +
               '<div class="ls-section is-open" data-panel="layout">' +
-                '<h3>Layout</h3>' +
+                '<h3 id="ls-layout-heading">Layout</h3>' +
                 '<div class="ls-templates" id="ls-templates"></div>' +
               '</div>' +
               '<div class="ls-section" data-panel="photos">' +
@@ -436,6 +876,25 @@
                 '<h3>Background</h3>' +
                 '<div class="ls-swatches" id="ls-bgs"></div>' +
               '</div>' +
+              '<div class="ls-section" data-panel="stickers" id="ls-sticker-tools">' +
+                '<h3>Stickers</h3>' +
+                '<div class="ls-sticker-groups" id="ls-sticker-groups" role="tablist" aria-label="Sticker groups">' +
+                  '<button type="button" class="is-on" data-sticker-group="holiday" aria-selected="true">Holiday</button>' +
+                  '<button type="button" data-sticker-group="celebration" aria-selected="false">Celebration</button>' +
+                  '<button type="button" data-sticker-group="shapes" aria-selected="false">Shapes</button>' +
+                '</div>' +
+                '<div class="ls-sticker-lib" id="ls-sticker-lib"></div>' +
+                '<div id="ls-sticker-controls" hidden>' +
+                  '<div class="ls-btn-row">' +
+                    '<button type="button" class="ls-chip" id="ls-sticker-up">Layer up</button>' +
+                    '<button type="button" class="ls-chip" id="ls-sticker-down">Layer down</button>' +
+                    '<button type="button" class="ls-chip" id="ls-sticker-flip">Flip</button>' +
+                    '<button type="button" class="ls-chip danger" id="ls-sticker-del">Remove</button>' +
+                  '</div>' +
+                  '<label class="ls-label" id="ls-sticker-tint-wrap">Color <input type="color" id="ls-sticker-tint" value="#1F4E3D"></label>' +
+                '</div>' +
+                '<p class="ls-empty mute" id="ls-sticker-empty">Tap a sticker to add it. Drag, pinch, or use the handles to move, size, and turn it.</p>' +
+              '</div>' +
               '<div class="ls-section" data-panel="border">' +
                 '<h3>Border &amp; frame</h3>' +
                 '<div class="ls-borders" id="ls-borders"></div>' +
@@ -452,6 +911,7 @@
           '<button type="button" data-tab="photos" aria-selected="false">Photos</button>' +
           '<button type="button" data-tab="crop" aria-selected="false">Crop</button>' +
           '<button type="button" data-tab="text" aria-selected="false">Text</button>' +
+          '<button type="button" data-tab="stickers" aria-selected="false">Stickers</button>' +
           '<button type="button" data-tab="bg" aria-selected="false">Back<br>ground</button>' +
           '<button type="button" data-tab="border" aria-selected="false">Border</button>' +
         '</nav>' +
@@ -559,10 +1019,10 @@
       var id = selectedSlotId();
       if (!id) return;
       pushHistory();
-      studio.state.slots[id].photoId = null;
-      studio.state.slots[id].zoom = 1;
-      studio.state.slots[id].x = 0.5;
-      studio.state.slots[id].y = 0.5;
+      design().slots[id].photoId = null;
+      design().slots[id].zoom = 1;
+      design().slots[id].x = 0.5;
+      design().slots[id].y = 0.5;
       studio.selected = null;
       studio.cropping = null;
       renderChrome();
@@ -580,7 +1040,7 @@
       var b = e.target.closest("[data-look]");
       if (!b) return;
       pushHistory();
-      studio.state.filters.look = b.getAttribute("data-look");
+      design().filters.look = b.getAttribute("data-look");
       renderChrome();
       redrawPage();
     });
@@ -630,28 +1090,25 @@
       var t = selectedText();
       if (!t) return;
       pushHistory();
-      studio.state.texts = studio.state.texts.filter(function (x) { return x.id !== t.id; });
+      design().texts = design().texts.filter(function (x) { return x.id !== t.id; });
       studio.selected = null;
       renderChrome();
       redrawPage();
     });
     root.querySelector("#ls-border-color").addEventListener("input", function (e) {
-      studio.state.borderColor = e.target.value;
+      design().borderColor = e.target.value;
       redrawPage();
     });
     root.querySelector("#ls-border-color").addEventListener("change", function () { pushHistory(); });
     root.querySelector("#ls-radius").addEventListener("input", function (e) {
-      studio.state.radius = parseFloat(e.target.value);
+      design().radius = parseFloat(e.target.value);
       redrawPage();
     });
     root.querySelector("#ls-radius").addEventListener("change", function () { pushHistory(); });
     root.querySelectorAll("[data-side]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        studio.state.side = b.getAttribute("data-side");
-        renderChrome();
-        redrawPage();
-      });
+      b.addEventListener("click", function () { changeSide(b.getAttribute("data-side")); });
     });
+    bindStickerDom(root);
     root.querySelector("#ls-tabbar").addEventListener("click", function (e) {
       var btn = e.target.closest("[data-tab]");
       if (btn) setMobileTab(btn.getAttribute("data-tab"));
@@ -818,11 +1275,11 @@
   }
   function selectedSlot() {
     var id = selectedSlotId();
-    return id ? studio.state.slots[id] : null;
+    return id ? design().slots[id] : null;
   }
   function selectedText() {
     if (!studio.selected || studio.selected.kind !== "text") return null;
-    return studio.state.texts.find(function (t) { return t.id === studio.selected.id; }) || null;
+    return design().texts.find(function (t) { return t.id === studio.selected.id; }) || null;
   }
 
   function currentSlotDef() {
@@ -909,7 +1366,7 @@
   }
 
   function enterCrop(slotId) {
-    if (!slotId || !studio.state.slots[slotId] || !studio.state.slots[slotId].photoId) return;
+    if (!slotId || !design().slots[slotId] || !design().slots[slotId].photoId) return;
     var already = studio.cropping === slotId && studio.selected && studio.selected.kind === "slot" && studio.selected.id === slotId;
     studio.selected = { kind: "slot", id: slotId };
     studio.cropping = slotId;
@@ -930,7 +1387,7 @@
     var tpl = currentTemplate();
     if (!tpl || tpl.slots.length !== 1) return;
     var s = tpl.slots[0];
-    if (studio.state.slots[s.id] && studio.state.slots[s.id].photoId) enterCrop(s.id);
+    if (design().slots[s.id] && design().slots[s.id].photoId) enterCrop(s.id);
   }
 
   function syncCropChrome() {
@@ -960,7 +1417,7 @@
   }
 
   function readFilters() {
-    var f = studio.state.filters;
+    var f = design().filters;
     f.brightness = parseFloat(studio.root.querySelector("#ls-bright").value);
     f.contrast = parseFloat(studio.root.querySelector("#ls-contrast").value);
     f.saturation = parseFloat(studio.root.querySelector("#ls-sat").value);
@@ -1005,12 +1462,14 @@
       var i = parseInches(s);
       return i.w === keepSize.w && i.h === keepSize.h;
     });
+    var old = design();
     var next = defaultState({ product: product, sizeKey: match || options[0] });
-    var ids = Object.keys(studio.state.slots);
-    var photos = ids.map(function (id) { return studio.state.slots[id].photoId; }).filter(Boolean);
-    Object.keys(next.slots).forEach(function (id, i) {
-      if (photos[i]) next.slots[id].photoId = photos[i];
+    var dest = product === "card" ? next.front : next;
+    var photos = Object.keys(old.slots || {}).map(function (id) { return old.slots[id].photoId; }).filter(Boolean);
+    Object.keys(dest.slots).forEach(function (id, i) {
+      if (photos[i]) dest.slots[id].photoId = photos[i];
     });
+    if (old.stickers && old.stickers.length) dest.stickers = clone(old.stickers);
     studio.state = next;
     studio.selected = null;
     studio.cropping = null;
@@ -1019,30 +1478,53 @@
   }
 
   function changeTemplate(id) {
-    if (studio.state.templateId === id) return;
+    var d = design();
+    if (!d || d.templateId === id) return;
     pushHistory();
     var product = studio.state.product;
-    var prevSlots = studio.state.slots;
-    var prevTexts = studio.state.texts;
-    var next = defaultState({ product: product, sizeKey: studio.state.sizeKey, templateId: id });
-    next.backgroundId = studio.state.backgroundId;
-    next.borderId = id === "polaroid" ? "polaroid" : studio.state.borderId;
-    next.borderColor = studio.state.borderColor;
-    next.radius = studio.state.radius;
-    next.filters = clone(studio.state.filters);
+    var side = studio.state.side;
+    var prevSlots = d.slots;
+    var prevTexts = d.texts;
+    var prevStickers = d.stickers || [];
+    var page = pageFromTemplate(product, id, side);
+    page.backgroundId = d.backgroundId;
+    page.borderId = id === "polaroid" ? "polaroid" : d.borderId;
+    page.borderColor = d.borderColor;
+    page.radius = d.radius;
+    page.filters = clone(d.filters);
+    page.stickers = clone(prevStickers);
     var oldPhotos = Object.keys(prevSlots).map(function (k) { return prevSlots[k]; }).filter(function (s) { return s.photoId; });
-    Object.keys(next.slots).forEach(function (sid, i) {
-      if (oldPhotos[i]) next.slots[sid] = clone(oldPhotos[i]);
+    Object.keys(page.slots).forEach(function (sid, i) {
+      if (oldPhotos[i]) page.slots[sid] = clone(oldPhotos[i]);
     });
-    next.texts.forEach(function (t) {
+    page.texts.forEach(function (t) {
       var prev = prevTexts.find(function (p) { return p.role && p.role === t.role; });
       if (prev) t.text = prev.text;
     });
-    studio.state = next;
+    if (product === "card") {
+      if (side === "back") studio.state.back = page;
+      else studio.state.front = page;
+    } else {
+      page.product = "photo";
+      page.sizeKey = studio.state.sizeKey;
+      page.side = "front";
+      studio.state = page;
+    }
     studio.selected = null;
     studio.cropping = null;
     renderChrome();
     rebuildStage();
+  }
+
+  function changeSide(side) {
+    if (!studio.state || studio.state.product !== "card" || studio.state.side === side) return;
+    studio.state.side = side;
+    studio.selected = null;
+    studio.cropping = null;
+    if (studio.transformer) { studio.transformer.nodes([]); }
+    renderChrome();
+    redrawPage();
+    scheduleStudioLayout();
   }
 
   function renderFontPicker(root, selectedId) {
@@ -1098,10 +1580,13 @@
     }
     finishRow.innerHTML = html;
 
+    var d = design();
+    var layoutHead = root.querySelector("#ls-layout-heading");
+    if (layoutHead) layoutHead.textContent = st.product === "card" && st.side === "back" ? "Back layout" : (st.product === "card" ? "Front layout" : "Layout");
     var tplBox = root.querySelector("#ls-templates");
     tplBox.innerHTML = "";
-    templatesFor(st.product).forEach(function (t) {
-      var b = el("button", { type: "button", class: "ls-tpl" + (t.id === st.templateId ? " is-on" : ""), text: t.name });
+    templatesFor(st.product, st.side).forEach(function (t) {
+      var b = el("button", { type: "button", class: "ls-tpl" + (t.id === d.templateId ? " is-on" : ""), text: t.name });
       b.addEventListener("click", function () { changeTemplate(t.id); });
       tplBox.appendChild(b);
     });
@@ -1112,11 +1597,11 @@
     root.querySelector("#ls-photo-empty").hidden = !!slot;
     root.querySelector("#ls-photo-controls").hidden = !slot;
     if (slot) {
-      root.querySelector("#ls-bright").value = String(st.filters.brightness || 0);
-      root.querySelector("#ls-contrast").value = String(st.filters.contrast || 0);
-      root.querySelector("#ls-sat").value = String(st.filters.saturation || 0);
+      root.querySelector("#ls-bright").value = String(d.filters.brightness || 0);
+      root.querySelector("#ls-contrast").value = String(d.filters.contrast || 0);
+      root.querySelector("#ls-sat").value = String(d.filters.saturation || 0);
       root.querySelectorAll("#ls-looks [data-look]").forEach(function (b) {
-        b.classList.toggle("is-on", b.getAttribute("data-look") === (st.filters.look || "none"));
+        b.classList.toggle("is-on", b.getAttribute("data-look") === (d.filters.look || "none"));
       });
     }
     syncCropChrome();
@@ -1137,11 +1622,11 @@
     var bgBox = root.querySelector("#ls-bgs");
     bgBox.innerHTML = "";
     BACKGROUNDS.forEach(function (bg) {
-      var b = el("button", { type: "button", class: "ls-swatch" + (bg.id === st.backgroundId ? " is-on" : ""), title: bg.label, "aria-label": bg.label, style: { background: bg.color } });
+      var b = el("button", { type: "button", class: "ls-swatch" + (bg.id === d.backgroundId ? " is-on" : ""), title: bg.label, "aria-label": bg.label, style: { background: bg.color } });
       if (bg.pattern) b.classList.add("ls-swatch-" + bg.pattern);
       b.addEventListener("click", function () {
         pushHistory();
-        st.backgroundId = bg.id;
+        design().backgroundId = bg.id;
         renderChrome();
         redrawPage();
       });
@@ -1151,27 +1636,40 @@
     var bdBox = root.querySelector("#ls-borders");
     bdBox.innerHTML = "";
     BORDERS.forEach(function (bd) {
-      var b = el("button", { type: "button", class: "ls-border-btn" + (bd.id === st.borderId ? " is-on" : ""), text: bd.label });
+      var b = el("button", { type: "button", class: "ls-border-btn" + (bd.id === d.borderId ? " is-on" : ""), text: bd.label });
       b.addEventListener("click", function () {
         pushHistory();
-        st.borderId = bd.id;
+        design().borderId = bd.id;
         renderChrome();
         redrawPage();
       });
       bdBox.appendChild(b);
     });
-    var custom = st.borderId === "color";
+    var custom = d.borderId === "color";
     root.querySelector("#ls-border-color-wrap").hidden = !custom;
-    root.querySelector("#ls-border-color").value = toHex(st.borderColor || "#c4a36a");
-    root.querySelector("#ls-radius").value = String(st.radius || 0);
+    root.querySelector("#ls-border-color").value = toHex(d.borderColor || "#c4a36a");
+    root.querySelector("#ls-radius").value = String(d.radius || 0);
 
+    var nav = root.querySelector(".ls-card-nav");
+    if (nav) nav.hidden = st.product !== "card";
     var sides = root.querySelector(".ls-sides");
-    sides.hidden = st.product !== "card";
+    if (sides) sides.hidden = st.product !== "card";
     root.querySelectorAll("[data-side]").forEach(function (b) {
-      b.classList.toggle("is-on", b.getAttribute("data-side") === st.side);
+      var on = b.getAttribute("data-side") === st.side;
+      b.classList.toggle("is-on", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
     });
+    var sideNote = root.querySelector(".ls-side-note");
+    if (sideNote) {
+      if (st.product !== "card") sideNote.textContent = "";
+      else if (st.side === "back") sideNote.textContent = isBackDesigned() ? "Editing the back" : "Editing the back · blank unless you pick a layout";
+      else sideNote.textContent = "Editing the front";
+    }
+    var backBtn = root.querySelector('.ls-side[data-side="back"]');
+    if (backBtn) backBtn.textContent = st.product === "card" && isBackDesigned() ? "Back" : "Back";
 
-    root.querySelector(".ls-title").textContent = st.product === "card" ? "Design your card" : "Customize your print";
+    root.querySelector(".ls-title").textContent = st.product === "card" ? (st.side === "back" ? "Design the back" : "Design your card") : "Customize your print";
+    syncStickerChrome();
     updateUndoBtns();
     updateWarn();
   }
@@ -1226,11 +1724,11 @@
       var tpl = currentTemplate();
       var i = 0;
       tpl.slots.forEach(function (s) {
-        if (!studio.state.slots[s.id].photoId && photos[i]) {
-          studio.state.slots[s.id].photoId = photos[i].id;
-          studio.state.slots[s.id].zoom = 1;
-          studio.state.slots[s.id].x = 0.5;
-          studio.state.slots[s.id].y = 0.5;
+        if (!design().slots[s.id].photoId && photos[i]) {
+          design().slots[s.id].photoId = photos[i].id;
+          design().slots[s.id].zoom = 1;
+          design().slots[s.id].x = 0.5;
+          design().slots[s.id].y = 0.5;
           i += 1;
           placed = true;
         }
@@ -1274,8 +1772,8 @@
     var silent = opts && opts.silent;
     var tpl = currentTemplate();
     var used = {};
-    Object.keys(studio.state.slots).forEach(function (id) {
-      var pid = studio.state.slots[id].photoId;
+    Object.keys(design().slots).forEach(function (id) {
+      var pid = design().slots[id].photoId;
       if (pid) used[pid] = true;
     });
     var unused = studio.tray.filter(function (p) { return !used[p.id]; });
@@ -1283,13 +1781,13 @@
     var changed = false;
     if (!silent) pushHistory();
     tpl.slots.forEach(function (s) {
-      if (!studio.state.slots[s.id].photoId) {
+      if (!design().slots[s.id].photoId) {
         var p = unused[i++];
         if (p) {
-          studio.state.slots[s.id].photoId = p.id;
-          studio.state.slots[s.id].zoom = 1;
-          studio.state.slots[s.id].x = 0.5;
-          studio.state.slots[s.id].y = 0.5;
+          design().slots[s.id].photoId = p.id;
+          design().slots[s.id].zoom = 1;
+          design().slots[s.id].x = 0.5;
+          design().slots[s.id].y = 0.5;
           changed = true;
         }
       }
@@ -1297,10 +1795,10 @@
     if (!changed) {
       tpl.slots.forEach(function (s, idx) {
         var p = studio.tray[idx];
-        studio.state.slots[s.id].photoId = p ? p.id : null;
-        studio.state.slots[s.id].zoom = 1;
-        studio.state.slots[s.id].x = 0.5;
-        studio.state.slots[s.id].y = 0.5;
+        design().slots[s.id].photoId = p ? p.id : null;
+        design().slots[s.id].zoom = 1;
+        design().slots[s.id].x = 0.5;
+        design().slots[s.id].y = 0.5;
       });
     }
     studio.selected = null;
@@ -1324,7 +1822,7 @@
       color: studio.state.product === "card" ? "#2A2622" : "#ffffff",
       align: "center"
     };
-    studio.state.texts.push(t);
+    design().texts.push(t);
     studio.selected = { kind: "text", id: t.id };
     studio.cropping = null;
     renderChrome();
@@ -1434,20 +1932,20 @@
 
   function placePhotoInSlot(slotId, photoId) {
     pushHistory();
-    studio.state.slots[slotId].photoId = photoId;
-    studio.state.slots[slotId].zoom = 1;
-    studio.state.slots[slotId].x = 0.5;
-    studio.state.slots[slotId].y = 0.5;
-    studio.state.slots[slotId].rotation = 0;
-    studio.state.slots[slotId].flipH = false;
+    design().slots[slotId].photoId = photoId;
+    design().slots[slotId].zoom = 1;
+    design().slots[slotId].x = 0.5;
+    design().slots[slotId].y = 0.5;
+    design().slots[slotId].rotation = 0;
+    design().slots[slotId].flipH = false;
     studio.selected = { kind: "slot", id: slotId };
     studio.cropping = slotId;
     renderChrome();
     redrawPage();
   }
 
-  function layoutMetrics(pw, ph) {
-    var st = studio.state;
+  function layoutMetrics(pw, ph, page) {
+    var st = page || design() || {};
     var border = BORDERS.find(function (b) { return b.id === st.borderId; }) || BORDERS[0];
     var color = border.color === "custom" ? (st.borderColor || "#c4a36a") : border.color;
     var bw = (border.width || 0) * pw;
@@ -1489,7 +1987,9 @@
     var contentH = Math.max(1, ph - pad * 2);
     var layout = layoutMetrics(contentW, contentH);
 
-    if (st.product === "card" && st.side === "back") {
+    var pageData = design();
+    var blankBack = st.product === "card" && st.side === "back" && pageData && pageData.templateId === "blank" && !(pageData.stickers || []).length && !(pageData.texts || []).length;
+    if (blankBack) {
       if (pad) layer.add(new Konva.Rect({ x: 0, y: 0, width: pw, height: ph, fill: "#D9D1C7", listening: false }));
       var backGroup = pad ? new Konva.Group({ x: pad, y: pad }) : layer;
       if (pad) layer.add(backGroup);
@@ -1503,7 +2003,7 @@
       layer.add(new Konva.Rect({ x: 0, y: 0, width: pw, height: ph, fill: "#D9D1C7", listening: false }));
     }
 
-    var bg = BACKGROUNDS.find(function (b) { return b.id === st.backgroundId; }) || BACKGROUNDS[0];
+    var bg = BACKGROUNDS.find(function (b) { return b.id === pageData.backgroundId; }) || BACKGROUNDS[0];
     var page = new Konva.Rect({
       x: 0, y: 0, width: contentW, height: contentH,
       fill: bg.color,
@@ -1572,7 +2072,19 @@
       if (cropDef) drawSlot(clipGroup, cropDef, layout);
       drawCropChrome(clipGroup, cropDef, layout, pad);
     }
-    st.texts.forEach(function (t) { drawText(clipGroup, t, layout); });
+    pageData.texts.forEach(function (t) { drawText(clipGroup, t, layout); });
+    var stickerGroup = new Konva.Group({
+      clipFunc: function (ctx) {
+        var rad = layout.radius;
+        ctx.beginPath();
+        if (studio.cropping) ctx.rect(-pad, -pad, pw, ph);
+        else if (typeof ctx.roundRect === "function") ctx.roundRect(0, 0, pageW, pageH, rad);
+        else ctx.rect(0, 0, pageW, pageH);
+        ctx.closePath();
+      }
+    });
+    mount.add(stickerGroup);
+    drawStickers(stickerGroup, layout, mount);
 
     layer.draw();
     updateWarn();
@@ -1581,7 +2093,7 @@
   function drawCardBack(layer, layout) {
     var Konva = global.Konva;
     var pw = layout.pw, ph = layout.ph;
-    var bg = BACKGROUNDS.find(function (b) { return b.id === studio.state.backgroundId; }) || BACKGROUNDS[0];
+    var bg = BACKGROUNDS.find(function (b) { return b.id === design().backgroundId; }) || BACKGROUNDS[0];
     var rect = new Konva.Rect({ x: 0, y: 0, width: pw, height: ph, fill: bg.color, cornerRadius: layout.radius, listening: false });
     layer.add(rect);
     if (bg.pattern) {
@@ -1604,7 +2116,7 @@
 
   function applyLooks(imageNode) {
     if (typeof global.Konva === "undefined" || !global.Konva.Filters) return;
-    var f = studio.state.filters || {};
+    var f = design().filters || {};
     var filters = [];
     if (f.brightness) filters.push(global.Konva.Filters.Brighten);
     if (f.contrast) filters.push(global.Konva.Filters.Contrast);
@@ -1672,7 +2184,7 @@
   function drawSlot(parent, def, layout) {
     var Konva = global.Konva;
     var r = slotRect(def, layout);
-    var slotState = studio.state.slots[def.id] || { photoId: null, zoom: 1, x: 0.5, y: 0.5, rotation: 0 };
+    var slotState = design().slots[def.id] || { photoId: null, zoom: 1, x: 0.5, y: 0.5, rotation: 0 };
     var selected = studio.selected && studio.selected.kind === "slot" && studio.selected.id === def.id;
     var cropping = !!(studio.cropping && studio.cropping === def.id);
     var group = new Konva.Group({
@@ -1930,12 +2442,24 @@
 
   function collectSoftPhotos() {
     var out = [];
-    if (!studio.state || (studio.state.product === "card" && studio.state.side === "back")) return out;
+    if (!studio.state) return out;
+    var stt = studio.state;
+    if (stt.product === "card") {
+      collectSoftOnPage(out, stt.front, "front");
+      if (isBackDesigned()) collectSoftOnPage(out, stt.back, "back");
+    } else {
+      collectSoftOnPage(out, stt, "front");
+    }
+    return out;
+  }
+
+  function collectSoftOnPage(out, page, side) {
+    if (!page) return;
     var inch = inches();
-    var tpl = currentTemplate();
-    var layout = layoutMetrics(1000, 1000 * (inch.h / inch.w));
+    var tpl = templatesFor(studio.state.product, side).find(function (t) { return t.id === page.templateId; }) || { slots: [] };
+    var layout = layoutMetrics(1000, 1000 * (inch.h / inch.w), page);
     tpl.slots.forEach(function (s) {
-      var st = studio.state.slots[s.id];
+      var st = page.slots[s.id];
       if (!st || !st.photoId) return;
       var photo = studio.tray.find(function (p) { return p.id === st.photoId; });
       if (!photo) return;
@@ -1949,10 +2473,9 @@
       var needH = slotInchH * DPI;
       if (visW < needW - 1 || visH < needH - 1) {
         var dpi = Math.floor(Math.min(visW / slotInchW, visH / slotInchH));
-        out.push({ id: s.id, dpi: dpi, inch: inch });
+        out.push({ id: s.id, side: side, dpi: dpi, inch: inch });
       }
     });
-    return out;
   }
 
   function updateWarn() {
@@ -1984,27 +2507,33 @@
 
   function usedPhotoCount() {
     var ids = {};
-    Object.keys(studio.state.slots).forEach(function (k) {
-      var id = studio.state.slots[k].photoId;
-      if (id) ids[id] = true;
-    });
+    function take(page) {
+      if (!page || !page.slots) return;
+      Object.keys(page.slots).forEach(function (k) {
+        var id = page.slots[k].photoId;
+        if (id) ids[id] = true;
+      });
+    }
+    if (studio.state && studio.state.product === "card") {
+      take(studio.state.front);
+      take(studio.state.back);
+    } else take(design());
     return Object.keys(ids).length;
   }
 
-  function exportFileName() {
+  function exportFileName(side) {
     var inch = inches();
     var kind = studio.state.product === "card" ? "card" : "print";
-    return "luma-" + kind + "-" + inch.w + "x" + inch.h + ".jpg";
+    var base = "luma-" + kind + "-" + inch.w + "x" + inch.h;
+    if (kind === "card" && isBackDesigned()) base += side === "back" ? "_back" : "_front";
+    return base + ".jpg";
   }
 
-  function exportDesign() {
-    studio.fontsReadyAtExport = false;
-    return ensureFontsLoaded().then(function () {
-      studio.fontsReadyAtExport = true;
-      return new Promise(function (resolve, reject) {
-      if (!studio.stage) return reject(new Error("Nothing to export"));
+  function snapshotSide(side) {
+    return new Promise(function (resolve, reject) {
+      if (!global.Konva) return reject(new Error("Nothing to export"));
       var prevSide = studio.state.side;
-      studio.state.side = "front";
+      studio.state.side = side || "front";
       var px = pagePixels(true);
       var Konva = global.Konva;
       var container = document.createElement("div");
@@ -2036,9 +2565,8 @@
               studio.state.side = prevSide;
               stage.destroy();
               container.remove();
-              if (savedStage) redrawPage();
               if (!blob) return reject(new Error("Export failed"));
-              var file = new File([blob], exportFileName(), { type: "image/jpeg" });
+              var file = new File([blob], exportFileName(side || "front"), { type: "image/jpeg" });
               var url = URL.createObjectURL(blob);
               resolve({ file: file, url: url, width: px.w, height: px.h });
             }
@@ -2051,11 +2579,47 @@
           studio.state.side = prevSide;
           stage.destroy();
           container.remove();
-          if (savedStage) redrawPage();
           reject(err);
         }
       });
     });
+  }
+
+  function exportDesign() {
+    studio.fontsReadyAtExport = false;
+    return ensureFontsLoaded().then(function () {
+      studio.fontsReadyAtExport = true;
+      var prevSide = studio.state && studio.state.side;
+      var prevSel = studio.selected;
+      var prevCrop = studio.cropping;
+      studio.selected = null;
+      studio.cropping = null;
+      return snapshotSide("front").then(function (front) {
+        var result = { file: front.file, url: front.url, width: front.width, height: front.height };
+        if (studio.state && studio.state.product === "card" && isBackDesigned()) {
+          return snapshotSide("back").then(function (back) {
+            result.backFile = back.file;
+            result.backUrl = back.url;
+            result.backWidth = back.width;
+            result.backHeight = back.height;
+            result.doubleSided = true;
+            return result;
+          });
+        }
+        return result;
+      }).then(function (result) {
+        studio.state.side = prevSide;
+        studio.selected = prevSel;
+        studio.cropping = prevCrop;
+        if (studio.stage) redrawPage();
+        return result;
+      }).catch(function (err) {
+        if (studio.state) studio.state.side = prevSide;
+        studio.selected = prevSel;
+        studio.cropping = prevCrop;
+        if (studio.stage) redrawPage();
+        throw err;
+      });
     });
   }
 
@@ -2076,10 +2640,40 @@
     if (dialog) dialog.hidden = true;
   }
 
+  function pageHasEmptySlots(page, product, side) {
+    if (!page) return false;
+    var tpl = templatesFor(product, side).find(function (t) { return t.id === page.templateId; });
+    if (!tpl || !tpl.slots.length) return false;
+    return tpl.slots.some(function (s) { return !page.slots[s.id] || !page.slots[s.id].photoId; });
+  }
+
+  function anyEmptySlots() {
+    var st = studio.state;
+    if (!st) return false;
+    if (st.product !== "card") return pageHasEmptySlots(st, "photo", "front");
+    if (pageHasEmptySlots(st.front, "card", "front")) return true;
+    if (isBackDesigned()) return pageHasEmptySlots(st.back, "card", "back");
+    return false;
+  }
+
+  function attachExportFields(result, out) {
+    result.file = out.file;
+    result.previewUrl = out.url;
+    result.width = out.width;
+    result.height = out.height;
+    if (out.doubleSided) {
+      result.backFile = out.backFile;
+      result.backUrl = out.backUrl;
+      result.backWidth = out.backWidth;
+      result.backHeight = out.backHeight;
+      result.doubleSided = true;
+    }
+    return result;
+  }
+
   function addToCart() {
     if (studio.exporting) return;
-    var empty = currentTemplate().slots.some(function (s) { return !studio.state.slots[s.id].photoId; });
-    if (empty && !confirm("Some photo slots are empty. Add this design to your cart anyway?")) return;
+    if (anyEmptySlots() && !confirm("Some photo slots are empty. Add this design to your cart anyway?")) return;
     if (collectSoftPhotos().length) {
       showLowResConfirm();
       return;
@@ -2099,11 +2693,7 @@
       if (studio.state.product === "photo" && usedPhotoCount() <= 1 && ["bleed", "bordered", "caption", "polaroid"].indexOf(currentTemplate().id) !== -1 && studio.opts.existingLine) {
         designed = false;
       }
-      var result = {
-        file: out.file,
-        previewUrl: out.url,
-        width: out.width,
-        height: out.height,
+      var result = attachExportFields({
         product: studio.state.product,
         sizeKey: studio.state.sizeKey,
         type: studio.state.product === "card" ? "invitations" : (studio.opts.type || "photos"),
@@ -2114,7 +2704,7 @@
         sourcePhotos: studio.tray.slice(),
         state: clone(studio.state),
         acceptedLowRes: !!studio.acceptedLowRes
-      };
+      }, out);
       studio.dirty = false;
       studio.exporting = false;
       btn.disabled = false;
@@ -2169,7 +2759,7 @@
     });
 
     if (opts.state) {
-      studio.state = clone(opts.state);
+      studio.state = normalizeState(clone(opts.state));
       if (opts.sizeKey) studio.state.sizeKey = opts.sizeKey;
       studio.state.side = "front";
       renderChrome();
@@ -2188,11 +2778,7 @@
           if (studio.state.product === "photo" && usedPhotoCount() <= 1 && ["bleed", "bordered", "caption", "polaroid"].indexOf(currentTemplate().id) !== -1 && studio.opts && studio.opts.existingLine) {
             designed = false;
           }
-          var result = {
-            file: out.file,
-            previewUrl: out.url,
-            width: out.width,
-            height: out.height,
+          var result = attachExportFields({
             product: studio.state.product,
             sizeKey: studio.state.sizeKey,
             type: studio.state.product === "card" ? "invitations" : ((studio.opts && studio.opts.type) || "photos"),
@@ -2203,7 +2789,7 @@
             sourcePhotos: studio.tray.slice(),
             state: clone(studio.state),
             acceptedLowRes: !!studio.acceptedLowRes
-          };
+          }, out);
           var onDone = studio.opts && studio.opts.onDone;
           closeStudio(true);
           if (typeof onDone === "function") onDone(result);
@@ -2219,7 +2805,7 @@
         if (opts.state) {
           renderChrome();
           rebuildStage();
-        } else if (studio.tray.length && currentTemplate().slots[0] && !studio.state.slots[currentTemplate().slots[0].id].photoId) {
+        } else if (studio.tray.length && currentTemplate().slots[0] && !design().slots[currentTemplate().slots[0].id].photoId) {
           autoFill({ silent: true });
         } else {
           renderTray();
@@ -2244,7 +2830,25 @@
     fonts: function () { return FONTS.slice(); },
     templatesFor: templatesFor,
     ensureFontsLoaded: ensureFontsLoaded,
-    getState: function () { return studio.state ? clone(studio.state) : null; },
+    getState: function () {
+      if (!studio.state) return null;
+      var st = clone(studio.state);
+      if (st.product === "card") {
+        var page = st.side === "back" ? st.back : st.front;
+        if (page) {
+          st.templateId = page.templateId;
+          st.backgroundId = page.backgroundId;
+          st.borderId = page.borderId;
+          st.borderColor = page.borderColor;
+          st.radius = page.radius;
+          st.slots = page.slots;
+          st.texts = page.texts;
+          st.filters = page.filters;
+          st.stickers = page.stickers;
+        }
+      }
+      return st;
+    },
     currentTemplate: function () { return studio.state ? currentTemplate() : null; },
     exportDesign: exportDesign,
     fontsReadyAtExport: function () { return !!studio.fontsReadyAtExport; },
@@ -2253,6 +2857,11 @@
     softPhotos: function () { return collectSoftPhotos(); },
     twoPhotoLayoutFor: twoPhotoIdForSize,
     mobileTab: function () { return studio.mobileTab || "layout"; },
-    setMobileTab: setMobileTab
+    setMobileTab: setMobileTab,
+    changeSide: changeSide,
+    isBackDesigned: function () { return isBackDesigned(); },
+    isDoubleSided: function () { return isBackDesigned(); },
+    addSticker: addSticker,
+    stickers: function () { return stickerList().map(function (s) { return { id: s.id, group: s.group, name: s.name }; }); }
   };
 })(window);
