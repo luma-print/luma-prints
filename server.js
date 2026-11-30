@@ -74,7 +74,8 @@ function applyPaper(src, finish) {
 }
 const lineTag = i => `${i.qty}x_${i.size}_${i.finish}${i.paper ? '_' + i.paper : ''}`;
 const printAsIs = i => i.customerDesigned ? 'CUSTOMER-DESIGNED, print as-is' : i.customerEdited ? 'CUSTOMER-EDITED, print as-is' : '';
-const itemLine = i => `${i.photo ? 'Photo ' + i.photo + ': ' : ''}${i.qty} x ${i.size} – ${(PRICES[i.finish] || {}).label || i.finish}${i.paper ? ' – ' + i.paper : ''}${printAsIs(i) ? ' – ' + printAsIs(i) : ''} – ${i.originalName}${i.editedOriginalName ? ' – print file: ' + i.editedOriginalName : ''} – ${i.priceTBD ? 'price TBD' + (i.unitText ? ' (' + i.unitText + (i.totalText ? '; published total ' + i.totalText : '') + ')' : '') : money(i.lineTotal)}`;
+const lowResNote = i => i.acceptedLowRes ? 'customer accepted low resolution' : '';
+const itemLine = i => `${i.photo ? 'Photo ' + i.photo + ': ' : ''}${i.qty} x ${i.size} – ${(PRICES[i.finish] || {}).label || i.finish}${i.paper ? ' – ' + i.paper : ''}${printAsIs(i) ? ' – ' + printAsIs(i) : ''}${lowResNote(i) ? ' – ' + lowResNote(i) : ''} – ${i.originalName}${i.editedOriginalName ? ' – print file: ' + i.editedOriginalName : ''} – ${i.priceTBD ? 'price TBD' + (i.unitText ? ' (' + i.unitText + (i.totalText ? '; published total ' + i.totalText : '') + ')' : '') : money(i.lineTotal)}`;
 const summary = o => `Order: ${o.id}\nCustomer: ${o.customer.name}\nEmail: ${o.customer.email}\nPhone: ${o.customer.phone || '-'}\n` +
   `Delivery: ${o.delivery === 'shipping' ? 'SHIPPING to:\n' + o.address : 'PICKUP'}\n${o.notes ? 'Notes: ' + o.notes + '\n' : ''}\nItems:\n` +
   o.items.map(itemLine).join('\n') + `\n\nSubtotal: ${money(o.subtotal)}\nShipping: ${money(o.shipping)}\nTotal: ${money(o.total)}${o.items.some(i => i.priceTBD) ? ' (quote items are not included in this dollar total)' : ''}\nPayment: ${o.payment}`;
@@ -237,11 +238,12 @@ function buildLines(files, items) {
     } else if ((src || {}).customerEdited) {
       line.customerEdited = true;
     }
+    if ((src || {}).acceptedLowRes) line.acceptedLowRes = true;
     return line;
   });
 }
 function stripeLineItems(lines, shipping) {
-  const items = lines.map(l => ({ quantity: l.qty, price_data: { currency: 'usd', unit_amount: Math.round(l.unit * 100), product_data: { name: `${l.size} – ${PRICES[l.finish].label}${l.paper ? ' – ' + l.paper : ''}${l.photo ? ' (Photo ' + l.photo + ')' : ''}${l.customerDesigned ? ' · CUSTOMER-DESIGNED, print as-is' : l.customerEdited ? ' · CUSTOMER-EDITED, print as-is' : ''}` } } }));
+  const items = lines.map(l => ({ quantity: l.qty, price_data: { currency: 'usd', unit_amount: Math.round(l.unit * 100), product_data: { name: `${l.size} – ${PRICES[l.finish].label}${l.paper ? ' – ' + l.paper : ''}${l.photo ? ' (Photo ' + l.photo + ')' : ''}${l.customerDesigned ? ' · CUSTOMER-DESIGNED, print as-is' : l.customerEdited ? ' · CUSTOMER-EDITED, print as-is' : ''}${l.acceptedLowRes ? ' · customer accepted low resolution' : ''}` } } }));
   if (shipping) items.push({ quantity: 1, price_data: { currency: 'usd', unit_amount: Math.round(shipping * 100), product_data: { name: 'Shipping' } } });
   return items;
 }
@@ -512,7 +514,7 @@ app.get('/admin', auth, (req, res) => {
    <span class="pill ${o.filesDeleted ? 'ok' : 'warn'}">${o.filesDeleted ? 'Received &amp; deleted ' + esc(new Date(o.filesReceivedAt).toLocaleString()) : 'Files held'}</span></div>
    <p>${esc(o.customer.name)} · <a href="mailto:${esc(o.customer.email)}">${esc(o.customer.email)}</a> · ${esc(o.customer.phone)}<br>
    <b>${o.delivery === 'shipping' ? 'Ship to:' : 'Pickup'}</b> ${esc(o.address)} ${o.notes ? '<br><i>Notes: ' + esc(o.notes) + '</i>' : ''}</p>
-   <ul>${o.items.map(i => `<li>${i.photo ? '<b>Photo ' + esc(i.photo) + '</b> · ' : ''}${i.qty} × ${i.size} <i>${esc(i.finish)}</i>${i.paper ? ' · ' + esc(i.paper) : ''}${i.customerDesigned ? ' <b>CUSTOMER-DESIGNED, print as-is</b>' : i.customerEdited ? ' <b>CUSTOMER-EDITED, print as-is</b>' : ''} — ${o.filesDeleted ? esc(i.originalName) + ' <span class="mute">(file deleted after confirmed received)</span>' : `<a href="/admin/file/${esc(i.file)}" download="${esc(i.originalName)}">${esc(i.originalName)}</a>`}${i.editedFile ? (o.filesDeleted ? ' · print file: ' + esc(i.editedOriginalName) : ` · print file: <a href="/admin/file/${esc(i.editedFile)}" download="${esc(i.editedOriginalName)}">${esc(i.editedOriginalName)}</a>`) : ''} (${i.priceTBD ? '[price TBD]' : '$' + i.lineTotal.toFixed(2)})</li>`).join('')}</ul>
+   <ul>${o.items.map(i => `<li>${i.photo ? '<b>Photo ' + esc(i.photo) + '</b> · ' : ''}${i.qty} × ${i.size} <i>${esc(i.finish)}</i>${i.paper ? ' · ' + esc(i.paper) : ''}${i.customerDesigned ? ' <b>CUSTOMER-DESIGNED, print as-is</b>' : i.customerEdited ? ' <b>CUSTOMER-EDITED, print as-is</b>' : ''}${i.acceptedLowRes ? ' <b>customer accepted low resolution</b>' : ''} — ${o.filesDeleted ? esc(i.originalName) + ' <span class="mute">(file deleted after confirmed received)</span>' : `<a href="/admin/file/${esc(i.file)}" download="${esc(i.originalName)}">${esc(i.originalName)}</a>`}${i.editedFile ? (o.filesDeleted ? ' · print file: ' + esc(i.editedOriginalName) : ` · print file: <a href="/admin/file/${esc(i.editedFile)}" download="${esc(i.editedOriginalName)}">${esc(i.editedOriginalName)}</a>`) : ''} (${i.priceTBD ? '[price TBD]' : '$' + i.lineTotal.toFixed(2)})</li>`).join('')}</ul>
    ${!o.filesDeleted && (o.files || []).length ? `<form method="post" action="/admin/orders/${esc(o.id)}/confirm-received" onsubmit="return confirm('Delete this order\'s ${o.files.length} file(s) from the website? Only do this after they were received.')"><button>Confirm files received &amp; delete from website</button></form>` : ''}
    <p>Total: <b>$${o.total.toFixed(2)}</b></p>
    <form method="post" action="/admin/orders/${esc(o.id)}/status"><select name="status">${['new', 'printing', 'ready', 'shipped', 'completed'].map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select>

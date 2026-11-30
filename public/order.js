@@ -103,7 +103,7 @@ function nextFreeSize(it) {
 function addSizeLine(i) {
   const base = list[i];
   if (!base || base.type === 'flyers') return;
-  const copy = { file: base.file, src: base.src, url: base.url, pdf: base.pdf, type: base.type, fin: base.fin, paper: base.paper, size: base.size, qty: 1, qtyByType: {}, finByType: {}, paperByType: {} };
+  const copy = { file: base.file, src: base.src, url: base.url, pdf: base.pdf, type: base.type, fin: base.fin, paper: base.paper, size: base.size, qty: 1, qtyByType: {}, finByType: {}, paperByType: {}, naturalWidth: base.naturalWidth, naturalHeight: base.naturalHeight };
   copy.size = nextFreeSize(base);
   const group = linesOf(base.src);
   const at = list.indexOf(group[group.length - 1]) + 1;
@@ -163,9 +163,36 @@ const add = files => {
     if (papers.includes(pending.paper)) it.paper = pending.paper;
     list.push(it);
     sel = list.length - 1;
+    if (!it.pdf) probeImageSize(it);
   });
   render();
 };
+function inchesOf(size) {
+  if (window.LumaStudio && typeof LumaStudio.parseInches === 'function') return LumaStudio.parseInches(size);
+  const m = String(size || '').match(/(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)/i);
+  return m ? { w: Number(m[1]), h: Number(m[2]) } : { w: 0, h: 0 };
+}
+function probeImageSize(it) {
+  if (!it || it.pdf || !it.url) return;
+  const img = new Image();
+  img.onload = () => {
+    it.naturalWidth = img.naturalWidth;
+    it.naturalHeight = img.naturalHeight;
+    render();
+  };
+  img.src = it.url;
+}
+// Cover-style DPI for a regular uploaded print (the original is the print file).
+function linePrintDpi(it) {
+  if (!it || it.pdf || it.customerDesigned || it.customerEdited || it.editFile) return Infinity;
+  if (!it.naturalWidth || !it.naturalHeight) return Infinity;
+  const inch = inchesOf(it.size);
+  if (!inch.w || !inch.h) return Infinity;
+  return Math.min(it.naturalWidth / inch.w, it.naturalHeight / inch.h);
+}
+function isLineLowRes(it) {
+  return linePrintDpi(it) < 299;
+}
 $('#files').onchange = e => { add(e.target.files); e.target.value = ''; };
 const d = $('#drop');
 d.ondragover = e => { e.preventDefault(); d.classList.add('over'); };
@@ -342,6 +369,8 @@ ${papers.length ? `<div><label>Paper</label><select class="paper">${papers.map(p
     flags.className = 'item-flags';
     if (it.customerDesigned) flags.insertAdjacentHTML('beforeend', '<span class="item-flag">Designed in studio · print as-is</span>');
     else if (it.customerEdited) flags.insertAdjacentHTML('beforeend', '<span class="item-flag">Customized · print as-is</span>');
+    if (it.acceptedLowRes) flags.insertAdjacentHTML('beforeend', '<span class="item-flag soft">Customer accepted low resolution</span>');
+    else if (isLineLowRes(it)) flags.insertAdjacentHTML('beforeend', '<span class="item-flag soft">May print a little soft · you can still order</span>');
     if (it.editStale) flags.insertAdjacentHTML('beforeend', '<span class="item-flag warn">Print file will update to this size at checkout</span>');
     if (flags.childNodes.length) el.querySelector('.nm').parentNode.insertBefore(flags, el.querySelector('.ctl'));
     if (!it.pdf && it.type !== 'flyers') {
@@ -503,7 +532,8 @@ $('#f').onsubmit = async e => {
       fileIndex: srcs.findIndex(o => o.src === it.src),
       editedUpload: it.editFile && editUploadIds.get(it.src) ? editUploadIds.get(it.src) : undefined,
       customerEdited: !!it.customerEdited,
-      customerDesigned: !!it.customerDesigned
+      customerDesigned: !!it.customerDesigned,
+      acceptedLowRes: !!it.acceptedLowRes
     }))));
     fd.append('payMethod', payMethod());
     const r = await fetch('/api/orders', { method: 'POST', body: fd }), j = await r.json();
@@ -562,6 +592,7 @@ function applyStudioResult(result, existing) {
     existing.studioPhotos = result.sourcePhotos;
     existing.editSize = result.sizeKey;
     existing.editStale = false;
+    existing.acceptedLowRes = !!result.acceptedLowRes;
     if (result.customerDesigned) {
       existing.file = result.file;
       existing.url = result.previewUrl;
@@ -595,6 +626,7 @@ function applyStudioResult(result, existing) {
   it.editUrl = result.previewUrl;
   if (result.customerDesigned || result.product === 'card') it.customerDesigned = true;
   else it.customerEdited = true;
+  it.acceptedLowRes = !!result.acceptedLowRes;
   /* New cart lines have only the print-ready export — there is no separate original to keep. */
   list.push(it);
   sel = list.length - 1;
