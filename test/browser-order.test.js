@@ -831,3 +831,139 @@ test('PDFs cannot be customized and the homepage mentions designing your own car
   assert.doesNotMatch(copy, /we design/i);
   await home.close();
 });
+
+test('a ten-photo layout can auto-fill every slot on a print and a card', { timeout: 180000 }, async () => {
+  const paths = [];
+  for (let i = 0; i < 10; i++) {
+    const f = path.join(dir, 'collage-' + i + '.png');
+    writeSolidPng(f, 40 + i, 40 + i, [30 + i * 12, 80, 90]);
+    paths.push(f);
+  }
+  const page = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/order.html`);
+  page.on('dialog', d => d.accept());
+  await (await page.$('#files')).uploadFile(...paths);
+  await page.waitForSelector('.customize-btn');
+  await page.click('.customize-btn');
+  await page.waitForSelector('#luma-studio:not([hidden])');
+  await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
+  const clicked = await page.evaluate(() => {
+    const b = [...document.querySelectorAll('.ls-tpl')].find(el => el.textContent === 'Ten-photo grid');
+    if (b) b.click();
+    return !!b;
+  });
+  assert.equal(clicked, true);
+  await page.click('#ls-autofill');
+  await page.waitForFunction(() => {
+    const tpl = window.LumaStudio && LumaStudio.currentTemplate && LumaStudio.currentTemplate();
+    const st = LumaStudio.getState && LumaStudio.getState();
+    return tpl && tpl.id === 'grid-10' && tpl.slots.length === 10 && st && tpl.slots.every(s => st.slots[s.id] && st.slots[s.id].photoId);
+  });
+  const photoInfo = await page.evaluate(() => {
+    const tpl = LumaStudio.currentTemplate();
+    const st = LumaStudio.getState();
+    return {
+      id: tpl.id,
+      slots: tpl.slots.length,
+      filled: tpl.slots.filter(s => st.slots[s.id] && st.slots[s.id].photoId).length,
+      warn: document.querySelector('.ls-warn') && !document.querySelector('.ls-warn').hidden,
+      warnText: document.querySelector('.ls-warn') ? document.querySelector('.ls-warn').textContent : ''
+    };
+  });
+  assert.equal(photoInfo.id, 'grid-10');
+  assert.equal(photoInfo.slots, 10);
+  assert.equal(photoInfo.filled, 10);
+  assert.equal(photoInfo.warn, true);
+  assert.match(photoInfo.warnText, /DPI|below print sharpness/i);
+  await page.click('.ls-close');
+  await page.waitForSelector('#luma-studio[hidden]');
+
+  await page.click('#open-studio-card');
+  await page.waitForSelector('#luma-studio:not([hidden])');
+  await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
+  const cardClicked = await page.evaluate(() => {
+    const b = [...document.querySelectorAll('.ls-tpl')].find(el => el.textContent === 'Ten-photo collage');
+    if (b) b.click();
+    return !!b;
+  });
+  assert.equal(cardClicked, true);
+  await page.click('#ls-autofill');
+  await page.waitForFunction(() => {
+    const tpl = LumaStudio.currentTemplate();
+    const st = LumaStudio.getState();
+    return tpl && tpl.id === 'grid-10' && tpl.slots.length === 10 && st && tpl.slots.every(s => st.slots[s.id] && st.slots[s.id].photoId);
+  });
+  const cardInfo = await page.evaluate(() => {
+    const names = LumaStudio.templatesFor('photo').map(t => t.name).concat(LumaStudio.templatesFor('card').map(t => t.name));
+    const counts = [4, 6, 8, 9, 10].map(n => ({
+      photo: LumaStudio.templatesFor('photo').some(t => t.slots.length === n),
+      card: LumaStudio.templatesFor('card').some(t => t.slots.length === n)
+    }));
+    return { names, counts, filled: LumaStudio.currentTemplate().slots.filter(s => LumaStudio.getState().slots[s.id].photoId).length };
+  });
+  assert.equal(cardInfo.filled, 10);
+  for (const c of cardInfo.counts) {
+    assert.equal(c.photo, true);
+    assert.equal(c.card, true);
+  }
+  await page.close();
+});
+
+test('the font picker shows typefaces and export waits until fonts are loaded', { timeout: 180000 }, async () => {
+  const page = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/order.html`);
+  await page.click('#open-studio-card');
+  await page.waitForSelector('#luma-studio:not([hidden])');
+  await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
+  await page.click('#ls-add-text');
+  await page.waitForSelector('.ls-font-opt');
+  const picker = await page.evaluate(() => {
+    const opts = [...document.querySelectorAll('.ls-font-opt')];
+    return {
+      count: opts.length,
+      labels: opts.map(o => o.textContent.trim()),
+      faces: opts.map(o => ({ label: o.textContent.trim(), family: o.style.fontFamily })),
+      expected: LumaStudio.fonts().map(f => ({ id: f.id, label: f.label, family: f.family }))
+    };
+  });
+  assert.ok(picker.count >= 12 && picker.count <= 16, 'expected about 12-15 fonts, got ' + picker.count);
+  assert.ok(picker.labels.includes('Great Vibes'));
+  assert.ok(picker.labels.includes('Dancing Script'));
+  assert.ok(picker.labels.includes('Playfair Display'));
+  assert.ok(picker.labels.includes('Montserrat'));
+  assert.ok(picker.labels.includes('Lora'));
+  assert.ok(picker.labels.includes('Pacifico'));
+  assert.ok(picker.labels.includes('Amatic SC'));
+  assert.ok(picker.labels.includes('Cinzel'));
+  assert.ok(picker.labels.includes('Mountains of Christmas'));
+  for (const f of picker.expected) {
+    const face = picker.faces.find(x => x.label === f.label);
+    assert.ok(face, 'missing picker row for ' + f.label);
+    const first = f.family.split(',')[0].replace(/['"]/g, '').trim().toLowerCase();
+    assert.ok(face.family.toLowerCase().includes(first), f.label + ' should use its own typeface, got ' + face.family);
+  }
+  await page.evaluate(() => {
+    const b = [...document.querySelectorAll('.ls-font-opt')].find(el => el.textContent.trim() === 'Great Vibes');
+    b.click();
+  });
+  await page.waitForFunction(() => (LumaStudio.getState().texts || []).some(t => t.fontId === 'great-vibes'));
+  const fontExport = await page.evaluate(async () => {
+    await LumaStudio.ensureFontsLoaded();
+    const out = await LumaStudio.exportDesign();
+    const checks = ['Great Vibes', 'Playfair Display', 'Mountains of Christmas', 'Dancing Script', 'Pacifico'].map(name => ({
+      name,
+      loaded: document.fonts.check('24px "' + name + '"')
+    }));
+    return {
+      ready: LumaStudio.fontsReadyAtExport(),
+      type: out && out.file && out.file.type,
+      size: out && out.file && out.file.size,
+      checks
+    };
+  });
+  assert.equal(fontExport.ready, true);
+  assert.equal(fontExport.type, 'image/jpeg');
+  assert.ok(fontExport.size > 1000);
+  for (const c of fontExport.checks) {
+    assert.equal(c.loaded, true, c.name + ' was not loaded for export');
+  }
+  await page.close();
+});

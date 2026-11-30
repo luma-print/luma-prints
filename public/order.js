@@ -535,6 +535,20 @@ function trayPhotos() {
   });
   return photos;
 }
+function photosForStudio(saved) {
+  const out = [];
+  const seen = new Set();
+  const add = p => {
+    if (!p || !p.url) return;
+    const key = p.id || (p.file && p.file.name + ':' + p.file.size) || p.url;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(p);
+  };
+  (saved || []).forEach(add);
+  trayPhotos().forEach(add);
+  return out;
+}
 function applyStudioResult(result, existing) {
   if (existing) {
     existing.size = result.sizeKey;
@@ -594,7 +608,7 @@ function openStudioForLine(i) {
   if (!it || it.pdf) return;
   sel = i;
   const product = it.type === 'invitations' || it.customerDesigned ? 'card' : 'photo';
-  const photos = (it.studioPhotos && it.studioPhotos.length) ? it.studioPhotos : [{ id: 'line-' + it.src, file: it.file, url: it.url, name: it.file && it.file.name }];
+  const photos = photosForStudio(it.studioPhotos);
   LumaStudio.open({
     product,
     sizeKey: it.size,

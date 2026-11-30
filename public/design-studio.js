@@ -8,11 +8,60 @@
   var YEAR = "2026";
 
   var FONTS = [
-    { id: "serif", family: "Instrument Serif, Georgia, serif", label: "Serif" },
-    { id: "sans", family: "Plus Jakarta Sans, Helvetica, sans-serif", label: "Sans" },
-    { id: "body", family: "DM Sans, Helvetica, sans-serif", label: "Simple" },
-    { id: "georgia", family: "Georgia, Times New Roman, serif", label: "Georgia" }
+    { id: "serif", family: "Instrument Serif, Georgia, serif", label: "Instrument Serif" },
+    { id: "sans", family: "Plus Jakarta Sans, Helvetica, sans-serif", label: "Plus Jakarta Sans" },
+    { id: "body", family: "DM Sans, Helvetica, sans-serif", label: "DM Sans" },
+    { id: "georgia", family: "Georgia, Times New Roman, serif", label: "Georgia" },
+    { id: "montserrat", family: "Montserrat, Helvetica, sans-serif", label: "Montserrat" },
+    { id: "playfair", family: "Playfair Display, Georgia, serif", label: "Playfair Display" },
+    { id: "lora", family: "Lora, Georgia, serif", label: "Lora" },
+    { id: "cormorant", family: "Cormorant Garamond, Georgia, serif", label: "Cormorant Garamond" },
+    { id: "cinzel", family: "Cinzel, Georgia, serif", label: "Cinzel" },
+    { id: "oswald", family: "Oswald, Helvetica, sans-serif", label: "Oswald" },
+    { id: "great-vibes", family: "Great Vibes, cursive", label: "Great Vibes" },
+    { id: "dancing", family: "Dancing Script, cursive", label: "Dancing Script" },
+    { id: "pacifico", family: "Pacifico, cursive", label: "Pacifico" },
+    { id: "amatic", family: "Amatic SC, cursive", label: "Amatic SC" },
+    { id: "mountains", family: "Mountains of Christmas, cursive", label: "Mountains of Christmas" }
   ];
+
+  var STUDIO_FONT_HREF = "https://fonts.googleapis.com/css2?family=Amatic+SC:wght@400;700&family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Dancing+Script:wght@400;600;700&family=Great+Vibes&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:ital,wght@0,400;0,600;0,700;1,400&family=Mountains+of+Christmas:wght@400;700&family=Oswald:wght@400;500;600&family=Pacifico&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap";
+
+  function injectFontStylesheet() {
+    if (document.getElementById("ls-fonts-link")) return;
+    var link = document.createElement("link");
+    link.id = "ls-fonts-link";
+    link.rel = "stylesheet";
+    link.href = STUDIO_FONT_HREF;
+    document.head.appendChild(link);
+  }
+
+  function fontName(family) {
+    return String(family || "").split(",")[0].replace(/['"]/g, "").trim();
+  }
+
+  function ensureFontsLoaded() {
+    injectFontStylesheet();
+    var link = document.getElementById("ls-fonts-link");
+    var sheetReady = Promise.resolve();
+    if (link && !link.sheet) {
+      sheetReady = new Promise(function (resolve) {
+        var done = function () { resolve(); };
+        link.addEventListener("load", done);
+        link.addEventListener("error", done);
+        setTimeout(done, 8000);
+      });
+    }
+    return sheetReady.then(function () {
+      if (!document.fonts || !document.fonts.load) return null;
+      var loads = FONTS.map(function (f) {
+        var name = fontName(f.family);
+        return document.fonts.load('24px "' + name + '"').catch(function () { return null; });
+      });
+      return Promise.all(loads).then(function () { return document.fonts.ready; });
+    });
+  }
+  injectFontStylesheet();
 
   var BORDERS = [
     { id: "none", label: "None", width: 0, color: null, bottomExtra: 0, double: false },
@@ -50,12 +99,44 @@
     return { w: parseFloat(m[1]), h: parseFloat(m[2]) };
   }
 
+  function gridSlots(prefix, cols, rows, box, gap) {
+    var slots = [];
+    var n = 0;
+    var cellW = (box.w - gap * (cols - 1)) / cols;
+    var cellH = (box.h - gap * (rows - 1)) / rows;
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        slots.push({
+          id: prefix + n,
+          x: box.x + c * (cellW + gap),
+          y: box.y + r * (cellH + gap),
+          w: cellW,
+          h: cellH
+        });
+        n += 1;
+      }
+    }
+    return slots;
+  }
+
+  function cardGridTexts(dense) {
+    return [
+      { id: "greeting", role: "greeting", text: "Happy Holidays", x: 0.06, y: dense ? 0.80 : 0.79, w: 0.88, fontId: "serif", fontSize: dense ? 0.042 : 0.05, color: "#2A2622", align: "center" },
+      { id: "year", role: "year", text: YEAR, x: 0.06, y: dense ? 0.905 : 0.90, w: 0.88, fontId: "sans", fontSize: 0.024, color: "#5C534A", align: "center" }
+    ];
+  }
+
   function photoTemplates() {
     return [
       { id: "bleed", name: "Full bleed", slots: [{ id: "main", x: 0, y: 0, w: 1, h: 1 }], texts: [] },
       { id: "bordered", name: "Bordered", slots: [{ id: "main", x: 0.06, y: 0.06, w: 0.88, h: 0.88 }], texts: [] },
       { id: "caption", name: "Caption", slots: [{ id: "main", x: 0.06, y: 0.05, w: 0.88, h: 0.78 }], texts: [{ id: "caption", role: "caption", text: "", x: 0.08, y: 0.86, w: 0.84, fontId: "serif", fontSize: 0.035, color: "#2A2622", align: "center" }] },
-      { id: "polaroid", name: "Polaroid", slots: [{ id: "main", x: 0.07, y: 0.06, w: 0.86, h: 0.74 }], texts: [{ id: "caption", role: "caption", text: "", x: 0.08, y: 0.84, w: 0.84, fontId: "serif", fontSize: 0.04, color: "#2A2622", align: "center" }] }
+      { id: "polaroid", name: "Polaroid", slots: [{ id: "main", x: 0.07, y: 0.06, w: 0.86, h: 0.74 }], texts: [{ id: "caption", role: "caption", text: "", x: 0.08, y: 0.84, w: 0.84, fontId: "serif", fontSize: 0.04, color: "#2A2622", align: "center" }] },
+      { id: "grid-4", name: "Four-photo grid", slots: gridSlots("p", 2, 2, { x: 0.03, y: 0.03, w: 0.94, h: 0.94 }, 0.016), texts: [] },
+      { id: "grid-6", name: "Six-photo grid", slots: gridSlots("p", 2, 3, { x: 0.03, y: 0.03, w: 0.94, h: 0.94 }, 0.014), texts: [] },
+      { id: "grid-8", name: "Eight-photo grid", slots: gridSlots("p", 2, 4, { x: 0.03, y: 0.03, w: 0.94, h: 0.94 }, 0.012), texts: [] },
+      { id: "grid-9", name: "Nine-photo grid", slots: gridSlots("p", 3, 3, { x: 0.03, y: 0.03, w: 0.94, h: 0.94 }, 0.012), texts: [] },
+      { id: "grid-10", name: "Ten-photo grid", slots: gridSlots("p", 2, 5, { x: 0.03, y: 0.03, w: 0.94, h: 0.94 }, 0.012), texts: [] }
     ];
   }
 
@@ -92,7 +173,12 @@
           { id: "greeting", role: "greeting", text: "Happy Holidays", x: 0.08, y: 0.72, w: 0.84, fontId: "serif", fontSize: 0.075, color: "#ffffff", align: "center" },
           { id: "from", role: "from", text: "From our family to yours", x: 0.08, y: 0.84, w: 0.84, fontId: "body", fontSize: 0.03, color: "#ffffff", align: "center" }
         ]
-      }
+      },
+      { id: "grid-4", name: "Four-photo collage", slots: gridSlots("p", 2, 2, { x: 0.05, y: 0.04, w: 0.90, h: 0.70 }, 0.016), texts: cardGridTexts(false) },
+      { id: "grid-6", name: "Six-photo collage", slots: gridSlots("p", 2, 3, { x: 0.05, y: 0.04, w: 0.90, h: 0.70 }, 0.014), texts: cardGridTexts(false) },
+      { id: "grid-8", name: "Eight-photo collage", slots: gridSlots("p", 2, 4, { x: 0.05, y: 0.035, w: 0.90, h: 0.72 }, 0.012), texts: cardGridTexts(true) },
+      { id: "grid-9", name: "Nine-photo collage", slots: gridSlots("p", 3, 3, { x: 0.05, y: 0.035, w: 0.90, h: 0.72 }, 0.012), texts: cardGridTexts(true) },
+      { id: "grid-10", name: "Ten-photo collage", slots: gridSlots("p", 2, 5, { x: 0.05, y: 0.035, w: 0.90, h: 0.72 }, 0.01), texts: cardGridTexts(true) }
     ];
   }
 
@@ -296,7 +382,7 @@
                 '<p class="ls-empty mute" id="ls-text-empty">Tap a text box on the design to edit it.</p>' +
                 '<div id="ls-text-controls" hidden>' +
                   '<label class="ls-label">Words <textarea id="ls-text" rows="2"></textarea></label>' +
-                  '<label class="ls-label">Font <select id="ls-font"></select></label>' +
+                  '<p class="ls-label">Font</p><div class="ls-fonts" id="ls-fonts" role="listbox" aria-label="Font"></div>' +
                   '<label class="ls-label">Size <input type="range" id="ls-font-size" min="0.018" max="0.14" step="0.002" value="0.04"></label>' +
                   '<label class="ls-label">Color <input type="color" id="ls-font-color" value="#2A2622"></label>' +
                   '<div class="ls-btn-row">' +
@@ -331,10 +417,7 @@
     root.innerHTML = studioMarkup();
     document.body.appendChild(root);
     studio.root = root;
-    var fontSel = root.querySelector("#ls-font");
-    FONTS.forEach(function (f) {
-      fontSel.appendChild(el("option", { value: f.id, text: f.label }));
-    });
+    renderFontPicker(root, null);
     bindDom(root);
     window.addEventListener("resize", onResize);
     document.addEventListener("keydown", onKey);
@@ -425,11 +508,14 @@
       redrawPage();
     });
     root.querySelector("#ls-text").addEventListener("change", function () { pushHistory(); });
-    root.querySelector("#ls-font").addEventListener("change", function (e) {
+    root.querySelector("#ls-fonts").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-font]");
+      if (!b) return;
       var t = selectedText();
       if (!t) return;
       pushHistory();
-      t.fontId = e.target.value;
+      t.fontId = b.getAttribute("data-font");
+      renderChrome();
       redrawPage();
     });
     root.querySelector("#ls-font-size").addEventListener("input", function (e) {
@@ -624,6 +710,24 @@
     rebuildStage();
   }
 
+  function renderFontPicker(root, selectedId) {
+    var box = (root || studio.root).querySelector("#ls-fonts");
+    if (!box) return;
+    box.innerHTML = "";
+    FONTS.forEach(function (f) {
+      var b = el("button", {
+        type: "button",
+        class: "ls-font-opt" + (f.id === selectedId ? " is-on" : ""),
+        "data-font": f.id,
+        text: f.label,
+        role: "option",
+        "aria-selected": f.id === selectedId ? "true" : "false",
+        style: { fontFamily: f.family }
+      });
+      box.appendChild(b);
+    });
+  }
+
   function renderChrome() {
     var root = studio.root;
     var st = studio.state;
@@ -688,7 +792,7 @@
     root.querySelector("#ls-text-controls").hidden = !text;
     if (text) {
       root.querySelector("#ls-text").value = text.text;
-      root.querySelector("#ls-font").value = text.fontId;
+      renderFontPicker(root, text.fontId);
       root.querySelector("#ls-font-size").value = String(text.fontSize);
       root.querySelector("#ls-font-color").value = toHex(text.color);
       root.querySelectorAll("[data-align]").forEach(function (b) {
@@ -1196,12 +1300,14 @@
     }));
 
     if (!slotState.photoId) {
+      var label = r.w < 54 || r.h < 40 ? (r.w >= 22 && r.h >= 18 ? "+" : "") : "Drop a photo here";
+      var fs = r.w < 54 || r.h < 40 ? Math.max(12, Math.min(18, Math.min(r.w, r.h) * 0.4)) : Math.max(10, Math.min(14, r.w * 0.06));
       group.add(new Konva.Text({
-        x: 8,
-        y: r.h / 2 - 10,
-        width: r.w - 16,
-        text: "Drop a photo here",
-        fontSize: Math.max(11, Math.min(16, r.w * 0.06)),
+        x: 2,
+        y: r.h / 2 - fs / 2,
+        width: Math.max(4, r.w - 4),
+        text: label,
+        fontSize: fs,
         fontFamily: fontFamily("body"),
         fill: "#8A8176",
         align: "center",
@@ -1400,7 +1506,9 @@
     });
     if (msgs.length) {
       elw.hidden = false;
-      elw.textContent = msgs[0];
+      elw.textContent = msgs.length > 1
+        ? (msgs.length + " photos are below print sharpness for their frames. 300 DPI is recommended. Try higher-resolution photos or zoom out.")
+        : msgs[0];
     } else {
       elw.hidden = true;
       elw.textContent = "";
@@ -1432,7 +1540,10 @@
   }
 
   function exportDesign() {
-    return new Promise(function (resolve, reject) {
+    studio.fontsReadyAtExport = false;
+    return ensureFontsLoaded().then(function () {
+      studio.fontsReadyAtExport = true;
+      return new Promise(function (resolve, reject) {
       if (!studio.stage) return reject(new Error("Nothing to export"));
       var prevSide = studio.state.side;
       studio.state.side = "front";
@@ -1482,6 +1593,7 @@
           reject(err);
         }
       });
+    });
     });
   }
 
@@ -1534,6 +1646,7 @@
       alert("The design studio could not load. Refresh the page and try again.");
       return;
     }
+    injectFontStylesheet();
     ensureDom();
     studio.opts = opts;
     studio.tray = [];
@@ -1556,6 +1669,9 @@
     document.body.classList.add("ls-open");
     renderChrome();
     rebuildStage();
+    ensureFontsLoaded().then(function () {
+      if (studio.open && studio.stage) redrawPage();
+    });
 
     if (opts.state) {
       studio.state = clone(opts.state);
@@ -1627,6 +1743,13 @@
     sameInches: function (a, b) {
       var A = parseInches(a), B = parseInches(b);
       return A.w === B.w && A.h === B.h;
-    }
+    },
+    fonts: function () { return FONTS.slice(); },
+    templatesFor: templatesFor,
+    ensureFontsLoaded: ensureFontsLoaded,
+    getState: function () { return studio.state ? clone(studio.state) : null; },
+    currentTemplate: function () { return studio.state ? currentTemplate() : null; },
+    exportDesign: exportDesign,
+    fontsReadyAtExport: function () { return !!studio.fontsReadyAtExport; }
   };
 })(window);
