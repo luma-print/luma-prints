@@ -73,7 +73,8 @@ function applyPaper(src, finish) {
   return paper;
 }
 const lineTag = i => `${i.qty}x_${i.size}_${i.finish}${i.paper ? '_' + i.paper : ''}`;
-const itemLine = i => `${i.photo ? 'Photo ' + i.photo + ': ' : ''}${i.qty} x ${i.size} – ${(PRICES[i.finish] || {}).label || i.finish}${i.paper ? ' – ' + i.paper : ''} – ${i.originalName} – ${i.priceTBD ? 'price TBD' + (i.unitText ? ' (' + i.unitText + (i.totalText ? '; published total ' + i.totalText : '') + ')' : '') : money(i.lineTotal)}`;
+const printAsIs = i => i.customerDesigned ? 'CUSTOMER-DESIGNED, print as-is' : i.customerEdited ? 'CUSTOMER-EDITED, print as-is' : '';
+const itemLine = i => `${i.photo ? 'Photo ' + i.photo + ': ' : ''}${i.qty} x ${i.size} – ${(PRICES[i.finish] || {}).label || i.finish}${i.paper ? ' – ' + i.paper : ''}${printAsIs(i) ? ' – ' + printAsIs(i) : ''} – ${i.originalName}${i.editedOriginalName ? ' – print file: ' + i.editedOriginalName : ''} – ${i.priceTBD ? 'price TBD' + (i.unitText ? ' (' + i.unitText + (i.totalText ? '; published total ' + i.totalText : '') + ')' : '') : money(i.lineTotal)}`;
 const summary = o => `Order: ${o.id}\nCustomer: ${o.customer.name}\nEmail: ${o.customer.email}\nPhone: ${o.customer.phone || '-'}\n` +
   `Delivery: ${o.delivery === 'shipping' ? 'SHIPPING to:\n' + o.address : 'PICKUP'}\n${o.notes ? 'Notes: ' + o.notes + '\n' : ''}\nItems:\n` +
   o.items.map(itemLine).join('\n') + `\n\nSubtotal: ${money(o.subtotal)}\nShipping: ${money(o.shipping)}\nTotal: ${money(o.total)}${o.items.some(i => i.priceTBD) ? ' (quote items are not included in this dollar total)' : ''}\nPayment: ${o.payment}`;
@@ -101,7 +102,7 @@ async function notify(order, why) {
   for (const g of photoGroups(order.items)) {
     const p = path.join(UPLOADS, g.file), size = fs.statSync(p).size;
     const sizes = g.lines.map(lineTag).join('+');
-    if (used + size <= MAX_ATTACH) { used += size; attachments.push({ filename: `${sizes}_${g.originalName}`, path: p }); }
+    if (used + size <= MAX_ATTACH) { used += size; attachments.push({ filename: `${asIsPrefix(g.kind)}${sizes}_${g.originalName}`, path: p }); }
     else links.push(`${g.photo ? 'Photo ' + g.photo + ' ' : ''}${g.originalName}: ${FILES_CONFIRM_TOKEN ? fileLink(order.id, g.file) : BASE_URL + '/admin/file/' + g.file}`);
   }
   const extra = links.length ? `\n\nNot attached (over ${MAX_ATTACH / 1048576} MB) – download here${FILES_CONFIRM_TOKEN ? '' : ' from admin (password required)'}:\n${links.join('\n')}` : '';
@@ -130,7 +131,7 @@ async function buildManifest(lines) {
     try { meta = JSON.parse(fs.readFileSync(metaPath(g.file), 'utf8')); } catch { /* old one-request upload */ }
     const bytes = fs.statSync(p).size;
     const sha256 = meta && meta.sha256 && meta.size === bytes ? meta.sha256 : await sha256File(p);
-    out.push({ file: g.file, originalName: g.originalName, attachmentName: `${g.lines.map(lineTag).join('+')}_${g.originalName}`, photo: g.photo || 0, bytes, sha256 });
+    out.push({ file: g.file, originalName: g.originalName, attachmentName: `${asIsPrefix(g.kind)}${g.lines.map(lineTag).join('+')}_${g.originalName}`, photo: g.photo || 0, bytes, sha256 });
   }
   return out;
 }
@@ -184,8 +185,21 @@ const orderExists = id => !!id && fs.existsSync(path.join(ORDERS, id + '.json'))
 // group saved lines by their uploaded file (older orders have one file per line)
 function photoGroups(items) {
   const map = new Map();
-  items.forEach(i => { if (!map.has(i.file)) map.set(i.file, { file: i.file, originalName: i.originalName, photo: i.photo || 0, lines: [] }); map.get(i.file).lines.push(i); });
+  const add = (file, originalName, photo, line, kind) => {
+    if (!file) return;
+    if (!map.has(file)) map.set(file, { file, originalName, photo: photo || 0, lines: [], kind: kind || '' });
+    map.get(file).lines.push(line);
+  };
+  items.forEach(i => {
+    add(i.file, i.originalName, i.photo, i, i.customerDesigned ? 'designed' : '');
+    if (i.editedFile) add(i.editedFile, i.editedOriginalName || i.originalName, i.photo, i, 'edited');
+  });
   return [...map.values()];
+}
+function asIsPrefix(kind) {
+  if (kind === 'edited') return 'PRINT-AS-IS_customer-edited_';
+  if (kind === 'designed') return 'PRINT-AS-IS_customer-designed_';
+  return '';
 }
 // Each submitted line names the uploaded file it uses (fileIndex), so one photo can be
 // ordered in several sizes while the file is uploaded once. Old clients sent one file per
@@ -213,11 +227,21 @@ function buildLines(files, items) {
     const line = { file: f.filename, originalName: f.originalname, finish: priced.finish, size: priced.size, qty: priced.qty, unit: priced.unit, lineTotal: priced.lineTotal, priceTBD: priced.priceTBD, quoteGap: !!priced.gap, unitText: priced.unitText || '', totalText: priced.totalText || '' };
     if (paper) line.paper = paper;
     if (multi) { line.photo = refs[i] + 1; line.fileIndex = refs[i]; }
+    if ((src || {}).customerDesigned) line.customerDesigned = true;
+    const editedId = (src || {}).editedUpload;
+    if (editedId) {
+      const edited = stagedFile(String(editedId));
+      line.editedFile = edited.filename;
+      line.editedOriginalName = edited.originalname;
+      line.customerEdited = true;
+    } else if ((src || {}).customerEdited) {
+      line.customerEdited = true;
+    }
     return line;
   });
 }
 function stripeLineItems(lines, shipping) {
-  const items = lines.map(l => ({ quantity: l.qty, price_data: { currency: 'usd', unit_amount: Math.round(l.unit * 100), product_data: { name: `${l.size} – ${PRICES[l.finish].label}${l.paper ? ' – ' + l.paper : ''}${l.photo ? ' (Photo ' + l.photo + ')' : ''}` } } }));
+  const items = lines.map(l => ({ quantity: l.qty, price_data: { currency: 'usd', unit_amount: Math.round(l.unit * 100), product_data: { name: `${l.size} – ${PRICES[l.finish].label}${l.paper ? ' – ' + l.paper : ''}${l.photo ? ' (Photo ' + l.photo + ')' : ''}${l.customerDesigned ? ' · CUSTOMER-DESIGNED, print as-is' : l.customerEdited ? ' · CUSTOMER-EDITED, print as-is' : ''}` } } }));
   if (shipping) items.push({ quantity: 1, price_data: { currency: 'usd', unit_amount: Math.round(shipping * 100), product_data: { name: 'Shipping' } } });
   return items;
 }
@@ -247,7 +271,7 @@ function cleanupStaged() {
     if (!(UPLOAD_TTL_DAYS > 0)) return;
     const used = new Set();
     for (const f of fs.readdirSync(ORDERS)) if (f.endsWith('.json')) {
-      try { const o = JSON.parse(fs.readFileSync(path.join(ORDERS, f), 'utf8')); (o.items || []).forEach(i => used.add(i.file)); (o.files || []).forEach(x => used.add(x.file)); }
+      try { const o = JSON.parse(fs.readFileSync(path.join(ORDERS, f), 'utf8')); (o.items || []).forEach(i => { used.add(i.file); if (i.editedFile) used.add(i.editedFile); }); (o.files || []).forEach(x => used.add(x.file)); }
       catch { return; /* an unreadable order: skip cleanup entirely rather than risk its files */ }
     }
     const cutoff = Date.now() - UPLOAD_TTL_DAYS * 86400000;
@@ -488,7 +512,7 @@ app.get('/admin', auth, (req, res) => {
    <span class="pill ${o.filesDeleted ? 'ok' : 'warn'}">${o.filesDeleted ? 'Received &amp; deleted ' + esc(new Date(o.filesReceivedAt).toLocaleString()) : 'Files held'}</span></div>
    <p>${esc(o.customer.name)} · <a href="mailto:${esc(o.customer.email)}">${esc(o.customer.email)}</a> · ${esc(o.customer.phone)}<br>
    <b>${o.delivery === 'shipping' ? 'Ship to:' : 'Pickup'}</b> ${esc(o.address)} ${o.notes ? '<br><i>Notes: ' + esc(o.notes) + '</i>' : ''}</p>
-   <ul>${o.items.map(i => `<li>${i.photo ? '<b>Photo ' + esc(i.photo) + '</b> · ' : ''}${i.qty} × ${i.size} <i>${esc(i.finish)}</i>${i.paper ? ' · ' + esc(i.paper) : ''} — ${o.filesDeleted ? esc(i.originalName) + ' <span class="mute">(file deleted after confirmed received)</span>' : `<a href="/admin/file/${esc(i.file)}" download="${esc(i.originalName)}">${esc(i.originalName)}</a>`} (${i.priceTBD ? '[price TBD]' : '$' + i.lineTotal.toFixed(2)})</li>`).join('')}</ul>
+   <ul>${o.items.map(i => `<li>${i.photo ? '<b>Photo ' + esc(i.photo) + '</b> · ' : ''}${i.qty} × ${i.size} <i>${esc(i.finish)}</i>${i.paper ? ' · ' + esc(i.paper) : ''}${i.customerDesigned ? ' <b>CUSTOMER-DESIGNED, print as-is</b>' : i.customerEdited ? ' <b>CUSTOMER-EDITED, print as-is</b>' : ''} — ${o.filesDeleted ? esc(i.originalName) + ' <span class="mute">(file deleted after confirmed received)</span>' : `<a href="/admin/file/${esc(i.file)}" download="${esc(i.originalName)}">${esc(i.originalName)}</a>`}${i.editedFile ? (o.filesDeleted ? ' · print file: ' + esc(i.editedOriginalName) : ` · print file: <a href="/admin/file/${esc(i.editedFile)}" download="${esc(i.editedOriginalName)}">${esc(i.editedOriginalName)}</a>`) : ''} (${i.priceTBD ? '[price TBD]' : '$' + i.lineTotal.toFixed(2)})</li>`).join('')}</ul>
    ${!o.filesDeleted && (o.files || []).length ? `<form method="post" action="/admin/orders/${esc(o.id)}/confirm-received" onsubmit="return confirm('Delete this order\'s ${o.files.length} file(s) from the website? Only do this after they were received.')"><button>Confirm files received &amp; delete from website</button></form>` : ''}
    <p>Total: <b>$${o.total.toFixed(2)}</b></p>
    <form method="post" action="/admin/orders/${esc(o.id)}/status"><select name="status">${['new', 'printing', 'ready', 'shipped', 'completed'].map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
@@ -515,7 +539,7 @@ app.post('/admin/orders/:id/confirm-received', auth, async (req, res) => {
 app.get('/admin/file/:f', auth, (req, res) => {
   const f = path.basename(req.params.f), p = path.join(UPLOADS, f);
   if (fs.existsSync(p)) return res.download(p);
-  const o = allOrders().find(x => (x.files || []).some(y => y.file === f) || x.items.some(i => i.file === f));
+  const o = allOrders().find(x => (x.files || []).some(y => y.file === f) || x.items.some(i => i.file === f || i.editedFile === f));
   if (o && o.filesDeleted) return res.status(410).send(`This file (order ${esc(o.id)}) was confirmed received on ${esc(new Date(o.filesReceivedAt).toLocaleString())} and has been deleted from the website.`);
   res.status(404).send('File not found.');
 });

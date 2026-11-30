@@ -675,3 +675,295 @@ test('phone order lines keep product, finish, paper and qty values readable', { 
   for (const f of phoneFly.fields) assert.ok(f.width >= 280, f.label + ' too narrow: ' + f.width);
   await fly.close();
 });
+
+function writeSolidPng(file, w, h, rgb) {
+  const raw = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) {
+    const row = y * (w * 3 + 1);
+    raw[row] = 0;
+    for (let x = 0; x < w; x++) {
+      const i = row + 1 + x * 3;
+      raw[i] = (rgb[0] + ((x + y) % 60)) & 255;
+      raw[i + 1] = rgb[1];
+      raw[i + 2] = (rgb[2] + (x % 40)) & 255;
+    }
+  }
+  const crcTable = new Int32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    crcTable[n] = c;
+  }
+  const crc = buf => {
+    let c = 0xffffffff;
+    for (let i = 0; i < buf.length; i++) c = crcTable[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+    const out = Buffer.alloc(4);
+    out.writeUInt32BE((c ^ 0xffffffff) >>> 0);
+    return out;
+  };
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+    const typ = Buffer.from(type, 'ascii');
+    const rec = Buffer.concat([typ, data]);
+    return Buffer.concat([len, rec, crc(rec)]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8; ihdr[9] = 2;
+  const deflate = require('zlib').deflateSync(raw);
+  const png = Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', deflate),
+    chunk('IEND', Buffer.alloc(0))
+  ]);
+  fs.writeFileSync(file, png);
+  return file;
+}
+
+test('the design studio opens from Customize and from Design your own card', { timeout: 180000 }, async () => {
+  const photoPath = path.join(dir, 'portrait.png');
+  writeSolidPng(photoPath, 900, 1350, [40, 90, 70]);
+
+  const desktop = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/order.html`);
+  await desktop.waitForSelector('#open-studio-card');
+  const launch = await desktop.evaluate(() => ({
+    card: !!document.querySelector('#open-studio-card'),
+    photo: !!document.querySelector('#open-studio-photo'),
+    konva: typeof Konva !== 'undefined',
+    studio: typeof LumaStudio !== 'undefined'
+  }));
+  assert.equal(launch.card, true);
+  assert.equal(launch.photo, true);
+  assert.equal(launch.konva, true);
+  assert.equal(launch.studio, true);
+  await (await desktop.$('#files')).uploadFile(photoPath);
+  await desktop.waitForSelector('.customize-btn');
+  await desktop.click('.customize-btn');
+  await desktop.waitForSelector('#luma-studio:not([hidden])');
+  await desktop.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
+  const openPhoto = await desktop.evaluate(() => ({
+    title: document.querySelector('.ls-title').textContent,
+    tray: document.querySelectorAll('.ls-tray-item').length,
+    warn: document.querySelector('.ls-warn').hidden
+  }));
+  assert.match(openPhoto.title, /Customize your print/);
+  assert.equal(openPhoto.tray, 1);
+  await desktop.click('[data-product="card"]');
+  await desktop.waitForFunction(() => document.querySelector('.ls-title').textContent.includes('card'));
+  const cardUi = await desktop.evaluate(() => ({
+    title: document.querySelector('.ls-title').textContent,
+    sides: !document.querySelector('.ls-sides').hidden,
+    templates: [...document.querySelectorAll('.ls-tpl')].map(t => t.textContent)
+  }));
+  assert.match(cardUi.title, /Design your card/);
+  assert.equal(cardUi.sides, true);
+  assert.ok(cardUi.templates.includes('Classic one photo'));
+  assert.ok(cardUi.templates.includes('Three-photo collage'));
+  assert.ok(cardUi.templates.includes('Text on photo'));
+  await desktop.click('[data-side="back"]');
+  await desktop.waitForFunction(() => document.querySelector('.ls-side[data-side="back"]').classList.contains('is-on'));
+  await desktop.click('[data-side="front"]');
+  desktop.once('dialog', d => d.accept());
+  await desktop.click('.ls-add');
+  await desktop.waitForSelector('.item-flag');
+  const line = await desktop.evaluate(() => ({
+    flag: document.querySelector('.item-flag') && document.querySelector('.item-flag').textContent,
+    name: document.querySelector('.item .nm').textContent,
+    product: document.querySelector('.item .pt').value
+  }));
+  assert.match(line.flag, /Designed in studio|Customized/);
+  assert.equal(line.product, 'invitations');
+  await desktop.close();
+
+  const mobile = await pageAt(390, 844, `http://127.0.0.1:${PORT}/order.html`);
+  await mobile.waitForSelector('#open-studio-card');
+  await mobile.click('#open-studio-card');
+  await mobile.waitForSelector('#luma-studio:not([hidden])');
+  const mobileUi = await mobile.evaluate(() => {
+    const tools = document.querySelector('.ls-tools');
+    const preview = document.querySelector('.ls-preview-col');
+    return {
+      title: document.querySelector('.ls-title').textContent,
+      toolsAfterPreview: !!(preview.compareDocumentPosition(tools) & 4),
+      add: !!document.querySelector('.ls-add')
+    };
+  });
+  assert.match(mobileUi.title, /Design your card/);
+  assert.equal(mobileUi.toolsAfterPreview, true);
+  assert.equal(mobileUi.add, true);
+  await mobile.click('.ls-close');
+  await mobile.waitForSelector('#luma-studio[hidden]');
+  await mobile.close();
+});
+
+test('a low-resolution photo shows a sharpness warning in the studio', { timeout: 120000 }, async () => {
+  const page = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/order.html`);
+  await (await page.$('#files')).uploadFile(pngPath);
+  await page.waitForSelector('.customize-btn');
+  await page.click('.customize-btn');
+  await page.waitForSelector('#luma-studio:not([hidden])');
+  await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas') && document.querySelectorAll('.ls-tray-item').length);
+  await page.waitForFunction(() => {
+    const w = document.querySelector('.ls-warn');
+    return w && !w.hidden && /DPI/.test(w.textContent);
+  });
+  const msg = await page.$eval('.ls-warn', el => el.textContent);
+  assert.match(msg, /below print sharpness/);
+  await page.close();
+});
+
+test('PDFs cannot be customized and the homepage mentions designing your own card', { timeout: 120000 }, async () => {
+  const pdfPath = path.join(dir, 'design.pdf');
+  fs.writeFileSync(pdfPath, Buffer.from('%PDF-1.1\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n'));
+  const page = await pageAt(1100, 900, `http://127.0.0.1:${PORT}/order.html`);
+  await (await page.$('#files')).uploadFile(pdfPath);
+  await page.waitForSelector('.item');
+  const hasCustomize = await page.$('.customize-btn');
+  assert.equal(hasCustomize, null);
+  await page.close();
+
+  const home = await pageAt(1100, 900, `http://127.0.0.1:${PORT}/`);
+  await home.waitForSelector('#menu');
+  await home.click('[data-t="p-inv"]');
+  const copy = await home.$eval('#p-inv .intro p', el => el.textContent);
+  assert.match(copy, /design your own holiday card in the order form/);
+  assert.doesNotMatch(copy, /we design/i);
+  await home.close();
+});
+
+test('a ten-photo layout can auto-fill every slot on a print and a card', { timeout: 180000 }, async () => {
+  const paths = [];
+  for (let i = 0; i < 10; i++) {
+    const f = path.join(dir, 'collage-' + i + '.png');
+    writeSolidPng(f, 40 + i, 40 + i, [30 + i * 12, 80, 90]);
+    paths.push(f);
+  }
+  const page = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/order.html`);
+  page.on('dialog', d => d.accept());
+  await (await page.$('#files')).uploadFile(...paths);
+  await page.waitForSelector('.customize-btn');
+  await page.click('.customize-btn');
+  await page.waitForSelector('#luma-studio:not([hidden])');
+  await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
+  const clicked = await page.evaluate(() => {
+    const b = [...document.querySelectorAll('.ls-tpl')].find(el => el.textContent === 'Ten-photo grid');
+    if (b) b.click();
+    return !!b;
+  });
+  assert.equal(clicked, true);
+  await page.click('#ls-autofill');
+  await page.waitForFunction(() => {
+    const tpl = window.LumaStudio && LumaStudio.currentTemplate && LumaStudio.currentTemplate();
+    const st = LumaStudio.getState && LumaStudio.getState();
+    return tpl && tpl.id === 'grid-10' && tpl.slots.length === 10 && st && tpl.slots.every(s => st.slots[s.id] && st.slots[s.id].photoId);
+  });
+  const photoInfo = await page.evaluate(() => {
+    const tpl = LumaStudio.currentTemplate();
+    const st = LumaStudio.getState();
+    return {
+      id: tpl.id,
+      slots: tpl.slots.length,
+      filled: tpl.slots.filter(s => st.slots[s.id] && st.slots[s.id].photoId).length,
+      warn: document.querySelector('.ls-warn') && !document.querySelector('.ls-warn').hidden,
+      warnText: document.querySelector('.ls-warn') ? document.querySelector('.ls-warn').textContent : ''
+    };
+  });
+  assert.equal(photoInfo.id, 'grid-10');
+  assert.equal(photoInfo.slots, 10);
+  assert.equal(photoInfo.filled, 10);
+  assert.equal(photoInfo.warn, true);
+  assert.match(photoInfo.warnText, /DPI|below print sharpness/i);
+  await page.click('.ls-close');
+  await page.waitForSelector('#luma-studio[hidden]');
+
+  await page.click('#open-studio-card');
+  await page.waitForSelector('#luma-studio:not([hidden])');
+  await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
+  const cardClicked = await page.evaluate(() => {
+    const b = [...document.querySelectorAll('.ls-tpl')].find(el => el.textContent === 'Ten-photo collage');
+    if (b) b.click();
+    return !!b;
+  });
+  assert.equal(cardClicked, true);
+  await page.click('#ls-autofill');
+  await page.waitForFunction(() => {
+    const tpl = LumaStudio.currentTemplate();
+    const st = LumaStudio.getState();
+    return tpl && tpl.id === 'grid-10' && tpl.slots.length === 10 && st && tpl.slots.every(s => st.slots[s.id] && st.slots[s.id].photoId);
+  });
+  const cardInfo = await page.evaluate(() => {
+    const names = LumaStudio.templatesFor('photo').map(t => t.name).concat(LumaStudio.templatesFor('card').map(t => t.name));
+    const counts = [4, 6, 8, 9, 10].map(n => ({
+      photo: LumaStudio.templatesFor('photo').some(t => t.slots.length === n),
+      card: LumaStudio.templatesFor('card').some(t => t.slots.length === n)
+    }));
+    return { names, counts, filled: LumaStudio.currentTemplate().slots.filter(s => LumaStudio.getState().slots[s.id].photoId).length };
+  });
+  assert.equal(cardInfo.filled, 10);
+  for (const c of cardInfo.counts) {
+    assert.equal(c.photo, true);
+    assert.equal(c.card, true);
+  }
+  await page.close();
+});
+
+test('the font picker shows typefaces and export waits until fonts are loaded', { timeout: 180000 }, async () => {
+  const page = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/order.html`);
+  await page.click('#open-studio-card');
+  await page.waitForSelector('#luma-studio:not([hidden])');
+  await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
+  await page.click('#ls-add-text');
+  await page.waitForSelector('.ls-font-opt');
+  const picker = await page.evaluate(() => {
+    const opts = [...document.querySelectorAll('.ls-font-opt')];
+    return {
+      count: opts.length,
+      labels: opts.map(o => o.textContent.trim()),
+      faces: opts.map(o => ({ label: o.textContent.trim(), family: o.style.fontFamily })),
+      expected: LumaStudio.fonts().map(f => ({ id: f.id, label: f.label, family: f.family }))
+    };
+  });
+  assert.ok(picker.count >= 12 && picker.count <= 16, 'expected about 12-15 fonts, got ' + picker.count);
+  assert.ok(picker.labels.includes('Great Vibes'));
+  assert.ok(picker.labels.includes('Dancing Script'));
+  assert.ok(picker.labels.includes('Playfair Display'));
+  assert.ok(picker.labels.includes('Montserrat'));
+  assert.ok(picker.labels.includes('Lora'));
+  assert.ok(picker.labels.includes('Pacifico'));
+  assert.ok(picker.labels.includes('Amatic SC'));
+  assert.ok(picker.labels.includes('Cinzel'));
+  assert.ok(picker.labels.includes('Mountains of Christmas'));
+  for (const f of picker.expected) {
+    const face = picker.faces.find(x => x.label === f.label);
+    assert.ok(face, 'missing picker row for ' + f.label);
+    const first = f.family.split(',')[0].replace(/['"]/g, '').trim().toLowerCase();
+    assert.ok(face.family.toLowerCase().includes(first), f.label + ' should use its own typeface, got ' + face.family);
+  }
+  await page.evaluate(() => {
+    const b = [...document.querySelectorAll('.ls-font-opt')].find(el => el.textContent.trim() === 'Great Vibes');
+    b.click();
+  });
+  await page.waitForFunction(() => (LumaStudio.getState().texts || []).some(t => t.fontId === 'great-vibes'));
+  const fontExport = await page.evaluate(async () => {
+    await LumaStudio.ensureFontsLoaded();
+    const out = await LumaStudio.exportDesign();
+    const checks = ['Great Vibes', 'Playfair Display', 'Mountains of Christmas', 'Dancing Script', 'Pacifico'].map(name => ({
+      name,
+      loaded: document.fonts.check('24px "' + name + '"')
+    }));
+    return {
+      ready: LumaStudio.fontsReadyAtExport(),
+      type: out && out.file && out.file.type,
+      size: out && out.file && out.file.size,
+      checks
+    };
+  });
+  assert.equal(fontExport.ready, true);
+  assert.equal(fontExport.type, 'image/jpeg');
+  assert.ok(fontExport.size > 1000);
+  for (const c of fontExport.checks) {
+    assert.equal(c.loaded, true, c.name + ' was not loaded for export');
+  }
+  await page.close();
+});

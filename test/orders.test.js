@@ -485,3 +485,74 @@ test('signed download links work while files are held', async () => {
   assert.equal(viaAdmin.status, 302);
   assert.equal(saved(o.id).filesDeleted, true);
 });
+
+test('a customer-edited photo keeps the original and attaches a print-as-is export', async () => {
+  const orig = await stage('original.png');
+  const edited = await stage('luma-print-4x6.jpg');
+  const { status, json } = await orderStaged([orig.json.id], [{
+    finish: 'standard', size: '4x6', qty: 2, fileIndex: 0,
+    editedUpload: edited.json.id,
+    customerEdited: true
+  }]);
+  assert.equal(status, 200, JSON.stringify(json));
+  const order = saved(idFrom(json));
+  const line = order.items[0];
+  assert.equal(line.customerEdited, true);
+  assert.equal(line.originalName, 'original.png');
+  assert.equal(line.editedOriginalName, 'luma-print-4x6.jpg');
+  assert.ok(line.editedFile);
+  assert.notEqual(line.file, line.editedFile);
+  assert.equal(line.unit, 0.69);
+  assert.equal(line.lineTotal, 1.38);
+  assert.equal(order.files.length, 2);
+  assert.ok(order.files.some(f => f.attachmentName.startsWith('PRINT-AS-IS_customer-edited_') && f.originalName === 'luma-print-4x6.jpg'));
+  assert.ok(order.files.some(f => f.originalName === 'original.png' && !f.attachmentName.startsWith('PRINT-AS-IS_')));
+  const { summary, stripeLineItems, cleanupStaged } = require('../server');
+  assert.match(summary(order), /CUSTOMER-EDITED, print as-is/);
+  assert.match(summary(order), /print file: luma-print-4x6.jpg/);
+  const stripe = stripeLineItems(order.items, 0);
+  assert.match(stripe[0].price_data.product_data.name, /CUSTOMER-EDITED, print as-is/);
+  const admin = await (await fetch(base + '/admin', { headers: ADMIN })).text();
+  assert.match(admin, /CUSTOMER-EDITED, print as-is/);
+  assert.match(admin, /print file:/);
+  assert.match(admin, /luma-print-4x6.jpg/);
+  cleanupStaged();
+  assert.equal(fs.existsSync(upPath(line.file)), true);
+  assert.equal(fs.existsSync(upPath(line.editedFile)), true);
+});
+
+test('a customer-designed holiday card uses the composed file and existing pack prices', async () => {
+  const card = await stage('luma-card-5x7.jpg');
+  const { status, json } = await orderStaged([card.json.id], [{
+    finish: 'invitations_matte', size: '5x7 (Pack of 25)', qty: 1, fileIndex: 0,
+    paper: 'Card stock 100 lb',
+    customerDesigned: true
+  }]);
+  assert.equal(status, 200, JSON.stringify(json));
+  const order = saved(idFrom(json));
+  const line = order.items[0];
+  assert.equal(line.customerDesigned, true);
+  assert.equal(line.originalName, 'luma-card-5x7.jpg');
+  assert.equal(line.unit, 18);
+  assert.equal(line.lineTotal, 18);
+  assert.equal(line.paper, 'Card stock 100 lb');
+  assert.equal(order.files.length, 1);
+  assert.ok(order.files[0].attachmentName.startsWith('PRINT-AS-IS_customer-designed_'));
+  const { summary, stripeLineItems } = require('../server');
+  assert.match(summary(order), /CUSTOMER-DESIGNED, print as-is/);
+  const stripe = stripeLineItems(order.items, 0);
+  assert.match(stripe[0].price_data.product_data.name, /CUSTOMER-DESIGNED, print as-is/);
+  const admin = await (await fetch(base + '/admin', { headers: ADMIN })).text();
+  assert.match(admin, /CUSTOMER-DESIGNED, print as-is/);
+});
+
+test('a missing edited upload is rejected and is not listed in the originals array', async () => {
+  const orig = await stage('original.png');
+  const missing = await orderStaged([orig.json.id], [{
+    finish: 'standard', size: '4x6', qty: 1, fileIndex: 0,
+    editedUpload: '0123456789abcdef.png',
+    customerEdited: true
+  }]);
+  assert.equal(missing.status, 400);
+  assert.match(missing.json.error, /expired or is missing/i);
+});
