@@ -183,7 +183,7 @@ function ctx() {
 }
 function setCtxSize(size) {
   const it = active();
-  if (it && it.type !== 'flyers') { it.size = size; pending.size = size; }
+  if (it && it.type !== 'flyers') { markEditStale(it, size); it.size = size; pending.size = size; }
   else if (!it && defType !== 'flyers') pending.size = size;
   syncSizePressed();
   updatePreview();
@@ -324,7 +324,7 @@ function render() {
     const photoNo = uniqueSources().findIndex(o => o.src === it.src) + 1;
     el.className = 'item' + (i === sel ? ' active' : '') + (pos > 0 ? ' same-photo' : '');
     el.dataset.photo = photoNo;
-    el.innerHTML = `<img class="th" src="${it.url}" alt="" loading="lazy" decoding="async"><div class="item-main"><div class="nm"></div><div class="ctl${papers.length ? ' has-paper' : ''}">
+    el.innerHTML = `<img class="th" src="${it.editUrl || it.url}" alt="" loading="lazy" decoding="async"><div class="item-main"><div class="nm"></div><div class="ctl${papers.length ? ' has-paper' : ''}">
 <div><label>Product</label><select class="pt">${Object.entries(PR).map(([t, v]) => `<option value="${t}" ${t === it.type ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select></div>
 <div><label>Finish</label><select class="fin" ${fins.length < 2 ? 'disabled' : ''}>${fins.map(f => `<option ${f === it.fin ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select></div>
 ${papers.length ? `<div><label>Paper</label><select class="paper">${papers.map(pv => `<option ${pv === paperOf(it) ? 'selected' : ''}>${esc(pv)}</option>`).join('')}</select></div>` : ''}
@@ -338,13 +338,30 @@ ${papers.length ? `<div><label>Paper</label><select class="paper">${papers.map(p
       tag.textContent = `Photo ${photoNo} · size ${pos + 1} of ${group.length}`;
       el.querySelector('.nm').after(tag);
     }
+    const flags = document.createElement('div');
+    flags.className = 'item-flags';
+    if (it.customerDesigned) flags.insertAdjacentHTML('beforeend', '<span class="item-flag">Designed in studio · print as-is</span>');
+    else if (it.customerEdited) flags.insertAdjacentHTML('beforeend', '<span class="item-flag">Customized · print as-is</span>');
+    if (it.editStale) flags.insertAdjacentHTML('beforeend', '<span class="item-flag warn">Print file will update to this size at checkout</span>');
+    if (flags.childNodes.length) el.querySelector('.nm').parentNode.insertBefore(flags, el.querySelector('.ctl'));
+    if (!it.pdf && it.type !== 'flyers') {
+      const customBtn = document.createElement('button');
+      customBtn.type = 'button';
+      customBtn.className = 'customize-btn';
+      customBtn.textContent = it.customerDesigned || it.customerEdited ? 'Edit design' : 'Customize';
+      customBtn.onclick = () => openStudioForLine(i);
+      const addBtnHost = el.querySelector('.item-main');
+      const addBtn = el.querySelector('.add-size');
+      if (addBtn) addBtnHost.insertBefore(customBtn, addBtn);
+      else addBtnHost.appendChild(customBtn);
+    }
     const addBtn = el.querySelector('.add-size');
     if (addBtn) addBtn.onclick = () => addSizeLine(i);
     el.querySelector('.pt').onchange = e => { applyProduct(it, e.target.value); sel = i; studioMode = ''; render(); };
     el.querySelector('.fin').onchange = e => { it.fin = e.target.value; if (it.type !== 'flyers' && !sizesOf(it.type, it.fin).includes(it.size)) it.size = defaultSize(it.type, it.fin); sel = i; studioMode = ''; render(); };
     const paperSel = el.querySelector('.paper');
     if (paperSel) paperSel.onchange = e => { it.paper = e.target.value; pending.paper = e.target.value; sel = i; studioMode = ''; render(); };
-    bindSizeGroup(el, size => { it.size = size; pending.size = size; sel = i; studioMode = ''; render(); });
+    bindSizeGroup(el, size => { markEditStale(it, size); it.size = size; pending.size = size; sel = i; studioMode = ''; render(); });
     el.addEventListener('click', ev => { if (ev.target.closest('button,select,input,a')) return; sel = i; studioMode = ''; render(); });
     el.querySelector('.qty').oninput = e => {
       it.qty = parseInt(e.target.value, 10);
@@ -402,7 +419,7 @@ function updatePreview() {
   if (!frame || !img) return;
   const c = ctx();
   const it = c.item;
-  img.src = it ? it.url : 'img/hero.jpg';
+  img.src = it ? (it.editUrl || it.url) : 'img/hero.jpg';
   const glossy = /glossy/i.test(c.fin || '');
   const satin = /satin/i.test(c.fin || '');
   frame.classList.toggle('glossy', glossy && c.type !== 'flyers');
@@ -470,13 +487,24 @@ $('#f').onsubmit = async e => {
   $('#pay').disabled = true;
   const srcs = uniqueSources();
   try {
+    await refreshStaleExports();
     // Upload photos one at a time (a few in parallel) so large orders don't become one
     // giant request. Finished uploads are remembered, so a retry only sends what is left.
     await uploadAll(srcs);
+    await uploadEdits();
     $('#pay').textContent = 'Placing order…';
     const fd = new FormData($('#f'));
     fd.append('uploads', JSON.stringify(srcs.map(it => uploadIds.get(it.src))));
-    fd.append('items', JSON.stringify(list.map(it => ({ finish: keyOf(it), size: it.size, qty: it.qty, paper: it.type === 'invitations' ? paperOf(it) : undefined, fileIndex: srcs.findIndex(o => o.src === it.src) }))));
+    fd.append('items', JSON.stringify(list.map(it => ({
+      finish: keyOf(it),
+      size: it.size,
+      qty: it.qty,
+      paper: it.type === 'invitations' ? paperOf(it) : undefined,
+      fileIndex: srcs.findIndex(o => o.src === it.src),
+      editedUpload: it.editFile && editUploadIds.get(it.src) ? editUploadIds.get(it.src) : undefined,
+      customerEdited: !!it.customerEdited,
+      customerDesigned: !!it.customerDesigned
+    }))));
     fd.append('payMethod', payMethod());
     const r = await fetch('/api/orders', { method: 'POST', body: fd }), j = await r.json();
     if (!r.ok) {
@@ -486,5 +514,170 @@ $('#f').onsubmit = async e => {
     location.href = j.redirect;
   } catch (x) { $('#err').textContent = x.message; $('#err').hidden = false; total(); }
 };
+
+const editUploadIds = new Map(); // photo src -> staged id of the print-ready export
+function markEditStale(it, nextSize) {
+  if (!it || !it.studioState) return;
+  const prev = it.editSize || it.size;
+  if (window.LumaStudio && LumaStudio.sameInches(prev, nextSize)) {
+    it.editStale = false;
+    return;
+  }
+  it.editStale = true;
+}
+function trayPhotos() {
+  const seen = new Set();
+  const photos = [];
+  list.forEach(it => {
+    if (it.pdf || !it.url || seen.has(it.src)) return;
+    seen.add(it.src);
+    photos.push({ id: 'line-' + it.src, file: it.file, url: it.url, name: it.file && it.file.name });
+  });
+  return photos;
+}
+function applyStudioResult(result, existing) {
+  if (existing) {
+    existing.size = result.sizeKey;
+    if (result.finish && finsOf(existing.type === 'invitations' || result.product === 'card' ? 'invitations' : existing.type).includes(result.finish)) existing.fin = result.finish;
+    if (result.product === 'card') applyProduct(existing, 'invitations');
+    else if (result.product === 'photo' && existing.type === 'invitations' && !result.customerDesigned) { /* keep */ }
+    if (result.finish && finsOf(existing.type).includes(result.finish)) existing.fin = result.finish;
+    if (result.paper && papersOf(existing.type).includes(result.paper)) existing.paper = result.paper;
+    existing.size = result.sizeKey;
+    existing.studioState = result.state;
+    existing.studioPhotos = result.sourcePhotos;
+    existing.editSize = result.sizeKey;
+    existing.editStale = false;
+    if (result.customerDesigned) {
+      existing.file = result.file;
+      existing.url = result.previewUrl;
+      existing.customerDesigned = true;
+      existing.customerEdited = false;
+      existing.editFile = null;
+      existing.editUrl = result.previewUrl;
+      existing.pdf = false;
+    } else {
+      existing.editFile = result.file;
+      existing.editUrl = result.previewUrl;
+      existing.customerEdited = true;
+      existing.customerDesigned = false;
+    }
+    editUploadIds.delete(existing.src);
+    pending.size = existing.size;
+    pending.fin = existing.fin;
+    if (existing.paper) pending.paper = existing.paper;
+    return existing;
+  }
+  const type = result.product === 'card' ? 'invitations' : (result.type === 'invitations' ? 'invitations' : 'photo');
+  const it = { file: result.file, src: nextSrc++, type: '', qty: type === 'invitations' ? 1 : (pending.qty || 1), fin: result.finish || pending.fin, paper: result.paper || pending.paper, size: result.sizeKey, qtyByType: {}, finByType: {}, paperByType: {}, pdf: false };
+  it.url = result.previewUrl;
+  applyProduct(it, type);
+  if (result.finish && finsOf(type).includes(result.finish)) it.fin = result.finish;
+  if (result.paper && papersOf(type).includes(result.paper)) it.paper = result.paper;
+  it.size = result.sizeKey;
+  it.studioState = result.state;
+  it.studioPhotos = result.sourcePhotos;
+  it.editSize = result.sizeKey;
+  it.editUrl = result.previewUrl;
+  if (result.customerDesigned || result.product === 'card') it.customerDesigned = true;
+  else it.customerEdited = true;
+  /* New cart lines have only the print-ready export — there is no separate original to keep. */
+  list.push(it);
+  sel = list.length - 1;
+  pending.size = it.size;
+  pending.fin = it.fin;
+  if (it.paper) pending.paper = it.paper;
+  return it;
+}
+function openStudioForLine(i) {
+  const it = list[i];
+  if (!it || it.pdf) return;
+  sel = i;
+  const product = it.type === 'invitations' || it.customerDesigned ? 'card' : 'photo';
+  const photos = (it.studioPhotos && it.studioPhotos.length) ? it.studioPhotos : [{ id: 'line-' + it.src, file: it.file, url: it.url, name: it.file && it.file.name }];
+  LumaStudio.open({
+    product,
+    sizeKey: it.size,
+    templateId: it.studioState && it.studioState.templateId,
+    state: it.studioState || undefined,
+    finish: it.fin,
+    paper: paperOf(it),
+    type: it.type,
+    existingLine: true,
+    photos,
+    onDone: result => { applyStudioResult(result, it); render(); }
+  });
+}
+function openStudioFresh(product) {
+  if (product === 'card') {
+    defType = 'invitations';
+    pending.fin = defaultFin('invitations');
+    pending.size = '5x7 (Pack of 25)';
+    if (!sizesOf('invitations', pending.fin).includes(pending.size)) pending.size = defaultSize('invitations', pending.fin);
+    pending.paper = defaultPaper('invitations');
+    renderPick();
+  }
+  LumaStudio.open({
+    product,
+    sizeKey: product === 'card' ? pending.size : (active() && active().type === 'photo' ? active().size : pending.size),
+    finish: product === 'card' ? pending.fin : (active() ? active().fin : pending.fin),
+    paper: product === 'card' ? pending.paper : undefined,
+    photos: trayPhotos(),
+    onDone: result => { applyStudioResult(result, null); render(); }
+  });
+}
+async function refreshStaleExports() {
+  for (const it of list) {
+    if (!it.studioState || !it.editStale) continue;
+    $('#pay').textContent = 'Updating print file…';
+    const photos = (it.studioPhotos && it.studioPhotos.length) ? it.studioPhotos : [{ id: 'line-' + it.src, file: it.file, url: it.url, name: it.file && it.file.name }];
+    const result = await new Promise((resolve, reject) => {
+      LumaStudio.open({
+        product: it.customerDesigned || it.type === 'invitations' ? 'card' : 'photo',
+        sizeKey: it.size,
+        state: it.studioState,
+        finish: it.fin,
+        paper: paperOf(it),
+        type: it.type,
+        existingLine: !it.customerDesigned,
+        photos,
+        autoExport: true,
+        onDone: resolve,
+        onCancel: () => reject(new Error('The print file could not be updated for the new size. Open Customize and save again.')),
+        onExportError: err => reject(err || new Error('The print file could not be updated for the new size.'))
+      });
+    });
+    applyStudioResult(result, it);
+  }
+}
+async function uploadEdits() {
+  const todo = list.filter(it => it.editFile && !editUploadIds.has(it.src));
+  for (let i = 0; i < todo.length; i++) {
+    const it = todo[i];
+    $('#pay').textContent = `Uploading print file ${i + 1} of ${todo.length}…`;
+    let last;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const fd = new FormData();
+        fd.append('photo', it.editFile, it.editFile.name);
+        const r = await fetch('/api/uploads', { method: 'POST', body: fd });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.id) { editUploadIds.set(it.src, j.id); last = null; break; }
+        last = new Error(j.error || 'Upload failed.');
+        if (r.status === 413 || r.status === 400) break;
+      } catch (e) { last = e; }
+      await new Promise(r => setTimeout(r, 800 * (attempt + 1)));
+    }
+    if (last) throw new Error(`The customized print file didn't upload (${last.message || 'network error'}). Tap the button again to retry.`);
+  }
+}
+const openPhotoBtn = $('#open-studio-photo');
+const openCardBtn = $('#open-studio-card');
+if (openPhotoBtn) openPhotoBtn.onclick = () => openStudioFresh('photo');
+if (openCardBtn) openCardBtn.onclick = () => openStudioFresh('card');
+if (new URLSearchParams(location.search).get('design') === 'card' && openCardBtn) {
+  setTimeout(() => openStudioFresh('card'), 0);
+}
+
 renderStudio(true);
 updatePreview();

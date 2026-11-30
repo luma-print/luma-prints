@@ -1,0 +1,1632 @@
+/* Luma Prints design studio — customer photo and holiday-card layouts. */
+(function (global) {
+  "use strict";
+
+  var DPI = 300;
+  var MAX_LONG_EDGE = 5400;
+  var UNDO_LIMIT = 50;
+  var YEAR = "2026";
+
+  var FONTS = [
+    { id: "serif", family: "Instrument Serif, Georgia, serif", label: "Serif" },
+    { id: "sans", family: "Plus Jakarta Sans, Helvetica, sans-serif", label: "Sans" },
+    { id: "body", family: "DM Sans, Helvetica, sans-serif", label: "Simple" },
+    { id: "georgia", family: "Georgia, Times New Roman, serif", label: "Georgia" }
+  ];
+
+  var BORDERS = [
+    { id: "none", label: "None", width: 0, color: null, bottomExtra: 0, double: false },
+    { id: "white-thin", label: "White thin", width: 0.02, color: "#ffffff", bottomExtra: 0, double: false },
+    { id: "white-medium", label: "White medium", width: 0.045, color: "#ffffff", bottomExtra: 0, double: false },
+    { id: "white-thick", label: "White thick", width: 0.08, color: "#ffffff", bottomExtra: 0, double: false },
+    { id: "black-thin", label: "Black thin", width: 0.02, color: "#111111", bottomExtra: 0, double: false },
+    { id: "black-medium", label: "Black medium", width: 0.045, color: "#111111", bottomExtra: 0, double: false },
+    { id: "black-thick", label: "Black thick", width: 0.08, color: "#111111", bottomExtra: 0, double: false },
+    { id: "color", label: "Custom color", width: 0.05, color: "custom", bottomExtra: 0, double: false },
+    { id: "double", label: "Double line", width: 0.055, color: "#1a1a1a", bottomExtra: 0, double: true },
+    { id: "polaroid", label: "Polaroid", width: 0.05, color: "#ffffff", bottomExtra: 0.12, double: false }
+  ];
+
+  var BACKGROUNDS = [
+    { id: "ivory", label: "Ivory", color: "#FAF7F2", pattern: null },
+    { id: "white", label: "White", color: "#FFFFFF", pattern: null },
+    { id: "forest", label: "Forest", color: "#1F4E3D", pattern: null },
+    { id: "cranberry", label: "Cranberry", color: "#7A2E2A", pattern: null },
+    { id: "navy", label: "Navy", color: "#1C2A4A", pattern: null },
+    { id: "gold", label: "Gold", color: "#C4A36A", pattern: null },
+    { id: "charcoal", label: "Charcoal", color: "#2A2622", pattern: null },
+    { id: "dots", label: "Ivory dots", color: "#FAF7F2", pattern: "dots" },
+    { id: "stripes", label: "Soft stripes", color: "#F3EDE4", pattern: "stripes" }
+  ];
+
+  function fontFamily(id) {
+    var f = FONTS.find(function (x) { return x.id === id; });
+    return f ? f.family : FONTS[0].family;
+  }
+
+  function parseInches(sizeKey) {
+    var m = String(sizeKey || "").match(/(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)/i);
+    if (!m) return { w: 4, h: 6 };
+    return { w: parseFloat(m[1]), h: parseFloat(m[2]) };
+  }
+
+  function photoTemplates() {
+    return [
+      { id: "bleed", name: "Full bleed", slots: [{ id: "main", x: 0, y: 0, w: 1, h: 1 }], texts: [] },
+      { id: "bordered", name: "Bordered", slots: [{ id: "main", x: 0.06, y: 0.06, w: 0.88, h: 0.88 }], texts: [] },
+      { id: "caption", name: "Caption", slots: [{ id: "main", x: 0.06, y: 0.05, w: 0.88, h: 0.78 }], texts: [{ id: "caption", role: "caption", text: "", x: 0.08, y: 0.86, w: 0.84, fontId: "serif", fontSize: 0.035, color: "#2A2622", align: "center" }] },
+      { id: "polaroid", name: "Polaroid", slots: [{ id: "main", x: 0.07, y: 0.06, w: 0.86, h: 0.74 }], texts: [{ id: "caption", role: "caption", text: "", x: 0.08, y: 0.84, w: 0.84, fontId: "serif", fontSize: 0.04, color: "#2A2622", align: "center" }] }
+    ];
+  }
+
+  function cardTemplates() {
+    return [
+      {
+        id: "classic",
+        name: "Classic one photo",
+        slots: [{ id: "main", x: 0.08, y: 0.08, w: 0.84, h: 0.52 }],
+        texts: [
+          { id: "greeting", role: "greeting", text: "Happy Holidays", x: 0.08, y: 0.64, w: 0.84, fontId: "serif", fontSize: 0.07, color: "#2A2622", align: "center" },
+          { id: "from", role: "from", text: "From our family to yours", x: 0.08, y: 0.76, w: 0.84, fontId: "body", fontSize: 0.032, color: "#5C534A", align: "center" },
+          { id: "year", role: "year", text: YEAR, x: 0.08, y: 0.86, w: 0.84, fontId: "sans", fontSize: 0.028, color: "#5C534A", align: "center" }
+        ]
+      },
+      {
+        id: "collage",
+        name: "Three-photo collage",
+        slots: [
+          { id: "left", x: 0.05, y: 0.06, w: 0.43, h: 0.42 },
+          { id: "right", x: 0.52, y: 0.06, w: 0.43, h: 0.42 },
+          { id: "bottom", x: 0.18, y: 0.51, w: 0.64, h: 0.26 }
+        ],
+        texts: [
+          { id: "greeting", role: "greeting", text: "Happy Holidays", x: 0.08, y: 0.8, w: 0.84, fontId: "serif", fontSize: 0.055, color: "#2A2622", align: "center" },
+          { id: "year", role: "year", text: YEAR, x: 0.08, y: 0.9, w: 0.84, fontId: "sans", fontSize: 0.026, color: "#5C534A", align: "center" }
+        ]
+      },
+      {
+        id: "text-on-photo",
+        name: "Text on photo",
+        slots: [{ id: "main", x: 0, y: 0, w: 1, h: 1 }],
+        texts: [
+          { id: "greeting", role: "greeting", text: "Happy Holidays", x: 0.08, y: 0.72, w: 0.84, fontId: "serif", fontSize: 0.075, color: "#ffffff", align: "center" },
+          { id: "from", role: "from", text: "From our family to yours", x: 0.08, y: 0.84, w: 0.84, fontId: "body", fontSize: 0.03, color: "#ffffff", align: "center" }
+        ]
+      }
+    ];
+  }
+
+  function templatesFor(product) {
+    return product === "card" ? cardTemplates() : photoTemplates();
+  }
+
+  function defaultTemplate(product) {
+    return templatesFor(product)[0];
+  }
+
+  function clone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function uid(prefix) {
+    return (prefix || "id") + "-" + Math.random().toString(36).slice(2, 9);
+  }
+
+  function defaultState(opts) {
+    var product = opts.product || "photo";
+    var sizeKey = opts.sizeKey || (product === "card" ? "5x7 (Pack of 25)" : "4x6");
+    var tpl = templatesFor(product).find(function (t) { return t.id === opts.templateId; }) || defaultTemplate(product);
+    var slots = {};
+    tpl.slots.forEach(function (s) { slots[s.id] = { photoId: null, zoom: 1, x: 0.5, y: 0.5, rotation: 0 }; });
+    var texts = tpl.texts.map(function (t) {
+      return {
+        id: t.id,
+        role: t.role || "text",
+        text: t.text,
+        x: t.x,
+        y: t.y,
+        w: t.w,
+        fontId: t.fontId,
+        fontSize: t.fontSize,
+        color: t.color,
+        align: t.align || "center"
+      };
+    });
+    return {
+      product: product,
+      sizeKey: sizeKey,
+      templateId: tpl.id,
+      backgroundId: product === "card" ? "ivory" : "white",
+      borderId: product === "photo" && tpl.id === "bleed" ? "none" : (tpl.id === "polaroid" ? "polaroid" : (product === "card" ? "none" : "white-medium")),
+      borderColor: "#ffffff",
+      radius: 0,
+      side: "front",
+      slots: slots,
+      texts: texts,
+      filters: { brightness: 0, contrast: 0, saturation: 0, look: "none" }
+    };
+  }
+
+  function el(tag, attrs, children) {
+    var n = document.createElement(tag);
+    attrs = attrs || {};
+    Object.keys(attrs).forEach(function (k) {
+      if (k === "class") n.className = attrs[k];
+      else if (k === "html") n.innerHTML = attrs[k];
+      else if (k === "text") n.textContent = attrs[k];
+      else if (k.slice(0, 2) === "on") n.addEventListener(k.slice(2).toLowerCase(), attrs[k]);
+      else if (k === "style" && typeof attrs[k] === "object") Object.assign(n.style, attrs[k]);
+      else if (attrs[k] === false || attrs[k] == null) { /* skip */ }
+      else if (attrs[k] === true) n.setAttribute(k, "");
+      else n.setAttribute(k, String(attrs[k]));
+    });
+    (children || []).forEach(function (c) { if (c) n.appendChild(c); });
+    return n;
+  }
+
+  function patternCanvas(kind, color) {
+    var c = document.createElement("canvas");
+    c.width = 32;
+    c.height = 32;
+    var ctx = c.getContext("2d");
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 32, 32);
+    if (kind === "dots") {
+      ctx.fillStyle = "rgba(42,38,34,0.1)";
+      ctx.beginPath(); ctx.arc(8, 8, 1.6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(24, 24, 1.6, 0, Math.PI * 2); ctx.fill();
+    } else if (kind === "stripes") {
+      ctx.strokeStyle = "rgba(42,38,34,0.08)";
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(-8, 16); ctx.lineTo(16, -8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, 40); ctx.lineTo(40, 0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(16, 40); ctx.lineTo(48, 8); ctx.stroke();
+    }
+    return c;
+  }
+
+  var studio = {
+    open: false,
+    root: null,
+    stage: null,
+    layer: null,
+    tray: [],
+    images: {},
+    state: null,
+    history: [],
+    future: [],
+    selected: null,
+    opts: null,
+    exporting: false,
+    dirty: false
+  };
+
+  function currentTemplate() {
+    return templatesFor(studio.state.product).find(function (t) { return t.id === studio.state.templateId; }) || defaultTemplate(studio.state.product);
+  }
+
+  function inches() {
+    return parseInches(studio.state.sizeKey);
+  }
+
+  function studioMarkup() {
+    return (
+      '<div class="ls-shell">' +
+        '<header class="ls-top">' +
+          '<button type="button" class="ls-icon ls-close" aria-label="Close">&times;</button>' +
+          '<div class="ls-title-block">' +
+            '<p class="ls-kicker">Luma Prints</p>' +
+            '<h2 class="ls-title">Design studio</h2>' +
+          '</div>' +
+          '<div class="ls-top-actions">' +
+            '<button type="button" class="ls-icon" data-act="undo" aria-label="Undo" title="Undo">&#8617;</button>' +
+            '<button type="button" class="ls-icon" data-act="redo" aria-label="Redo" title="Redo">&#8618;</button>' +
+            '<button type="button" class="btn ls-add">Add to cart</button>' +
+          '</div>' +
+        '</header>' +
+        '<div class="ls-body">' +
+          '<section class="ls-preview-col">' +
+            '<div class="ls-sides" hidden>' +
+              '<button type="button" class="ls-side is-on" data-side="front">Front</button>' +
+              '<button type="button" class="ls-side" data-side="back">Back</button>' +
+            '</div>' +
+            '<div class="ls-stage-wrap">' +
+              '<div class="ls-page-shadow">' +
+                '<div class="ls-stage-host" id="ls-stage-host"></div>' +
+              '</div>' +
+            '</div>' +
+            '<p class="ls-warn" hidden></p>' +
+            '<p class="ls-hint mute">Drag a photo from the tray into a slot. Pinch or use the zoom slider to fill the frame. Double-tap text to edit.</p>' +
+          '</section>' +
+          '<aside class="ls-tools">' +
+            '<div class="ls-tool-scroll">' +
+              '<div class="ls-section">' +
+                '<h3>Product</h3>' +
+                '<div class="ls-seg" data-field="product">' +
+                  '<button type="button" data-product="photo">Photo print</button>' +
+                  '<button type="button" data-product="card">Holiday card</button>' +
+                '</div>' +
+                '<label class="ls-label">Size <select id="ls-size"></select></label>' +
+                '<div class="ls-finish-row"></div>' +
+              '</div>' +
+              '<div class="ls-section">' +
+                '<h3>Layout</h3>' +
+                '<div class="ls-templates" id="ls-templates"></div>' +
+              '</div>' +
+              '<div class="ls-section">' +
+                '<div class="ls-section-head">' +
+                  '<h3>Photos</h3>' +
+                  '<div class="ls-photo-acts">' +
+                    '<button type="button" class="ls-text-btn" id="ls-add-photos">Add photos</button>' +
+                    '<button type="button" class="ls-text-btn" id="ls-autofill">Auto-fill</button>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="ls-tray" id="ls-tray"></div>' +
+                '<input type="file" id="ls-file" accept="image/*" multiple hidden>' +
+              '</div>' +
+              '<div class="ls-section" id="ls-photo-tools">' +
+                '<h3>Photo in slot</h3>' +
+                '<p class="ls-empty mute" id="ls-photo-empty">Select a photo slot to zoom, pan, or rotate.</p>' +
+                '<div id="ls-photo-controls" hidden>' +
+                  '<label class="ls-label">Zoom <input type="range" id="ls-zoom" min="1" max="4" step="0.01" value="1"></label>' +
+                  '<label class="ls-label">Rotate <input type="range" id="ls-rotate" min="-180" max="180" step="1" value="0"></label>' +
+                  '<div class="ls-btn-row">' +
+                    '<button type="button" class="ls-chip" data-flip="h">Flip H</button>' +
+                    '<button type="button" class="ls-chip" data-rot="-90">-90°</button>' +
+                    '<button type="button" class="ls-chip" data-rot="90">+90°</button>' +
+                    '<button type="button" class="ls-chip" id="ls-clear-slot">Clear slot</button>' +
+                  '</div>' +
+                  '<label class="ls-label">Brightness <input type="range" id="ls-bright" min="-1" max="1" step="0.02" value="0"></label>' +
+                  '<label class="ls-label">Contrast <input type="range" id="ls-contrast" min="-100" max="100" step="1" value="0"></label>' +
+                  '<label class="ls-label">Saturation <input type="range" id="ls-sat" min="-1" max="1" step="0.02" value="0"></label>' +
+                  '<div class="ls-btn-row" id="ls-looks">' +
+                    '<button type="button" class="ls-chip" data-look="none">Original</button>' +
+                    '<button type="button" class="ls-chip" data-look="bw">B&amp;W</button>' +
+                    '<button type="button" class="ls-chip" data-look="sepia">Sepia</button>' +
+                    '<button type="button" class="ls-chip" data-look="warm">Warm</button>' +
+                    '<button type="button" class="ls-chip" data-look="cool">Cool</button>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="ls-section">' +
+                '<div class="ls-section-head">' +
+                  '<h3>Text</h3>' +
+                  '<button type="button" class="ls-text-btn" id="ls-add-text">Add text box</button>' +
+                '</div>' +
+                '<p class="ls-empty mute" id="ls-text-empty">Tap a text box on the design to edit it.</p>' +
+                '<div id="ls-text-controls" hidden>' +
+                  '<label class="ls-label">Words <textarea id="ls-text" rows="2"></textarea></label>' +
+                  '<label class="ls-label">Font <select id="ls-font"></select></label>' +
+                  '<label class="ls-label">Size <input type="range" id="ls-font-size" min="0.018" max="0.14" step="0.002" value="0.04"></label>' +
+                  '<label class="ls-label">Color <input type="color" id="ls-font-color" value="#2A2622"></label>' +
+                  '<div class="ls-btn-row">' +
+                    '<button type="button" class="ls-chip" data-align="left">Left</button>' +
+                    '<button type="button" class="ls-chip" data-align="center">Center</button>' +
+                    '<button type="button" class="ls-chip" data-align="right">Right</button>' +
+                    '<button type="button" class="ls-chip danger" id="ls-del-text">Remove</button>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="ls-section">' +
+                '<h3>Background</h3>' +
+                '<div class="ls-swatches" id="ls-bgs"></div>' +
+              '</div>' +
+              '<div class="ls-section">' +
+                '<h3>Border &amp; frame</h3>' +
+                '<div class="ls-borders" id="ls-borders"></div>' +
+                '<label class="ls-label" id="ls-border-color-wrap" hidden>Border color <input type="color" id="ls-border-color" value="#c4a36a"></label>' +
+                '<label class="ls-label">Rounded corners <input type="range" id="ls-radius" min="0" max="0.08" step="0.005" value="0"></label>' +
+              '</div>' +
+              '<p class="ls-note mute">No extra charge to design or adjust a print. We print the file you save, as-is. Original uploads stay on the order for photo edits.</p>' +
+            '</div>' +
+          '</aside>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function ensureDom() {
+    if (studio.root) return studio.root;
+    var root = el("div", { id: "luma-studio", class: "ls-root", hidden: true, role: "dialog", "aria-modal": "true", "aria-label": "Design studio" });
+    root.innerHTML = studioMarkup();
+    document.body.appendChild(root);
+    studio.root = root;
+    var fontSel = root.querySelector("#ls-font");
+    FONTS.forEach(function (f) {
+      fontSel.appendChild(el("option", { value: f.id, text: f.label }));
+    });
+    bindDom(root);
+    window.addEventListener("resize", onResize);
+    document.addEventListener("keydown", onKey);
+    return root;
+  }
+
+  function bindDom(root) {
+    root.querySelector(".ls-close").addEventListener("click", requestClose);
+    root.querySelector(".ls-add").addEventListener("click", addToCart);
+    root.querySelector('[data-act="undo"]').addEventListener("click", undo);
+    root.querySelector('[data-act="redo"]').addEventListener("click", redo);
+    root.querySelectorAll("[data-product]").forEach(function (b) {
+      b.addEventListener("click", function () { changeProduct(b.getAttribute("data-product")); });
+    });
+    root.querySelector("#ls-size").addEventListener("change", function (e) {
+      pushHistory();
+      studio.state.sizeKey = e.target.value;
+      renderChrome();
+      rebuildStage();
+    });
+    root.querySelector("#ls-add-photos").addEventListener("click", function () {
+      root.querySelector("#ls-file").click();
+    });
+    root.querySelector("#ls-file").addEventListener("change", function (e) {
+      addFiles(e.target.files);
+      e.target.value = "";
+    });
+    root.querySelector("#ls-autofill").addEventListener("click", autoFill);
+    root.querySelector("#ls-zoom").addEventListener("input", function (e) {
+      var slot = selectedSlot();
+      if (!slot) return;
+      slot.zoom = parseFloat(e.target.value);
+      redrawPage();
+      updateWarn();
+    });
+    root.querySelector("#ls-zoom").addEventListener("change", function () { pushHistory(); });
+    root.querySelector("#ls-rotate").addEventListener("input", function (e) {
+      var slot = selectedSlot();
+      if (!slot) return;
+      slot.rotation = parseFloat(e.target.value);
+      redrawPage();
+    });
+    root.querySelector("#ls-rotate").addEventListener("change", function () { pushHistory(); });
+    root.querySelectorAll("[data-flip], [data-rot]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var slot = selectedSlot();
+        if (!slot) return;
+        pushHistory();
+        if (b.hasAttribute("data-flip")) slot.flipH = !slot.flipH;
+        if (b.hasAttribute("data-rot")) slot.rotation = ((slot.rotation || 0) + parseFloat(b.getAttribute("data-rot")) + 540) % 360 - 180;
+        renderChrome();
+        redrawPage();
+      });
+    });
+    root.querySelector("#ls-clear-slot").addEventListener("click", function () {
+      var id = selectedSlotId();
+      if (!id) return;
+      pushHistory();
+      studio.state.slots[id].photoId = null;
+      studio.state.slots[id].zoom = 1;
+      studio.state.slots[id].x = 0.5;
+      studio.state.slots[id].y = 0.5;
+      studio.selected = null;
+      renderChrome();
+      redrawPage();
+    });
+    ["ls-bright", "ls-contrast", "ls-sat"].forEach(function (id) {
+      var node = root.querySelector("#" + id);
+      node.addEventListener("input", function () {
+        readFilters();
+        redrawPage();
+      });
+      node.addEventListener("change", function () { pushHistory(); });
+    });
+    root.querySelector("#ls-looks").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-look]");
+      if (!b) return;
+      pushHistory();
+      studio.state.filters.look = b.getAttribute("data-look");
+      renderChrome();
+      redrawPage();
+    });
+    root.querySelector("#ls-add-text").addEventListener("click", addTextBox);
+    root.querySelector("#ls-text").addEventListener("input", function (e) {
+      var t = selectedText();
+      if (!t) return;
+      t.text = e.target.value;
+      redrawPage();
+    });
+    root.querySelector("#ls-text").addEventListener("change", function () { pushHistory(); });
+    root.querySelector("#ls-font").addEventListener("change", function (e) {
+      var t = selectedText();
+      if (!t) return;
+      pushHistory();
+      t.fontId = e.target.value;
+      redrawPage();
+    });
+    root.querySelector("#ls-font-size").addEventListener("input", function (e) {
+      var t = selectedText();
+      if (!t) return;
+      t.fontSize = parseFloat(e.target.value);
+      redrawPage();
+    });
+    root.querySelector("#ls-font-size").addEventListener("change", function () { pushHistory(); });
+    root.querySelector("#ls-font-color").addEventListener("input", function (e) {
+      var t = selectedText();
+      if (!t) return;
+      t.color = e.target.value;
+      redrawPage();
+    });
+    root.querySelector("#ls-font-color").addEventListener("change", function () { pushHistory(); });
+    root.querySelectorAll("[data-align]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var t = selectedText();
+        if (!t) return;
+        pushHistory();
+        t.align = b.getAttribute("data-align");
+        renderChrome();
+        redrawPage();
+      });
+    });
+    root.querySelector("#ls-del-text").addEventListener("click", function () {
+      var t = selectedText();
+      if (!t) return;
+      pushHistory();
+      studio.state.texts = studio.state.texts.filter(function (x) { return x.id !== t.id; });
+      studio.selected = null;
+      renderChrome();
+      redrawPage();
+    });
+    root.querySelector("#ls-border-color").addEventListener("input", function (e) {
+      studio.state.borderColor = e.target.value;
+      redrawPage();
+    });
+    root.querySelector("#ls-border-color").addEventListener("change", function () { pushHistory(); });
+    root.querySelector("#ls-radius").addEventListener("input", function (e) {
+      studio.state.radius = parseFloat(e.target.value);
+      redrawPage();
+    });
+    root.querySelector("#ls-radius").addEventListener("change", function () { pushHistory(); });
+    root.querySelectorAll("[data-side]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        studio.state.side = b.getAttribute("data-side");
+        renderChrome();
+        redrawPage();
+      });
+    });
+  }
+
+  function onKey(e) {
+    if (!studio.open) return;
+    var meta = e.metaKey || e.ctrlKey;
+    if (meta && e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      if (e.shiftKey) redo();
+      else undo();
+    } else if (e.key === "Escape") {
+      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT")) return;
+      requestClose();
+    }
+  }
+
+  function requestClose() {
+    if (studio.dirty && !confirm("Close the design studio? Your unsaved design will be lost.")) return;
+    closeStudio(false);
+  }
+
+  function closeStudio(fromDone) {
+    studio.open = false;
+    if (studio.root) studio.root.hidden = true;
+    document.body.classList.remove("ls-open");
+    var cancel = studio.opts && studio.opts.onCancel;
+    studio.opts = null;
+    if (!fromDone && typeof cancel === "function") cancel();
+  }
+
+  function pushHistory() {
+    studio.history.push(clone(studio.state));
+    if (studio.history.length > UNDO_LIMIT) studio.history.shift();
+    studio.future = [];
+    studio.dirty = true;
+    updateUndoBtns();
+  }
+
+  function undo() {
+    if (!studio.history.length) return;
+    studio.future.push(clone(studio.state));
+    studio.state = studio.history.pop();
+    studio.selected = null;
+    renderChrome();
+    rebuildStage();
+    updateUndoBtns();
+  }
+
+  function redo() {
+    if (!studio.future.length) return;
+    studio.history.push(clone(studio.state));
+    studio.state = studio.future.pop();
+    studio.selected = null;
+    renderChrome();
+    rebuildStage();
+    updateUndoBtns();
+  }
+
+  function updateUndoBtns() {
+    if (!studio.root) return;
+    studio.root.querySelector('[data-act="undo"]').disabled = !studio.history.length;
+    studio.root.querySelector('[data-act="redo"]').disabled = !studio.future.length;
+  }
+
+  function selectedSlotId() {
+    return studio.selected && studio.selected.kind === "slot" ? studio.selected.id : null;
+  }
+  function selectedSlot() {
+    var id = selectedSlotId();
+    return id ? studio.state.slots[id] : null;
+  }
+  function selectedText() {
+    if (!studio.selected || studio.selected.kind !== "text") return null;
+    return studio.state.texts.find(function (t) { return t.id === studio.selected.id; }) || null;
+  }
+
+  function readFilters() {
+    var f = studio.state.filters;
+    f.brightness = parseFloat(studio.root.querySelector("#ls-bright").value);
+    f.contrast = parseFloat(studio.root.querySelector("#ls-contrast").value);
+    f.saturation = parseFloat(studio.root.querySelector("#ls-sat").value);
+  }
+
+  function sizeOptions(product) {
+    var prices = global.LUMA_PRICES || {};
+    if (product === "card") return prices.invitations && prices.invitations.sizes ? prices.invitations.sizes.slice() : ["5x7 (Pack of 25)"];
+    return prices.photos && prices.photos.sizes ? prices.photos.sizes.slice() : ["4x6"];
+  }
+
+  function finishOptions(product) {
+    var prices = global.LUMA_PRICES || {};
+    var key = product === "card" ? "invitations" : "photos";
+    var p = prices[key] || {};
+    return { finishes: p.finishes ? p.finishes.slice() : [], papers: p.papers ? p.papers.slice() : [] };
+  }
+
+  function changeProduct(product) {
+    if (studio.state.product === product) return;
+    pushHistory();
+    var keepSize = parseInches(studio.state.sizeKey);
+    var options = sizeOptions(product);
+    var match = options.find(function (s) {
+      var i = parseInches(s);
+      return i.w === keepSize.w && i.h === keepSize.h;
+    });
+    var next = defaultState({ product: product, sizeKey: match || options[0] });
+    var ids = Object.keys(studio.state.slots);
+    var photos = ids.map(function (id) { return studio.state.slots[id].photoId; }).filter(Boolean);
+    Object.keys(next.slots).forEach(function (id, i) {
+      if (photos[i]) next.slots[id].photoId = photos[i];
+    });
+    studio.state = next;
+    studio.selected = null;
+    renderChrome();
+    rebuildStage();
+  }
+
+  function changeTemplate(id) {
+    if (studio.state.templateId === id) return;
+    pushHistory();
+    var product = studio.state.product;
+    var prevSlots = studio.state.slots;
+    var prevTexts = studio.state.texts;
+    var next = defaultState({ product: product, sizeKey: studio.state.sizeKey, templateId: id });
+    next.backgroundId = studio.state.backgroundId;
+    next.borderId = id === "polaroid" ? "polaroid" : studio.state.borderId;
+    next.borderColor = studio.state.borderColor;
+    next.radius = studio.state.radius;
+    next.filters = clone(studio.state.filters);
+    var oldPhotos = Object.keys(prevSlots).map(function (k) { return prevSlots[k]; }).filter(function (s) { return s.photoId; });
+    Object.keys(next.slots).forEach(function (sid, i) {
+      if (oldPhotos[i]) next.slots[sid] = clone(oldPhotos[i]);
+    });
+    next.texts.forEach(function (t) {
+      var prev = prevTexts.find(function (p) { return p.role && p.role === t.role; });
+      if (prev) t.text = prev.text;
+    });
+    studio.state = next;
+    studio.selected = null;
+    renderChrome();
+    rebuildStage();
+  }
+
+  function renderChrome() {
+    var root = studio.root;
+    var st = studio.state;
+    root.querySelectorAll("[data-product]").forEach(function (b) {
+      b.classList.toggle("is-on", b.getAttribute("data-product") === st.product);
+    });
+    var sizeSel = root.querySelector("#ls-size");
+    var options = sizeOptions(st.product);
+    if (sizeSel.dataset.product !== st.product || sizeSel.options.length !== options.length) {
+      sizeSel.innerHTML = "";
+      options.forEach(function (s) { sizeSel.appendChild(el("option", { value: s, text: s })); });
+      sizeSel.dataset.product = st.product;
+    }
+    if (options.indexOf(st.sizeKey) === -1) st.sizeKey = options[0];
+    sizeSel.value = st.sizeKey;
+
+    var fo = finishOptions(st.product);
+    var finishRow = root.querySelector(".ls-finish-row");
+    var html = "";
+    if (fo.finishes.length) {
+      html += '<label class="ls-label">Finish <select id="ls-finish">';
+      fo.finishes.forEach(function (f) {
+        html += "<option" + ((studio.opts.finish || fo.finishes[0]) === f ? " selected" : "") + ">" + escapeHtml(f) + "</option>";
+      });
+      html += "</select></label>";
+    }
+    if (fo.papers.length) {
+      html += '<label class="ls-label">Paper <select id="ls-paper">';
+      fo.papers.forEach(function (f) {
+        html += "<option" + ((studio.opts.paper || fo.papers[0]) === f ? " selected" : "") + ">" + escapeHtml(f) + "</option>";
+      });
+      html += "</select></label>";
+    }
+    finishRow.innerHTML = html;
+
+    var tplBox = root.querySelector("#ls-templates");
+    tplBox.innerHTML = "";
+    templatesFor(st.product).forEach(function (t) {
+      var b = el("button", { type: "button", class: "ls-tpl" + (t.id === st.templateId ? " is-on" : ""), text: t.name });
+      b.addEventListener("click", function () { changeTemplate(t.id); });
+      tplBox.appendChild(b);
+    });
+
+    renderTray();
+
+    var slot = selectedSlot();
+    root.querySelector("#ls-photo-empty").hidden = !!slot;
+    root.querySelector("#ls-photo-controls").hidden = !slot;
+    if (slot) {
+      root.querySelector("#ls-zoom").value = String(slot.zoom || 1);
+      root.querySelector("#ls-rotate").value = String(slot.rotation || 0);
+      root.querySelector("#ls-bright").value = String(st.filters.brightness || 0);
+      root.querySelector("#ls-contrast").value = String(st.filters.contrast || 0);
+      root.querySelector("#ls-sat").value = String(st.filters.saturation || 0);
+      root.querySelectorAll("#ls-looks [data-look]").forEach(function (b) {
+        b.classList.toggle("is-on", b.getAttribute("data-look") === (st.filters.look || "none"));
+      });
+    }
+
+    var text = selectedText();
+    root.querySelector("#ls-text-empty").hidden = !!text;
+    root.querySelector("#ls-text-controls").hidden = !text;
+    if (text) {
+      root.querySelector("#ls-text").value = text.text;
+      root.querySelector("#ls-font").value = text.fontId;
+      root.querySelector("#ls-font-size").value = String(text.fontSize);
+      root.querySelector("#ls-font-color").value = toHex(text.color);
+      root.querySelectorAll("[data-align]").forEach(function (b) {
+        b.classList.toggle("is-on", b.getAttribute("data-align") === text.align);
+      });
+    }
+
+    var bgBox = root.querySelector("#ls-bgs");
+    bgBox.innerHTML = "";
+    BACKGROUNDS.forEach(function (bg) {
+      var b = el("button", { type: "button", class: "ls-swatch" + (bg.id === st.backgroundId ? " is-on" : ""), title: bg.label, "aria-label": bg.label, style: { background: bg.color } });
+      if (bg.pattern) b.classList.add("ls-swatch-" + bg.pattern);
+      b.addEventListener("click", function () {
+        pushHistory();
+        st.backgroundId = bg.id;
+        renderChrome();
+        redrawPage();
+      });
+      bgBox.appendChild(b);
+    });
+
+    var bdBox = root.querySelector("#ls-borders");
+    bdBox.innerHTML = "";
+    BORDERS.forEach(function (bd) {
+      var b = el("button", { type: "button", class: "ls-border-btn" + (bd.id === st.borderId ? " is-on" : ""), text: bd.label });
+      b.addEventListener("click", function () {
+        pushHistory();
+        st.borderId = bd.id;
+        renderChrome();
+        redrawPage();
+      });
+      bdBox.appendChild(b);
+    });
+    var custom = st.borderId === "color";
+    root.querySelector("#ls-border-color-wrap").hidden = !custom;
+    root.querySelector("#ls-border-color").value = toHex(st.borderColor || "#c4a36a");
+    root.querySelector("#ls-radius").value = String(st.radius || 0);
+
+    var sides = root.querySelector(".ls-sides");
+    sides.hidden = st.product !== "card";
+    root.querySelectorAll("[data-side]").forEach(function (b) {
+      b.classList.toggle("is-on", b.getAttribute("data-side") === st.side);
+    });
+
+    root.querySelector(".ls-title").textContent = st.product === "card" ? "Design your card" : "Customize your print";
+    updateUndoBtns();
+    updateWarn();
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
+    });
+  }
+
+  function toHex(c) {
+    if (!c) return "#2A2622";
+    if (c[0] === "#" && c.length === 7) return c;
+    var ctx = document.createElement("canvas").getContext("2d");
+    ctx.fillStyle = c;
+    var v = ctx.fillStyle;
+    if (v[0] === "#") return v.length === 4 ? "#" + v[1] + v[1] + v[2] + v[2] + v[3] + v[3] : v;
+    return "#2A2622";
+  }
+
+  function renderTray() {
+    var box = studio.root.querySelector("#ls-tray");
+    box.innerHTML = "";
+    if (!studio.tray.length) {
+      box.appendChild(el("p", { class: "ls-empty mute", text: "Add photos to place them in your design." }));
+      return;
+    }
+    studio.tray.forEach(function (p) {
+      var item = el("button", { type: "button", class: "ls-tray-item" + (studio.selected && studio.selected.kind === "tray" && studio.selected.id === p.id ? " is-on" : ""), title: p.name || "Photo" });
+      var img = el("img", { alt: p.name || "Photo", draggable: "true" });
+      img.src = p.url;
+      item.appendChild(img);
+      item.addEventListener("click", function () {
+        studio.selected = { kind: "tray", id: p.id };
+        renderTray();
+      });
+      img.addEventListener("dragstart", function (e) {
+        e.dataTransfer.setData("text/luma-photo", p.id);
+        e.dataTransfer.effectAllowed = "copy";
+      });
+      box.appendChild(item);
+    });
+  }
+
+  function addFiles(fileList) {
+    var files = Array.prototype.slice.call(fileList || []).filter(function (f) { return /^image\//.test(f.type) && f.type !== "image/svg+xml"; });
+    if (!files.length) return;
+    Promise.all(files.map(loadPhotoFile)).then(function (photos) {
+      photos.forEach(function (p) { studio.tray.push(p); });
+      renderTray();
+      var placed = false;
+      var tpl = currentTemplate();
+      var i = 0;
+      tpl.slots.forEach(function (s) {
+        if (!studio.state.slots[s.id].photoId && photos[i]) {
+          studio.state.slots[s.id].photoId = photos[i].id;
+          studio.state.slots[s.id].zoom = 1;
+          studio.state.slots[s.id].x = 0.5;
+          studio.state.slots[s.id].y = 0.5;
+          i += 1;
+          placed = true;
+        }
+      });
+      if (placed) {
+        pushHistory();
+        redrawPage();
+      }
+    });
+  }
+
+  function loadPhotoFile(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var photo = { id: uid("photo"), file: file, url: url, name: file.name, width: img.naturalWidth, height: img.naturalHeight };
+        studio.images[photo.id] = img;
+        resolve(photo);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("Could not read photo")); };
+      img.src = url;
+    });
+  }
+
+  function loadPhotoFromUrl(entry) {
+    return new Promise(function (resolve) {
+      if (entry.file) return loadPhotoFile(entry.file).then(resolve);
+      var img = new Image();
+      img.onload = function () {
+        var photo = { id: entry.id || uid("photo"), file: entry.file || null, url: entry.url, name: entry.name || "Photo", width: img.naturalWidth, height: img.naturalHeight };
+        studio.images[photo.id] = img;
+        resolve(photo);
+      };
+      img.onerror = function () { resolve(null); };
+      img.src = entry.url;
+    });
+  }
+
+  function autoFill(opts) {
+    var silent = opts && opts.silent;
+    var tpl = currentTemplate();
+    var used = {};
+    Object.keys(studio.state.slots).forEach(function (id) {
+      var pid = studio.state.slots[id].photoId;
+      if (pid) used[pid] = true;
+    });
+    var unused = studio.tray.filter(function (p) { return !used[p.id]; });
+    var i = 0;
+    var changed = false;
+    if (!silent) pushHistory();
+    tpl.slots.forEach(function (s) {
+      if (!studio.state.slots[s.id].photoId) {
+        var p = unused[i++];
+        if (p) {
+          studio.state.slots[s.id].photoId = p.id;
+          studio.state.slots[s.id].zoom = 1;
+          studio.state.slots[s.id].x = 0.5;
+          studio.state.slots[s.id].y = 0.5;
+          changed = true;
+        }
+      }
+    });
+    if (!changed) {
+      tpl.slots.forEach(function (s, idx) {
+        var p = studio.tray[idx];
+        studio.state.slots[s.id].photoId = p ? p.id : null;
+        studio.state.slots[s.id].zoom = 1;
+        studio.state.slots[s.id].x = 0.5;
+        studio.state.slots[s.id].y = 0.5;
+      });
+    }
+    studio.selected = null;
+    renderChrome();
+    redrawPage();
+  }
+
+  function addTextBox() {
+    pushHistory();
+    var t = {
+      id: uid("text"),
+      role: "custom",
+      text: "Your text",
+      x: 0.1,
+      y: 0.8,
+      w: 0.8,
+      fontId: "serif",
+      fontSize: 0.04,
+      color: studio.state.product === "card" ? "#2A2622" : "#ffffff",
+      align: "center"
+    };
+    studio.state.texts.push(t);
+    studio.selected = { kind: "text", id: t.id };
+    renderChrome();
+    redrawPage();
+  }
+
+  function pagePixels(exporting) {
+    var inch = inches();
+    if (exporting) {
+      var w = Math.round(inch.w * DPI);
+      var h = Math.round(inch.h * DPI);
+      var long = Math.max(w, h);
+      if (long > MAX_LONG_EDGE) {
+        var s = MAX_LONG_EDGE / long;
+        w = Math.round(w * s);
+        h = Math.round(h * s);
+      }
+      return { w: w, h: h, inch: inch };
+    }
+    var host = studio.root.querySelector("#ls-stage-host");
+    var maxW = Math.max(200, host.clientWidth || 320);
+    var maxH = Math.max(240, host.clientHeight || 420);
+    var scale = Math.min(maxW / inch.w, maxH / inch.h);
+    return { w: Math.round(inch.w * scale), h: Math.round(inch.h * scale), inch: inch };
+  }
+
+  function destroyStage() {
+    if (studio.stage) {
+      studio.stage.destroy();
+      studio.stage = null;
+      studio.layer = null;
+    }
+    var host = studio.root && studio.root.querySelector("#ls-stage-host");
+    if (host) host.innerHTML = "";
+  }
+
+  function rebuildStage() {
+    destroyStage();
+    if (typeof global.Konva === "undefined") {
+      studio.root.querySelector("#ls-stage-host").textContent = "The design canvas could not load. Refresh and try again.";
+      return;
+    }
+    var px = pagePixels(false);
+    var host = studio.root.querySelector("#ls-stage-host");
+    host.style.width = px.w + "px";
+    host.style.height = px.h + "px";
+    var stage = new global.Konva.Stage({
+      container: host,
+      width: px.w,
+      height: px.h
+    });
+    var layer = new global.Konva.Layer();
+    stage.add(layer);
+    studio.stage = stage;
+    studio.layer = layer;
+    bindStageEvents(stage);
+    redrawPage();
+  }
+
+  function onResize() {
+    if (!studio.open || !studio.stage) return;
+    var px = pagePixels(false);
+    var host = studio.root.querySelector("#ls-stage-host");
+    host.style.width = px.w + "px";
+    host.style.height = px.h + "px";
+    studio.stage.width(px.w);
+    studio.stage.height(px.h);
+    redrawPage();
+  }
+
+  function bindStageEvents(stage) {
+    stage.on("mousedown touchstart", function (e) {
+      if (e.target === stage) {
+        studio.selected = null;
+        renderChrome();
+        redrawPage();
+      }
+    });
+    var host = studio.root.querySelector("#ls-stage-host");
+    host.addEventListener("dragover", function (e) { e.preventDefault(); });
+    host.addEventListener("drop", function (e) {
+      e.preventDefault();
+      var id = e.dataTransfer.getData("text/luma-photo");
+      if (!id) return;
+      var pos = stage.getPointerPosition() || { x: e.offsetX, y: e.offsetY };
+      var slot = hitSlot(pos.x, pos.y);
+      if (slot) placePhotoInSlot(slot.id, id);
+    });
+  }
+
+  function hitSlot(x, y) {
+    var tpl = currentTemplate();
+    var layout = layoutMetrics(studio.stage.width(), studio.stage.height());
+    for (var i = 0; i < tpl.slots.length; i++) {
+      var s = tpl.slots[i];
+      var r = slotRect(s, layout);
+      if (x >= r.x && y >= r.y && x <= r.x + r.w && y <= r.y + r.h) return s;
+    }
+    return null;
+  }
+
+  function placePhotoInSlot(slotId, photoId) {
+    pushHistory();
+    studio.state.slots[slotId].photoId = photoId;
+    studio.state.slots[slotId].zoom = 1;
+    studio.state.slots[slotId].x = 0.5;
+    studio.state.slots[slotId].y = 0.5;
+    studio.state.slots[slotId].rotation = 0;
+    studio.state.slots[slotId].flipH = false;
+    studio.selected = { kind: "slot", id: slotId };
+    renderChrome();
+    redrawPage();
+  }
+
+  function layoutMetrics(pw, ph) {
+    var st = studio.state;
+    var border = BORDERS.find(function (b) { return b.id === st.borderId; }) || BORDERS[0];
+    var color = border.color === "custom" ? (st.borderColor || "#c4a36a") : border.color;
+    var bw = (border.width || 0) * pw;
+    var extra = (border.bottomExtra || 0) * ph;
+    return {
+      pw: pw,
+      ph: ph,
+      border: border,
+      borderColor: color,
+      bw: bw,
+      extra: extra,
+      innerX: bw,
+      innerY: bw,
+      innerW: Math.max(1, pw - bw * 2),
+      innerH: Math.max(1, ph - bw * 2 - extra),
+      radius: (st.radius || 0) * Math.min(pw, ph)
+    };
+  }
+
+  function slotRect(slot, layout) {
+    return {
+      x: layout.innerX + slot.x * layout.innerW,
+      y: layout.innerY + slot.y * layout.innerH,
+      w: slot.w * layout.innerW,
+      h: slot.h * layout.innerH
+    };
+  }
+
+  function redrawPage() {
+    if (!studio.stage || !studio.layer) return;
+    var layer = studio.layer;
+    layer.destroyChildren();
+    var st = studio.state;
+    var pw = studio.stage.width();
+    var ph = studio.stage.height();
+    var layout = layoutMetrics(pw, ph);
+    var Konva = global.Konva;
+
+    if (st.product === "card" && st.side === "back") {
+      drawCardBack(layer, layout);
+      layer.draw();
+      updateWarn();
+      return;
+    }
+
+    var bg = BACKGROUNDS.find(function (b) { return b.id === st.backgroundId; }) || BACKGROUNDS[0];
+    var page = new Konva.Rect({
+      x: 0, y: 0, width: pw, height: ph,
+      fill: bg.color,
+      cornerRadius: layout.radius,
+      listening: false
+    });
+    if (bg.pattern) {
+      page.fillPatternImage(patternCanvas(bg.pattern, bg.color));
+      page.fillPatternRepeat("repeat");
+      page.fillPriority("pattern");
+    }
+    layer.add(page);
+
+    if (layout.border.id !== "none" && layout.bw > 0) {
+      var frame = new Konva.Rect({
+        x: layout.bw / 2,
+        y: layout.bw / 2,
+        width: pw - layout.bw,
+        height: ph - layout.bw,
+        stroke: layout.borderColor || "#fff",
+        strokeWidth: layout.bw,
+        cornerRadius: layout.radius,
+        listening: false
+      });
+      layer.add(frame);
+      if (layout.border.double) {
+        var inset = layout.bw * 1.7;
+        layer.add(new Konva.Rect({
+          x: inset, y: inset,
+          width: pw - inset * 2,
+          height: ph - inset * 2,
+          stroke: layout.borderColor || "#111",
+          strokeWidth: Math.max(1, layout.bw * 0.25),
+          cornerRadius: Math.max(0, layout.radius - inset / 2),
+          listening: false
+        }));
+      }
+    }
+
+    var clipGroup = new Konva.Group({
+      clipFunc: function (ctx) {
+        var rad = layout.radius;
+        ctx.beginPath();
+        if (typeof ctx.roundRect === "function") ctx.roundRect(0, 0, pw, ph, rad);
+        else ctx.rect(0, 0, pw, ph);
+        ctx.closePath();
+      }
+    });
+    layer.add(clipGroup);
+
+    var tpl = currentTemplate();
+    tpl.slots.forEach(function (s) { drawSlot(clipGroup, s, layout); });
+    st.texts.forEach(function (t) { drawText(clipGroup, t, layout); });
+
+    layer.draw();
+    updateWarn();
+  }
+
+  function drawCardBack(layer, layout) {
+    var Konva = global.Konva;
+    var pw = layout.pw, ph = layout.ph;
+    var bg = BACKGROUNDS.find(function (b) { return b.id === studio.state.backgroundId; }) || BACKGROUNDS[0];
+    var rect = new Konva.Rect({ x: 0, y: 0, width: pw, height: ph, fill: bg.color, cornerRadius: layout.radius, listening: false });
+    layer.add(rect);
+    if (bg.pattern) {
+      rect.fillPatternImage(patternCanvas(bg.pattern, bg.color));
+      rect.fillPatternRepeat("repeat");
+      rect.fillPriority("pattern");
+    }
+    layer.add(new Konva.Text({
+      x: pw * 0.1,
+      y: ph * 0.42,
+      width: pw * 0.8,
+      text: "This card is printed on the front only.\nThe back is left blank.",
+      fontSize: Math.max(12, ph * 0.032),
+      fontFamily: fontFamily("body"),
+      fill: "#5C534A",
+      align: "center",
+      listening: false
+    }));
+  }
+
+  function applyLooks(imageNode) {
+    if (typeof global.Konva === "undefined" || !global.Konva.Filters) return;
+    var f = studio.state.filters || {};
+    var filters = [];
+    if (f.brightness) filters.push(global.Konva.Filters.Brighten);
+    if (f.contrast) filters.push(global.Konva.Filters.Contrast);
+    if (f.saturation || f.look === "warm" || f.look === "cool") filters.push(global.Konva.Filters.HSV);
+    if (f.look === "bw") filters.push(global.Konva.Filters.Grayscale);
+    if (f.look === "sepia") filters.push(global.Konva.Filters.Sepia);
+    imageNode.filters(filters);
+    imageNode.brightness(f.brightness || 0);
+    imageNode.contrast(f.contrast || 0);
+    var hue = 0;
+    var satBoost = 0;
+    if (f.look === "warm") { hue = 12; satBoost = 0.12; }
+    if (f.look === "cool") { hue = -12; satBoost = 0.08; }
+    imageNode.hue(hue);
+    imageNode.saturation((f.saturation || 0) + satBoost);
+    try { imageNode.cache(); } catch (err) { /* cache can fail on zero size */ }
+  }
+
+  function coverPlacement(imgW, imgH, slotW, slotH, zoom, cx, cy, rotation, flipH) {
+    var z = Math.max(1, zoom || 1);
+    var rot = ((rotation || 0) * Math.PI) / 180;
+    var scale = Math.max(slotW / imgW, slotH / imgH) * z;
+    if (Math.abs(rotation || 0) > 1) {
+      var absC = Math.abs(Math.cos(rot));
+      var absS = Math.abs(Math.sin(rot));
+      var bw = imgW * absC + imgH * absS;
+      var bh = imgW * absS + imgH * absC;
+      scale = Math.max(slotW / bw, slotH / bh) * z;
+    }
+    var drawW = imgW * scale;
+    var drawH = imgH * scale;
+    var x = slotW / 2 - (cx - 0.5) * (drawW - slotW);
+    var y = slotH / 2 - (cy - 0.5) * (drawH - slotH);
+    var maxX = drawW / 2;
+    var minX = slotW - drawW / 2;
+    var maxY = drawH / 2;
+    var minY = slotH - drawH / 2;
+    if (drawW >= slotW) x = Math.min(maxX, Math.max(minX, x));
+    if (drawH >= slotH) y = Math.min(maxY, Math.max(minY, y));
+    return { x: x, y: y, scaleX: scale * (flipH ? -1 : 1), scaleY: scale, drawW: drawW, drawH: drawH };
+  }
+
+  function drawSlot(parent, def, layout) {
+    var Konva = global.Konva;
+    var r = slotRect(def, layout);
+    var slotState = studio.state.slots[def.id] || { photoId: null, zoom: 1, x: 0.5, y: 0.5, rotation: 0 };
+    var selected = studio.selected && studio.selected.kind === "slot" && studio.selected.id === def.id;
+    var group = new Konva.Group({
+      x: r.x,
+      y: r.y,
+      clipX: 0,
+      clipY: 0,
+      clipWidth: r.w,
+      clipHeight: r.h,
+      name: "slot-" + def.id
+    });
+    parent.add(group);
+
+    group.add(new Konva.Rect({
+      x: 0, y: 0, width: r.w, height: r.h,
+      fill: "rgba(42,38,34,0.06)",
+      listening: true
+    }));
+
+    if (!slotState.photoId) {
+      group.add(new Konva.Text({
+        x: 8,
+        y: r.h / 2 - 10,
+        width: r.w - 16,
+        text: "Drop a photo here",
+        fontSize: Math.max(11, Math.min(16, r.w * 0.06)),
+        fontFamily: fontFamily("body"),
+        fill: "#8A8176",
+        align: "center",
+        listening: false
+      }));
+    } else {
+      var photo = studio.tray.find(function (p) { return p.id === slotState.photoId; });
+      var img = photo && studio.images[photo.id];
+      if (img) {
+        var place = coverPlacement(img.naturalWidth, img.naturalHeight, r.w, r.h, slotState.zoom, slotState.x, slotState.y, slotState.rotation, slotState.flipH);
+        var node = new Konva.Image({
+          image: img,
+          x: place.x,
+          y: place.y,
+          width: img.naturalWidth,
+          height: img.naturalHeight,
+          offsetX: img.naturalWidth / 2,
+          offsetY: img.naturalHeight / 2,
+          scaleX: place.scaleX,
+          scaleY: place.scaleY,
+          rotation: slotState.rotation || 0,
+          draggable: true,
+          name: "photo"
+        });
+        applyLooks(node);
+        node.on("dragmove", function () {
+          var lx = node.x();
+          var ly = node.y();
+          var dw = img.naturalWidth * Math.abs(node.scaleX());
+          var dh = img.naturalHeight * Math.abs(node.scaleY());
+          var maxX = dw / 2;
+          var minX = r.w - dw / 2;
+          var maxY = dh / 2;
+          var minY = r.h - dh / 2;
+          if (dw >= r.w) lx = Math.min(maxX, Math.max(minX, lx));
+          else lx = r.w / 2;
+          if (dh >= r.h) ly = Math.min(maxY, Math.max(minY, ly));
+          else ly = r.h / 2;
+          node.x(lx);
+          node.y(ly);
+        });
+        node.on("dragend", function () {
+          var dw = img.naturalWidth * Math.abs(node.scaleX());
+          var dh = img.naturalHeight * Math.abs(node.scaleY());
+          var overflowX = Math.max(1, dw - r.w);
+          var overflowY = Math.max(1, dh - r.h);
+          slotState.x = 0.5 - (node.x() - r.w / 2) / overflowX;
+          slotState.y = 0.5 - (node.y() - r.h / 2) / overflowY;
+          slotState.x = Math.min(1, Math.max(0, slotState.x));
+          slotState.y = Math.min(1, Math.max(0, slotState.y));
+          pushHistory();
+          updateWarn();
+        });
+        bindPinch(group, node, slotState, r, img);
+        group.add(node);
+      }
+    }
+
+    group.add(new Konva.Rect({
+      x: 0.5, y: 0.5, width: r.w - 1, height: r.h - 1,
+      stroke: selected ? "#1F4E3D" : (slotState.photoId ? "transparent" : "rgba(92,83,74,0.28)"),
+      strokeWidth: selected ? 2 : 1,
+      dash: slotState.photoId ? [] : [6, 4],
+      listening: false,
+      name: "slot-frame"
+    }));
+
+    group.on("mousedown touchstart", function (e) {
+      e.cancelBubble = true;
+      if (studio.selected && studio.selected.kind === "tray" && studio.selected.id) {
+        placePhotoInSlot(def.id, studio.selected.id);
+        return;
+      }
+      studio.selected = { kind: "slot", id: def.id };
+      renderChrome();
+      redrawPage();
+    });
+  }
+
+  function bindPinch(group, node, slotState, r, img) {
+    var lastDist = 0;
+    group.on("touchmove", function (e) {
+      var touches = e.evt.touches;
+      if (!touches || touches.length !== 2) return;
+      e.evt.preventDefault();
+      var dx = touches[0].clientX - touches[1].clientX;
+      var dy = touches[0].clientY - touches[1].clientY;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      if (lastDist) {
+        var factor = dist / lastDist;
+        slotState.zoom = Math.min(4, Math.max(1, (slotState.zoom || 1) * factor));
+        var place = coverPlacement(img.naturalWidth, img.naturalHeight, r.w, r.h, slotState.zoom, slotState.x, slotState.y, slotState.rotation, slotState.flipH);
+        node.x(place.x);
+        node.y(place.y);
+        node.scaleX(place.scaleX);
+        node.scaleY(place.scaleY);
+        var zoom = studio.root.querySelector("#ls-zoom");
+        if (zoom) zoom.value = String(slotState.zoom);
+        updateWarn();
+      }
+      lastDist = dist;
+    });
+    group.on("touchend touchcancel", function () {
+      if (lastDist) {
+        lastDist = 0;
+        pushHistory();
+      }
+    });
+  }
+
+  function drawText(parent, t, layout) {
+    var Konva = global.Konva;
+    var pw = layout.pw;
+    var ph = layout.ph;
+    var x = t.x * pw;
+    var y = t.y * ph;
+    var w = (t.w || 0.8) * pw;
+    var size = Math.max(8, (t.fontSize || 0.04) * ph);
+    var selected = studio.selected && studio.selected.kind === "text" && studio.selected.id === t.id;
+    var node = new Konva.Text({
+      x: x,
+      y: y,
+      width: w,
+      text: t.text || "",
+      fontSize: size,
+      fontFamily: fontFamily(t.fontId),
+      fill: t.color || "#2A2622",
+      align: t.align || "center",
+      draggable: true,
+      name: "text-" + t.id
+    });
+    if (selected) {
+      parent.add(new Konva.Rect({
+        x: x - 4,
+        y: y - 4,
+        width: w + 8,
+        height: node.height() + 8,
+        stroke: "#1F4E3D",
+        strokeWidth: 1.5,
+        dash: [4, 3],
+        listening: false
+      }));
+    }
+    node.on("mousedown touchstart", function (e) {
+      e.cancelBubble = true;
+      studio.selected = { kind: "text", id: t.id };
+      renderChrome();
+      redrawPage();
+    });
+    node.on("dragend", function () {
+      pushHistory();
+      t.x = node.x() / pw;
+      t.y = node.y() / ph;
+      t.x = Math.min(0.95, Math.max(-0.05, t.x));
+      t.y = Math.min(0.95, Math.max(-0.05, t.y));
+      redrawPage();
+    });
+    node.on("dblclick dbltap", function () {
+      studio.selected = { kind: "text", id: t.id };
+      renderChrome();
+      var ta = studio.root.querySelector("#ls-text");
+      ta.focus();
+      ta.select();
+    });
+    parent.add(node);
+  }
+
+  function updateWarn() {
+    var elw = studio.root.querySelector(".ls-warn");
+    if (!elw) return;
+    if (studio.state.product === "card" && studio.state.side === "back") {
+      elw.hidden = true;
+      return;
+    }
+    var inch = inches();
+    var tpl = currentTemplate();
+    var layout = layoutMetrics(1000, 1000 * (inch.h / inch.w));
+    var msgs = [];
+    tpl.slots.forEach(function (s) {
+      var st = studio.state.slots[s.id];
+      if (!st || !st.photoId) return;
+      var photo = studio.tray.find(function (p) { return p.id === st.photoId; });
+      if (!photo) return;
+      var r = slotRect(s, layout);
+      var slotInchW = (r.w / 1000) * inch.w;
+      var slotInchH = (r.h / (1000 * inch.h / inch.w)) * inch.h;
+      var place = coverPlacement(photo.width, photo.height, r.w, r.h, st.zoom, st.x, st.y, st.rotation, st.flipH);
+      var visW = r.w / Math.abs(place.scaleX);
+      var visH = r.h / Math.abs(place.scaleY);
+      var needW = slotInchW * DPI;
+      var needH = slotInchH * DPI;
+      if (visW < needW - 1 || visH < needH - 1) {
+        var dpi = Math.floor(Math.min(visW / slotInchW, visH / slotInchH));
+        msgs.push("A photo is below print sharpness (" + dpi + " DPI in its frame; " + DPI + " DPI is recommended for " + inch.w + "\u00d7" + inch.h + " in). Try a higher-resolution photo or zoom out.");
+      }
+    });
+    if (msgs.length) {
+      elw.hidden = false;
+      elw.textContent = msgs[0];
+    } else {
+      elw.hidden = true;
+      elw.textContent = "";
+    }
+  }
+
+  function currentFinish() {
+    var f = studio.root.querySelector("#ls-finish");
+    return f ? f.value : (studio.opts.finish || "");
+  }
+  function currentPaper() {
+    var p = studio.root.querySelector("#ls-paper");
+    return p ? p.value : (studio.opts.paper || "");
+  }
+
+  function usedPhotoCount() {
+    var ids = {};
+    Object.keys(studio.state.slots).forEach(function (k) {
+      var id = studio.state.slots[k].photoId;
+      if (id) ids[id] = true;
+    });
+    return Object.keys(ids).length;
+  }
+
+  function exportFileName() {
+    var inch = inches();
+    var kind = studio.state.product === "card" ? "card" : "print";
+    return "luma-" + kind + "-" + inch.w + "x" + inch.h + ".jpg";
+  }
+
+  function exportDesign() {
+    return new Promise(function (resolve, reject) {
+      if (!studio.stage) return reject(new Error("Nothing to export"));
+      var prevSide = studio.state.side;
+      studio.state.side = "front";
+      var px = pagePixels(true);
+      var Konva = global.Konva;
+      var container = document.createElement("div");
+      container.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:" + px.w + "px;height:" + px.h + "px;";
+      document.body.appendChild(container);
+      var stage = new Konva.Stage({ container: container, width: px.w, height: px.h });
+      var layer = new Konva.Layer();
+      stage.add(layer);
+      var savedStage = studio.stage;
+      var savedLayer = studio.layer;
+      var savedSelected = studio.selected;
+      studio.stage = stage;
+      studio.layer = layer;
+      studio.selected = null;
+      redrawPage();
+      requestAnimationFrame(function () {
+        try {
+          stage.toBlob({
+            mimeType: "image/jpeg",
+            quality: 0.95,
+            pixelRatio: 1,
+            callback: function (blob) {
+              studio.stage = savedStage;
+              studio.layer = savedLayer;
+              studio.selected = savedSelected;
+              studio.state.side = prevSide;
+              stage.destroy();
+              container.remove();
+              if (savedStage) redrawPage();
+              if (!blob) return reject(new Error("Export failed"));
+              var file = new File([blob], exportFileName(), { type: "image/jpeg" });
+              var url = URL.createObjectURL(blob);
+              resolve({ file: file, url: url, width: px.w, height: px.h });
+            }
+          });
+        } catch (err) {
+          studio.stage = savedStage;
+          studio.layer = savedLayer;
+          studio.selected = savedSelected;
+          studio.state.side = prevSide;
+          stage.destroy();
+          container.remove();
+          if (savedStage) redrawPage();
+          reject(err);
+        }
+      });
+    });
+  }
+
+  function addToCart() {
+    if (studio.exporting) return;
+    var empty = currentTemplate().slots.some(function (s) { return !studio.state.slots[s.id].photoId; });
+    if (empty && !confirm("Some photo slots are empty. Add this design to your cart anyway?")) return;
+    studio.exporting = true;
+    var btn = studio.root.querySelector(".ls-add");
+    btn.disabled = true;
+    btn.textContent = "Preparing print\u2026";
+    exportDesign().then(function (out) {
+      var designed = studio.state.product === "card" || usedPhotoCount() > 1 || currentTemplate().id !== "bleed";
+      if (studio.state.product === "photo" && usedPhotoCount() <= 1 && ["bleed", "bordered", "caption", "polaroid"].indexOf(currentTemplate().id) !== -1 && studio.opts.existingLine) {
+        designed = false;
+      }
+      var result = {
+        file: out.file,
+        previewUrl: out.url,
+        width: out.width,
+        height: out.height,
+        product: studio.state.product,
+        sizeKey: studio.state.sizeKey,
+        type: studio.state.product === "card" ? "invitations" : (studio.opts.type || "photos"),
+        finish: currentFinish(),
+        paper: currentPaper(),
+        customerDesigned: designed || studio.state.product === "card",
+        customerEdited: !designed && studio.state.product === "photo",
+        sourcePhotos: studio.tray.slice(),
+        state: clone(studio.state)
+      };
+      studio.dirty = false;
+      studio.exporting = false;
+      btn.disabled = false;
+      btn.textContent = "Add to cart";
+      var onDone = studio.opts.onDone;
+      closeStudio(true);
+      if (typeof onDone === "function") onDone(result);
+    }).catch(function (err) {
+      studio.exporting = false;
+      btn.disabled = false;
+      btn.textContent = "Add to cart";
+      alert("Could not prepare the print file. " + (err && err.message ? err.message : "Try again."));
+    });
+  }
+
+  function openStudio(opts) {
+    opts = opts || {};
+    if (typeof global.Konva === "undefined") {
+      alert("The design studio could not load. Refresh the page and try again.");
+      return;
+    }
+    ensureDom();
+    studio.opts = opts;
+    studio.tray = [];
+    studio.images = {};
+    studio.history = [];
+    studio.future = [];
+    studio.selected = null;
+    studio.dirty = false;
+    studio.exporting = false;
+    var product = opts.product || "photo";
+    studio.state = defaultState({
+      product: product,
+      sizeKey: opts.sizeKey || (product === "card" ? "5x7 (Pack of 25)" : "4x6"),
+      templateId: opts.templateId
+    });
+    if (opts.finish) studio.opts.finish = opts.finish;
+    if (opts.paper) studio.opts.paper = opts.paper;
+    studio.open = true;
+    studio.root.hidden = false;
+    document.body.classList.add("ls-open");
+    renderChrome();
+    rebuildStage();
+
+    if (opts.state) {
+      studio.state = clone(opts.state);
+      if (opts.sizeKey) studio.state.sizeKey = opts.sizeKey;
+      studio.state.side = "front";
+      renderChrome();
+      rebuildStage();
+    }
+
+    var incoming = (opts.photos || []).filter(function (p) { return p && p.url; });
+    function afterPhotos() {
+      studio.dirty = false;
+      studio.history = [];
+      studio.future = [];
+      updateUndoBtns();
+      if (opts.autoExport) {
+        exportDesign().then(function (out) {
+          var designed = studio.state.product === "card" || usedPhotoCount() > 1 || currentTemplate().id !== "bleed";
+          if (studio.state.product === "photo" && usedPhotoCount() <= 1 && ["bleed", "bordered", "caption", "polaroid"].indexOf(currentTemplate().id) !== -1 && studio.opts && studio.opts.existingLine) {
+            designed = false;
+          }
+          var result = {
+            file: out.file,
+            previewUrl: out.url,
+            width: out.width,
+            height: out.height,
+            product: studio.state.product,
+            sizeKey: studio.state.sizeKey,
+            type: studio.state.product === "card" ? "invitations" : ((studio.opts && studio.opts.type) || "photos"),
+            finish: currentFinish(),
+            paper: currentPaper(),
+            customerDesigned: designed || studio.state.product === "card",
+            customerEdited: !designed && studio.state.product === "photo",
+            sourcePhotos: studio.tray.slice(),
+            state: clone(studio.state)
+          };
+          var onDone = studio.opts && studio.opts.onDone;
+          closeStudio(true);
+          if (typeof onDone === "function") onDone(result);
+        }).catch(function (err) {
+          closeStudio(false);
+          if (opts.onExportError) opts.onExportError(err);
+        });
+      }
+    }
+    if (incoming.length) {
+      Promise.all(incoming.map(loadPhotoFromUrl)).then(function (photos) {
+        photos.filter(Boolean).forEach(function (p) { studio.tray.push(p); });
+        if (opts.state) {
+          renderChrome();
+          rebuildStage();
+        } else if (studio.tray.length && currentTemplate().slots[0] && !studio.state.slots[currentTemplate().slots[0].id].photoId) {
+          autoFill({ silent: true });
+        } else {
+          renderTray();
+          redrawPage();
+        }
+        afterPhotos();
+      });
+    } else {
+      afterPhotos();
+    }
+  }
+
+  global.LumaStudio = {
+    open: openStudio,
+    isOpen: function () { return !!studio.open; },
+    parseInches: parseInches,
+    sameInches: function (a, b) {
+      var A = parseInches(a), B = parseInches(b);
+      return A.w === B.w && A.h === B.h;
+    }
+  };
+})(window);
