@@ -322,6 +322,15 @@ test('static site mirrors the unified size list and flyer quote', { timeout: 120
 async function tap(page, sel) {
   await page.$eval(sel, el => { el.scrollIntoView({ block: 'center' }); el.click(); });
 }
+async function studioClick(page, sel) {
+  await page.evaluate((s) => {
+    const el = document.querySelector(s);
+    if (!el) throw new Error('missing ' + s);
+    const panel = el.closest('[data-panel]');
+    if (panel && window.LumaStudio && LumaStudio.setMobileTab) LumaStudio.setMobileTab(panel.getAttribute('data-panel'));
+    el.click();
+  }, sel);
+}
 test('one photo can be ordered in two sizes with Add another size, uploaded once', { timeout: 120000 }, async () => {
   const before = fs.readdirSync(path.join(dir, 'orders')).filter(f => f.endsWith('.json'));
   for (const [label, width, height] of [['desktop', 1280, 900], ['mobile', 390, 844]]) {
@@ -854,7 +863,7 @@ test('a ten-photo layout can auto-fill every slot on a print and a card', { time
     return !!b;
   });
   assert.equal(clicked, true);
-  await page.click('#ls-autofill');
+  await studioClick(page, '#ls-autofill');
   await page.waitForFunction(() => {
     const tpl = window.LumaStudio && LumaStudio.currentTemplate && LumaStudio.currentTemplate();
     const st = LumaStudio.getState && LumaStudio.getState();
@@ -888,7 +897,7 @@ test('a ten-photo layout can auto-fill every slot on a print and a card', { time
     return !!b;
   });
   assert.equal(cardClicked, true);
-  await page.click('#ls-autofill');
+  await studioClick(page, '#ls-autofill');
   await page.waitForFunction(() => {
     const tpl = LumaStudio.currentTemplate();
     const st = LumaStudio.getState();
@@ -1170,7 +1179,7 @@ test('two-photo layouts auto-orient to the print, auto-fill, and support crop mo
     return !!b;
   });
   assert.equal(clicked, true);
-  await page.click('#ls-autofill');
+  await studioClick(page, '#ls-autofill');
   await page.waitForFunction(() => {
     const tpl = LumaStudio.currentTemplate();
     const st = LumaStudio.getState();
@@ -1219,11 +1228,196 @@ test('two-photo layouts auto-orient to the print, auto-fill, and support crop mo
     return !!b;
   });
   assert.equal(cardClick, true);
-  await page.click('#ls-autofill');
+  await studioClick(page, '#ls-autofill');
   await page.waitForFunction(() => {
     const tpl = LumaStudio.currentTemplate();
     const st = LumaStudio.getState();
     return tpl && tpl.id === 'grid-2-stack' && tpl.slots.length === 2 && tpl.slots.every(s => st.slots[s.id] && st.slots[s.id].photoId) && tpl.texts.some(t => t.role === 'greeting');
   });
+  await page.close();
+});
+
+test('pages do not side-scroll at iPhone SE width and form text stays at 16px', { timeout: 120000 }, async () => {
+  const pages = [
+    ['home', `http://127.0.0.1:${PORT}/`],
+    ['order', `http://127.0.0.1:${PORT}/order.html`],
+    ['contact', `http://127.0.0.1:${PORT}/contact.html`],
+    ['success', `http://127.0.0.1:${PORT}/success.html`]
+  ];
+  for (const [label, url] of pages) {
+    const page = await pageAt(375, 667, url);
+    await page.waitForSelector('header');
+    const info = await page.evaluate(() => {
+      const inputs = [...document.querySelectorAll('input,select,textarea')].filter(el => {
+        if (el.type === 'hidden' || el.type === 'checkbox' || el.type === 'radio' || el.type === 'file' || el.type === 'range' || el.type === 'color') return false;
+        const st = getComputedStyle(el);
+        return st.display !== 'none' && st.visibility !== 'hidden';
+      }).map(el => ({ name: el.name || el.id, fontSize: parseFloat(getComputedStyle(el).fontSize) }));
+      const menu = document.querySelector('.menu-t');
+      const mb = menu && menu.getBoundingClientRect();
+      return {
+        overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+        scrollW: document.documentElement.scrollWidth,
+        clientW: document.documentElement.clientWidth,
+        inputs,
+        menu: mb && { w: Math.round(mb.width), h: Math.round(mb.height) }
+      };
+    });
+    assert.equal(info.overflowX, false, label + ' overflow ' + info.scrollW + ' > ' + info.clientW);
+    for (const inp of info.inputs) {
+      assert.ok(inp.fontSize >= 16, label + ' ' + inp.name + ' font-size ' + inp.fontSize);
+    }
+    assert.ok(info.menu.w >= 44 && info.menu.h >= 44, label + ' menu ' + JSON.stringify(info.menu));
+    await page.close();
+  }
+});
+
+test('main phone tap targets stay at least 44px and the cart bar stays on screen', { timeout: 120000 }, async () => {
+  const page = await pageAt(375, 667, `http://127.0.0.1:${PORT}/order.html`);
+  await page.waitForSelector('#open-studio-card');
+  const photoPath = path.join(dir, 'mobile-usability.png');
+  writeSolidPng(photoPath, 900, 1350, [40, 90, 70]);
+  await (await page.$('#files')).uploadFile(photoPath);
+  await page.waitForSelector('.item .rm');
+  await page.evaluate(() => {
+    const s = document.querySelector('.summary');
+    if (s) s.scrollIntoView({ block: 'end' });
+  });
+  const info = await page.evaluate(() => {
+    function box(sel) {
+      const el = document.querySelector(sel);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      const st = getComputedStyle(el);
+      if (st.display === 'none' || st.visibility === 'hidden') return null;
+      return { w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top), bottom: Math.round(r.bottom), right: Math.round(r.right) };
+    }
+    const summary = document.querySelector('.summary');
+    const sr = summary && summary.getBoundingClientRect();
+    return {
+      overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+      menu: box('.menu-t'),
+      customize: box('.customize-btn'),
+      rm: box('.item .rm'),
+      studioCard: box('#open-studio-card'),
+      pay: box('.summary .btn'),
+      product: [...document.querySelectorAll('#prodpick button, .prodpick .btn')].map(el => {
+        const r = el.getBoundingClientRect();
+        return { text: el.textContent.trim(), w: Math.round(r.width), h: Math.round(r.height) };
+      }),
+      summary: sr && { top: Math.round(sr.top), bottom: Math.round(sr.bottom), vh: innerHeight, fullyVisible: sr.top >= 0 && sr.bottom <= innerHeight + 1 }
+    };
+  });
+  assert.equal(info.overflowX, false);
+  for (const key of ['menu', 'customize', 'rm', 'studioCard', 'pay']) {
+    assert.ok(info[key], key + ' missing');
+    assert.ok(info[key].w >= 44 && info[key].h >= 44, key + ' ' + JSON.stringify(info[key]));
+  }
+  for (const b of info.product) {
+    assert.ok(b.h >= 44, 'product ' + b.text + ' ' + b.h);
+  }
+  assert.equal(info.summary.fullyVisible, true, JSON.stringify(info.summary));
+  await page.close();
+});
+
+test('the phone studio uses a bottom tab bar and keeps Add to cart on screen', { timeout: 180000 }, async () => {
+  const photoPath = path.join(dir, 'studio-mobile-tab.png');
+  writeSolidPng(photoPath, 900, 1350, [40, 90, 70]);
+  const page = await pageAt(390, 844, `http://127.0.0.1:${PORT}/order.html`);
+  page.on('dialog', d => d.dismiss());
+  await (await page.$('#files')).uploadFile(photoPath);
+  await page.waitForSelector('.customize-btn');
+  await page.click('.customize-btn');
+  await page.waitForSelector('#luma-studio:not([hidden])');
+  await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
+  await delay(300);
+  const tabs = await page.$$eval('#ls-tabbar [data-tab]', btns => btns.map(b => ({ tab: b.getAttribute('data-tab'), text: b.innerText.replace(/\s+/g,'') })));
+  assert.deepEqual(tabs.map(t => t.tab), ['layout', 'photos', 'crop', 'text', 'bg', 'border']);
+  assert.deepEqual(tabs.map(t => t.text), ['Layout', 'Photos', 'Crop', 'Text', 'Background', 'Border']);
+
+  async function layoutOf(tab) {
+    if (tab) {
+      await page.click('#ls-tabbar [data-tab="' + tab + '"]');
+      await delay(200);
+    }
+    return page.evaluate(() => {
+      const tabbar = document.querySelector('#ls-tabbar');
+      const add = document.querySelector('.ls-add');
+      const preview = document.querySelector('.ls-preview-col');
+      const tools = document.querySelector('.ls-tools');
+      const open = [...document.querySelectorAll('.ls-section[data-panel].is-open')].map(s => s.getAttribute('data-panel'));
+      const hiddenPanels = [...document.querySelectorAll('.ls-section[data-panel]')].filter(s => getComputedStyle(s).display === 'none').map(s => s.getAttribute('data-panel'));
+      const tr = tabbar.getBoundingClientRect();
+      const ar = add.getBoundingClientRect();
+      const pr = preview.getBoundingClientRect();
+      const toolR = tools.getBoundingClientRect();
+      return {
+        tabDisplay: getComputedStyle(tabbar).display,
+        tabLabels: [...tabbar.querySelectorAll('[data-tab]')].filter(b => b.classList.contains('is-on')).map(b => b.getAttribute('data-tab')),
+        open,
+        hiddenPanels,
+        overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+        previewH: Math.round(pr.height),
+        toolsH: Math.round(toolR.height),
+        add: { w: Math.round(ar.width), h: Math.round(ar.height), top: Math.round(ar.top), bottom: Math.round(ar.bottom), inBar: !!add.closest('.ls-cart-bar') },
+        tabbar: { h: Math.round(tr.height), top: Math.round(tr.top), bottom: Math.round(tr.bottom), vh: innerHeight },
+        tabSizes: [...tabbar.querySelectorAll('[data-tab]')].map(b => {
+          const r = b.getBoundingClientRect();
+          return { tab: b.getAttribute('data-tab'), w: Math.round(r.width), h: Math.round(r.height) };
+        })
+      };
+    });
+  }
+
+  const crop = await layoutOf(null); // auto-enters crop on single photo
+  assert.equal(crop.tabDisplay, 'flex');
+  assert.equal(crop.overflowX, false);
+  assert.ok(crop.previewH >= 200, 'preview too short ' + crop.previewH);
+  assert.ok(crop.toolsH >= 80, 'tools crushed ' + crop.toolsH);
+  assert.equal(crop.add.inBar, true);
+  assert.ok(crop.add.h >= 44 && crop.add.w >= 200, JSON.stringify(crop.add));
+  assert.ok(crop.add.top >= 0 && crop.add.bottom <= 844 + 1, 'Add to cart off screen ' + JSON.stringify(crop.add));
+  assert.ok(crop.tabbar.top < 844 && crop.tabbar.bottom <= 844 + 1, 'tab bar off screen ' + JSON.stringify(crop.tabbar));
+  for (const t of crop.tabSizes) {
+    assert.ok(t.w >= 44 && t.h >= 44, JSON.stringify(t));
+  }
+  assert.ok(crop.open.includes('crop') || crop.tabLabels.includes('crop') || crop.tabLabels.includes('layout'), JSON.stringify(crop));
+
+  for (const tab of ['layout', 'photos', 'crop', 'text', 'bg', 'border']) {
+    const st = await layoutOf(tab);
+    assert.deepEqual(st.tabLabels, [tab], tab + ' not selected');
+    assert.ok(st.open.every(p => p === tab), tab + ' open ' + JSON.stringify(st.open));
+    assert.ok(!st.hiddenPanels.includes(tab), tab + ' hidden ' + JSON.stringify(st.hiddenPanels));
+    assert.ok(st.previewH >= 200, tab + ' preview ' + st.previewH);
+    assert.equal(st.overflowX, false, tab + ' overflow');
+    assert.ok(st.add.top >= 0 && st.add.bottom <= 844 + 1, tab + ' add off screen');
+  }
+
+  const desktop = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/order.html`);
+  desktop.on('dialog', d => d.dismiss());
+  await (await desktop.$('#files')).uploadFile(photoPath);
+  await desktop.waitForSelector('.customize-btn');
+  await desktop.click('.customize-btn');
+  await desktop.waitForSelector('#luma-studio:not([hidden])');
+  await desktop.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
+  await delay(200);
+  const desk = await desktop.evaluate(() => {
+    const tabbar = document.querySelector('#ls-tabbar');
+    const add = document.querySelector('.ls-add');
+    const sections = [...document.querySelectorAll('.ls-section[data-panel]')];
+    return {
+      tabDisplay: tabbar ? getComputedStyle(tabbar).display : 'missing',
+      addInTop: !!(add && add.closest('.ls-top-actions')),
+      visibleSections: sections.filter(s => getComputedStyle(s).display !== 'none').map(s => s.getAttribute('data-panel'))
+    };
+  });
+  assert.equal(desk.tabDisplay, 'none');
+  assert.equal(desk.addInTop, true);
+  assert.ok(desk.visibleSections.includes('layout'));
+  assert.ok(desk.visibleSections.includes('photos'));
+  assert.ok(desk.visibleSections.includes('text'));
+  assert.ok(desk.visibleSections.includes('bg'));
+  assert.ok(desk.visibleSections.includes('border'));
+  await desktop.close();
   await page.close();
 });

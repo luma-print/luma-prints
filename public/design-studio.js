@@ -365,7 +365,7 @@
           '</section>' +
           '<aside class="ls-tools">' +
             '<div class="ls-tool-scroll">' +
-              '<div class="ls-section">' +
+              '<div class="ls-section is-open" data-panel="layout">' +
                 '<h3>Product</h3>' +
                 '<div class="ls-seg" data-field="product">' +
                   '<button type="button" data-product="photo">Photo print</button>' +
@@ -374,11 +374,11 @@
                 '<label class="ls-label">Size <select id="ls-size"></select></label>' +
                 '<div class="ls-finish-row"></div>' +
               '</div>' +
-              '<div class="ls-section">' +
+              '<div class="ls-section is-open" data-panel="layout">' +
                 '<h3>Layout</h3>' +
                 '<div class="ls-templates" id="ls-templates"></div>' +
               '</div>' +
-              '<div class="ls-section">' +
+              '<div class="ls-section" data-panel="photos">' +
                 '<div class="ls-section-head">' +
                   '<h3>Photos</h3>' +
                   '<div class="ls-photo-acts">' +
@@ -389,7 +389,7 @@
                 '<div class="ls-tray" id="ls-tray"></div>' +
                 '<input type="file" id="ls-file" accept="image/*" multiple hidden>' +
               '</div>' +
-              '<div class="ls-section" id="ls-photo-tools">' +
+              '<div class="ls-section" id="ls-photo-tools" data-panel="crop">' +
                 '<h3>Photo in slot</h3>' +
                 '<p class="ls-empty mute" id="ls-photo-empty">Select a photo slot to zoom, pan, or rotate.</p>' +
                 '<div id="ls-photo-controls" hidden>' +
@@ -413,7 +413,7 @@
                   '</div>' +
                 '</div>' +
               '</div>' +
-              '<div class="ls-section">' +
+              '<div class="ls-section" data-panel="text">' +
                 '<div class="ls-section-head">' +
                   '<h3>Text</h3>' +
                   '<button type="button" class="ls-text-btn" id="ls-add-text">Add text box</button>' +
@@ -432,11 +432,11 @@
                   '</div>' +
                 '</div>' +
               '</div>' +
-              '<div class="ls-section">' +
+              '<div class="ls-section" data-panel="bg">' +
                 '<h3>Background</h3>' +
                 '<div class="ls-swatches" id="ls-bgs"></div>' +
               '</div>' +
-              '<div class="ls-section">' +
+              '<div class="ls-section" data-panel="border">' +
                 '<h3>Border &amp; frame</h3>' +
                 '<div class="ls-borders" id="ls-borders"></div>' +
                 '<label class="ls-label" id="ls-border-color-wrap" hidden>Border color <input type="color" id="ls-border-color" value="#c4a36a"></label>' +
@@ -446,7 +446,16 @@
             '</div>' +
           '</aside>' +
         '</div>' +
-        '<div id="ls-lowres-dialog" class="ls-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="ls-lowres-title">' +
+        '<div class="ls-cart-bar" id="ls-cart-bar"></div>' +
+        '<nav class="ls-tabbar" id="ls-tabbar" aria-label="Studio tools">' +
+          '<button type="button" data-tab="layout" class="is-on" aria-selected="true">Layout</button>' +
+          '<button type="button" data-tab="photos" aria-selected="false">Photos</button>' +
+          '<button type="button" data-tab="crop" aria-selected="false">Crop</button>' +
+          '<button type="button" data-tab="text" aria-selected="false">Text</button>' +
+          '<button type="button" data-tab="bg" aria-selected="false">Back<br>ground</button>' +
+          '<button type="button" data-tab="border" aria-selected="false">Border</button>' +
+        '</nav>' +
+                '<div id="ls-lowres-dialog" class="ls-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="ls-lowres-title">' +
           '<div class="ls-dialog-card">' +
             '<p id="ls-lowres-title">This photo may print a little soft. Order anyway?</p>' +
             '<p class="ls-dialog-copy mute" id="ls-lowres-copy">It is below 300 DPI in the frame. You can still order it &mdash; we will print the file as-is.</p>' +
@@ -515,8 +524,12 @@
     });
     root.querySelector("#ls-choose-photo").addEventListener("click", function () {
       hideLowResConfirm();
+      setMobileTab("photos");
       var soft = collectSoftPhotos();
-      if (soft[0]) enterCrop(soft[0].id);
+      if (soft[0]) {
+        studio.selected = { kind: "slot", id: soft[0].id };
+        renderChrome();
+      }
       var tray = root.querySelector("#ls-tray");
       if (tray && tray.scrollIntoView) tray.scrollIntoView({ block: "nearest", behavior: "smooth" });
     });
@@ -571,7 +584,7 @@
       renderChrome();
       redrawPage();
     });
-    root.querySelector("#ls-add-text").addEventListener("click", addTextBox);
+    root.querySelector("#ls-add-text").addEventListener("click", function () { setMobileTab("text"); addTextBox(); });
     root.querySelector("#ls-text").addEventListener("input", function (e) {
       var t = selectedText();
       if (!t) return;
@@ -638,6 +651,102 @@
         renderChrome();
         redrawPage();
       });
+    });
+    root.querySelector("#ls-tabbar").addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-tab]");
+      if (btn) setMobileTab(btn.getAttribute("data-tab"));
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", onVisualViewport);
+      window.visualViewport.addEventListener("scroll", onVisualViewport);
+    }
+    layoutStudioChrome();
+  }
+
+  function isPhoneStudio() {
+    return window.matchMedia("(max-width: 899px)").matches;
+  }
+
+  function onVisualViewport() {
+    if (!studio.root || !studio.open) return;
+    var vv = window.visualViewport;
+    if (!vv) return;
+    var overlap = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+    studio.root.style.paddingBottom = overlap ? overlap + "px" : "";
+  }
+
+  function layoutStudioChrome() {
+    placeCropBar();
+    placeAddButton();
+    applyMobileTabChrome();
+  }
+
+  function applyMobileTabChrome() {
+    var root = studio.root;
+    if (!root) return;
+    var tab = studio.mobileTab || "layout";
+    root.querySelectorAll(".ls-section[data-panel]").forEach(function (sec) {
+      sec.classList.toggle("is-open", sec.getAttribute("data-panel") === tab);
+    });
+    root.querySelectorAll("#ls-tabbar [data-tab]").forEach(function (btn) {
+      var on = btn.getAttribute("data-tab") === tab;
+      btn.classList.toggle("is-on", on);
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+    });
+  }
+
+  function placeCropBar() {
+    var root = studio.root;
+    if (!root) return;
+    var bar = root.querySelector("#ls-crop-bar");
+    var preview = root.querySelector(".ls-preview-col");
+    var cropSec = root.querySelector("#ls-photo-tools");
+    var hint = root.querySelector(".ls-hint");
+    if (!bar || !preview || !cropSec) return;
+    if (isPhoneStudio()) {
+      if (bar.parentNode !== cropSec) cropSec.insertBefore(bar, cropSec.querySelector("h3").nextSibling);
+    } else if (bar.parentNode !== preview && hint) {
+      preview.insertBefore(bar, hint);
+    }
+  }
+
+  function placeAddButton() {
+    var root = studio.root;
+    if (!root) return;
+    var btn = root.querySelector(".ls-add");
+    var bar = root.querySelector("#ls-cart-bar");
+    var actions = root.querySelector(".ls-top-actions");
+    if (!btn || !bar || !actions) return;
+    if (isPhoneStudio()) {
+      if (btn.parentNode !== bar) bar.appendChild(btn);
+    } else if (btn.parentNode !== actions) {
+      actions.appendChild(btn);
+    }
+  }
+
+  function setMobileTab(id, opts) {
+    opts = opts || {};
+    var next = id || "layout";
+    var changed = studio.mobileTab !== next;
+    studio.mobileTab = next;
+    applyMobileTabChrome();
+    if (changed || opts.force) {
+      layoutStudioChrome();
+      scheduleStudioLayout();
+    }
+    if (next === "crop" && !opts.skipEnter) {
+      var slot = selectedSlot();
+      var sid = slot && slot.photoId ? selectedSlotId() : null;
+      if (sid && studio.cropping !== sid) enterCrop(sid);
+    }
+  }
+
+  function scheduleStudioLayout() {
+    if (!studio.open || !studio.stage) return;
+    if (studio._layoutFrame) cancelAnimationFrame(studio._layoutFrame);
+    studio._layoutFrame = requestAnimationFrame(function () {
+      studio._layoutFrame = 0;
+      onResize();
     });
   }
 
@@ -804,8 +913,10 @@
     var already = studio.cropping === slotId && studio.selected && studio.selected.kind === "slot" && studio.selected.id === slotId;
     studio.selected = { kind: "slot", id: slotId };
     studio.cropping = slotId;
+    if (isPhoneStudio()) setMobileTab("crop", { skipEnter: true, force: true });
     renderChrome();
     if (!already) redrawPage();
+    scheduleStudioLayout();
   }
 
   function exitCrop() {
@@ -1234,8 +1345,9 @@
       return { w: w, h: h, inch: inch };
     }
     var host = studio.root.querySelector("#ls-stage-host");
-    var maxW = Math.max(200, host.clientWidth || 320);
-    var maxH = Math.max(240, host.clientHeight || 420);
+    var wrap = studio.root.querySelector(".ls-stage-wrap");
+    var maxW = Math.max(200, (wrap && wrap.clientWidth) || host.clientWidth || 320);
+    var maxH = Math.max(180, (wrap && wrap.clientHeight) || host.clientHeight || 420);
     var scale = Math.min(maxW / inch.w, maxH / inch.h);
     return { w: Math.round(inch.w * scale), h: Math.round(inch.h * scale), inch: inch };
   }
@@ -1275,6 +1387,7 @@
 
   function onResize() {
     if (!studio.open || !studio.stage) return;
+    layoutStudioChrome();
     var px = pagePixels(false);
     var host = studio.root.querySelector("#ls-stage-host");
     host.style.width = px.w + "px";
@@ -1792,6 +1905,7 @@
     node.on("mousedown touchstart", function (e) {
       e.cancelBubble = true;
       studio.selected = { kind: "text", id: t.id };
+      if (isPhoneStudio()) setMobileTab("text");
       renderChrome();
       redrawPage();
     });
@@ -1805,6 +1919,7 @@
     });
     node.on("dblclick dbltap", function () {
       studio.selected = { kind: "text", id: t.id };
+      if (isPhoneStudio()) setMobileTab("text");
       renderChrome();
       var ta = studio.root.querySelector("#ls-text");
       ta.focus();
@@ -2031,6 +2146,7 @@
     studio.selected = null;
     studio.cropping = null;
     studio.acceptedLowRes = false;
+    studio.mobileTab = "layout";
     studio.dirty = false;
     studio.exporting = false;
     var product = opts.product || "photo";
@@ -2044,8 +2160,10 @@
     studio.open = true;
     studio.root.hidden = false;
     document.body.classList.add("ls-open");
+    setMobileTab("layout", { force: true, skipEnter: true });
     renderChrome();
     rebuildStage();
+    scheduleStudioLayout();
     ensureFontsLoaded().then(function () {
       if (studio.open && studio.stage) redrawPage();
     });
@@ -2133,6 +2251,8 @@
     inCropMode: function () { return !!studio.cropping; },
     cropSlotId: function () { return studio.cropping || null; },
     softPhotos: function () { return collectSoftPhotos(); },
-    twoPhotoLayoutFor: twoPhotoIdForSize
+    twoPhotoLayoutFor: twoPhotoIdForSize,
+    mobileTab: function () { return studio.mobileTab || "layout"; },
+    setMobileTab: setMobileTab
   };
 })(window);
