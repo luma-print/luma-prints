@@ -44,13 +44,8 @@
     return o;
   }
 
-  function stk(type, x, y, scale, rotation, tint) {
-    var s = { type: type, x: x, y: y, scale: scale, rotation: rotation || 0 };
-    if (tint) s.tint = tint;
-    return s;
-  }
 
-  function noteBack(greeting, message, from, year, bg, ink, mute, font, stickers) {
+  function noteBack(greeting, message, from, year, bg, ink, mute, font) {
     return {
       layoutId: "back-message",
       backgroundId: bg,
@@ -58,12 +53,11 @@
       borderColor: "#ffffff",
       radius: 0,
       texts: [
-        t("greeting", "greeting", greeting, 0.10, 0.16, 0.80, font || "serif", 0.055, ink || "#2A2622"),
+        t("greeting", "greeting", greeting, 0.10, 0.14, 0.80, font || "serif", 0.055, ink || "#2A2622"),
         t("message", "message", message, 0.12, 0.36, 0.76, "body", 0.034, mute || "#3A3734"),
         t("from", "from", from || "Your Family Name", 0.10, 0.68, 0.80, "serif", 0.034, ink || "#2A2622"),
         t("year", "year", year || "2026", 0.10, 0.82, 0.80, "sans", 0.026, mute || "#5C534A")
-      ],
-      stickers: stickers || []
+      ]
     };
   }
 
@@ -74,7 +68,7 @@
       category: "holiday",
       product: "card",
       sizeKey: CARD,
-      description: "Traditional cream, cranberry, and forest green with holly and a Christmas tree.",
+      description: "Traditional cream, cranberry, and forest green.",
       samples: ["tree.jpg"],
       front: {
         layoutId: "classic",
@@ -86,11 +80,6 @@
           t("greeting", "greeting", "Merry Christmas", 0.08, 0.64, 0.84, "playfair", 0.068, "#7A2E2A"),
           t("from", "from", "Your Family Name", 0.08, 0.76, 0.84, "body", 0.03, "#2A2622"),
           t("year", "year", "2026", 0.08, 0.86, 0.84, "cinzel", 0.024, "#1F4E3D")
-        ],
-        stickers: [
-          stk("holly", 0.14, 0.90, 0.13, -12),
-          stk("tree", 0.86, 0.88, 0.14, 0),
-          stk("ornament", 0.86, 0.14, 0.11, 8)
         ]
       },
       back: noteBack(
@@ -101,8 +90,7 @@
         "ivory",
         "#2A2622",
         "#5C534A",
-        "playfair",
-        [stk("holly", 0.5, 0.10, 0.14)]
+        "playfair"
       )
     },
     {
@@ -111,7 +99,7 @@
       category: "holiday",
       product: "card",
       sizeKey: CARD,
-      description: "Quiet ivory space, simple type, and a single gold star.",
+      description: "Quiet ivory space and simple type.",
       samples: ["path.jpg"],
       front: {
         layoutId: "classic",
@@ -122,9 +110,8 @@
         texts: [
           t("greeting", "greeting", "happy holidays", 0.08, 0.66, 0.84, "montserrat", 0.042, "#2A2622"),
           t("from", "from", "Your Family Name", 0.08, 0.76, 0.84, "body", 0.026, "#5C534A"),
-          t("year", "year", "2026", 0.08, 0.86, 0.84, "sans", 0.022, "#5C534A")
-        ],
-        stickers: [stk("star", 0.5, 0.93, 0.08, 0, "#C4A36A")]
+          t("year", "year", "2026", 0.08, 0.88, 0.84, "sans", 0.022, "#5C534A")
+        ]
       },
       back: noteBack(
         "with love",
@@ -134,8 +121,7 @@
         "white",
         "#2A2622",
         "#5C534A",
-        "montserrat",
-        [stk("star", 0.5, 0.10, 0.08, 0, "#C4A36A")]
+        "montserrat"
       )
     },
     {
@@ -144,7 +130,7 @@
       category: "holiday",
       product: "card",
       sizeKey: CARD,
-      description: "Ivory and gold with formal lettering and corner flourishes.",
+      description: "Ivory and gold with formal lettering.",
       samples: ["floral.jpg"],
       front: {
         layoutId: "classic",
@@ -155,12 +141,7 @@
         texts: [
           t("greeting", "greeting", "SEASON'S GREETINGS", 0.08, 0.64, 0.84, "cinzel", 0.038, "#2A2622"),
           t("from", "from", "Your Family Name", 0.08, 0.75, 0.84, "cormorant", 0.036, "#6B5A3A"),
-          t("year", "year", "2026", 0.08, 0.86, 0.84, "cinzel", 0.022, "#9A7A48")
-        ],
-        stickers: [
-          stk("flourish-corner", 0.14, 0.10, 0.16, 0, "#C4A36A"),
-          stk("flourish-corner", 0.86, 0.10, 0.16, 90, "#C4A36A"),
-          stk("star", 0.5, 0.93, 0.08, 0, "#C4A36A")
+          t("year", "year", "2026", 0.08, 0.88, 0.84, "cinzel", 0.022, "#9A7A48")
         ]
       },
       back: noteBack(
@@ -171,8 +152,7 @@
         "ivory",
         "#2A2622",
         "#6B5A3A",
-        "cinzel",
-        [stk("flourish-corner", 0.14, 0.10, 0.16, 0, "#C4A36A"), stk("flourish-corner", 0.86, 0.10, 0.16, 90, "#C4A36A")]
+        "cinzel"
       )
     },
     {
@@ -181,7 +161,7 @@
       category: "holiday",
       product: "card",
       sizeKey: CARD,
-      description: "Warm kraft paper, pine branches, and handwritten-style type.",
+      description: "Warm kraft paper and handwritten-style type.",
       samples: ["hearth.jpg"],
       front: {
         layoutId: "classic",
@@ -193,11 +173,6 @@
           t("greeting", "greeting", "Happy Holidays", 0.08, 0.64, 0.84, "mountains", 0.07, "#3A2A1A"),
           t("from", "from", "Your Family Name", 0.08, 0.76, 0.84, "amatic", 0.04, "#3A2A1A"),
           t("year", "year", "2026", 0.08, 0.86, 0.84, "body", 0.024, "#4A3A28")
-        ],
-        stickers: [
-          stk("pine-branch", 0.16, 0.90, 0.18, -20),
-          stk("pinecone", 0.86, 0.88, 0.13),
-          stk("pine-branch", 0.86, 0.12, 0.16, 150)
         ]
       },
       back: noteBack(
@@ -208,8 +183,7 @@
         "kraft",
         "#3A2A1A",
         "#4A3A28",
-        "mountains",
-        [stk("pine-branch", 0.5, 0.10, 0.16)]
+        "mountains"
       )
     },
     {
@@ -218,7 +192,7 @@
       category: "holiday",
       product: "card",
       sizeKey: CARD,
-      description: "Deep navy, gold type, and a scattering of snowflakes.",
+      description: "Deep navy and gold type.",
       samples: ["snow.jpg"],
       front: {
         layoutId: "classic",
@@ -230,12 +204,6 @@
           t("greeting", "greeting", "Happy Holidays", 0.08, 0.64, 0.84, "cormorant", 0.07, "#F4EFE8"),
           t("from", "from", "Your Family Name", 0.08, 0.76, 0.84, "body", 0.028, "#D8C08A"),
           t("year", "year", "2026", 0.08, 0.86, 0.84, "cinzel", 0.022, "#C4A36A")
-        ],
-        stickers: [
-          stk("snowflake", 0.12, 0.12, 0.10, 0, "#E8D9B8"),
-          stk("snowflake-lace", 0.88, 0.14, 0.11, 15, "#E8D9B8"),
-          stk("snowflake-crystal", 0.14, 0.88, 0.10, 0, "#E8D9B8"),
-          stk("star", 0.88, 0.86, 0.09, 0, "#C4A36A")
         ]
       },
       back: noteBack(
@@ -246,8 +214,7 @@
         "navy",
         "#F4EFE8",
         "#D8C08A",
-        "cormorant",
-        [stk("snowflake", 0.5, 0.10, 0.12, 0, "#E8D9B8")]
+        "cormorant"
       )
     },
     {
@@ -268,11 +235,6 @@
           t("greeting", "greeting", "Feliz Navidad", 0.08, 0.63, 0.84, "great-vibes", 0.078, "#FAF7F2"),
           t("from", "from", "Merry Christmas", 0.08, 0.75, 0.84, "playfair", 0.032, "#F4EFE8"),
           t("year", "year", "Your Family Name  ·  2026", 0.08, 0.86, 0.84, "body", 0.024, "#E8D9B8")
-        ],
-        stickers: [
-          stk("ornament-gold", 0.14, 0.14, 0.12),
-          stk("holly", 0.86, 0.88, 0.13),
-          stk("star", 0.14, 0.88, 0.1, 0, "#C4A36A")
         ]
       },
       back: noteBack(
@@ -283,8 +245,7 @@
         "ivory",
         "#7A2E2A",
         "#5C534A",
-        "great-vibes",
-        [stk("holly", 0.5, 0.10, 0.14)]
+        "great-vibes"
       )
     },
     {
@@ -305,10 +266,6 @@
           t("greeting", "greeting", "Happy Holidays", 0.06, 0.78, 0.88, "playfair", 0.05, "#1F4E3D"),
           t("from", "from", "Your Family Name", 0.06, 0.86, 0.88, "body", 0.026, "#2A2622"),
           t("year", "year", "2026", 0.06, 0.92, 0.88, "sans", 0.02, "#5C534A")
-        ],
-        stickers: [
-          stk("holly", 0.1, 0.86, 0.1),
-          stk("star", 0.9, 0.86, 0.09, 0, "#C4A36A")
         ]
       },
       back: {
@@ -320,8 +277,7 @@
         texts: [
           t("message", "message", "So grateful for another year together.", 0.08, 0.64, 0.84, "serif", 0.038, "#2A2622"),
           t("from", "from", "Your Family Name", 0.08, 0.80, 0.84, "body", 0.028, "#5C534A")
-        ],
-        stickers: [stk("heart", 0.5, 0.92, 0.08, 0, "#B23A48")]
+        ]
       }
     },
     {
@@ -342,11 +298,6 @@
           t("greeting", "greeting", "Happy New Year", 0.08, 0.63, 0.84, "playfair", 0.055, "#F4EFE8"),
           t("year", "year", "2027", 0.08, 0.74, 0.84, "cinzel", 0.08, "#C4A36A"),
           t("from", "from", "Your Family Name", 0.08, 0.88, 0.84, "body", 0.026, "#D8C08A")
-        ],
-        stickers: [
-          stk("sparkles", 0.14, 0.14, 0.14, 0, "#E8D9B8"),
-          stk("sparkle", 0.88, 0.14, 0.1, 0, "#C4A36A"),
-          stk("star-twinkle", 0.88, 0.88, 0.12, 0, "#E8D9B8")
         ]
       },
       back: noteBack(
@@ -357,8 +308,7 @@
         "charcoal",
         "#F4EFE8",
         "#D8C08A",
-        "playfair",
-        [stk("sparkle", 0.5, 0.10, 0.12, 0, "#C4A36A")]
+        "playfair"
       )
     },
     {
@@ -367,7 +317,7 @@
       category: "holiday",
       product: "card",
       sizeKey: CARD,
-      description: "A classic script greeting with a wreath and soft cream paper.",
+      description: "A classic script greeting on soft cream paper.",
       samples: ["wreath.jpg"],
       front: {
         layoutId: "classic",
@@ -378,11 +328,7 @@
         texts: [
           t("greeting", "greeting", "Season's Greetings", 0.08, 0.64, 0.84, "great-vibes", 0.072, "#1F4E3D"),
           t("from", "from", "Your Family Name", 0.08, 0.76, 0.84, "lora", 0.03, "#2A2622"),
-          t("year", "year", "2026", 0.08, 0.86, 0.84, "cinzel", 0.022, "#5C534A")
-        ],
-        stickers: [
-          stk("wreath", 0.5, 0.93, 0.12),
-          stk("ornament-gold", 0.12, 0.12, 0.11)
+          t("year", "year", "2026", 0.08, 0.88, 0.84, "cinzel", 0.022, "#5C534A")
         ]
       },
       back: noteBack(
@@ -393,8 +339,7 @@
         "cream",
         "#1F4E3D",
         "#5C534A",
-        "great-vibes",
-        [stk("wreath", 0.5, 0.10, 0.14)]
+        "great-vibes"
       )
     },
     {
@@ -403,7 +348,7 @@
       category: "holiday",
       product: "card",
       sizeKey: CARD,
-      description: "Bright, cheerful, and a little messy — candy canes, gingerbread, and fun type.",
+      description: "Bright, cheerful type and a playful dotted background.",
       samples: ["cocoa.jpg"],
       front: {
         layoutId: "classic",
@@ -415,12 +360,6 @@
           t("greeting", "greeting", "Happy Holidays!", 0.08, 0.64, 0.84, "amatic", 0.08, "#7A2E2A"),
           t("from", "from", "Your Family Name", 0.08, 0.76, 0.84, "pacifico", 0.036, "#1F4E3D"),
           t("year", "year", "2026", 0.08, 0.88, 0.84, "body", 0.024, "#5C534A")
-        ],
-        stickers: [
-          stk("candy-cane", 0.12, 0.88, 0.14, -18),
-          stk("gingerbread", 0.88, 0.86, 0.14),
-          stk("santa-hat", 0.88, 0.14, 0.13, 12),
-          stk("gift", 0.14, 0.14, 0.12)
         ]
       },
       back: noteBack(
@@ -431,8 +370,7 @@
         "ivory",
         "#7A2E2A",
         "#5C534A",
-        "amatic",
-        [stk("gingerbread", 0.5, 0.10, 0.14), stk("candy-cane", 0.18, 0.10, 0.12, -15)]
+        "amatic"
       )
     },
     {
@@ -453,8 +391,7 @@
         texts: [
           t("greeting", "greeting", "Merry Christmas", 0.08, 0.74, 0.84, "playfair", 0.068, "#FAF7F2"),
           t("from", "from", "Your Family Name  ·  2026", 0.08, 0.86, 0.84, "body", 0.028, "#E8D9B8")
-        ],
-        stickers: [stk("star", 0.5, 0.70, 0.08, 0, "#C4A36A")]
+        ]
       },
       back: noteBack(
         "Merry Christmas",
@@ -485,12 +422,7 @@
         texts: [
           t("greeting", "greeting", "Peace & Joy", 0.08, 0.64, 0.84, "cormorant", 0.078, "#FAF7F2"),
           t("from", "from", "Your Family Name", 0.08, 0.76, 0.84, "lora", 0.03, "#F4EFE8"),
-          t("year", "year", "2026", 0.08, 0.86, 0.84, "cinzel", 0.022, "#E8D9B8")
-        ],
-        stickers: [
-          stk("star", 0.5, 0.93, 0.09, 0, "#E8D9B8"),
-          stk("holly", 0.14, 0.88, 0.12),
-          stk("pine-branch", 0.88, 0.14, 0.14, 40)
+          t("year", "year", "2026", 0.08, 0.88, 0.84, "cinzel", 0.022, "#E8D9B8")
         ]
       },
       back: noteBack(
@@ -501,8 +433,7 @@
         "cream",
         "#3A4A38",
         "#5C534A",
-        "cormorant",
-        [stk("star", 0.5, 0.10, 0.1, 0, "#C4A36A")]
+        "cormorant"
       )
     },
 
@@ -522,8 +453,7 @@
         radius: 0,
         texts: [
           t("caption", "caption", "A moment to remember", 0.08, 0.84, 0.84, "dancing", 0.045, "#2A2622")
-        ],
-        stickers: [stk("sparkle", 0.9, 0.92, 0.1, 0, "#C4A36A")]
+        ]
       }
     },
     {
@@ -542,8 +472,7 @@
         radius: 0,
         texts: [
           t("caption", "caption", "Write a caption here", 0.06, 0.90, 0.88, "lora", 0.032, "#2A2622")
-        ],
-        stickers: []
+        ]
       }
     },
     {
@@ -563,10 +492,6 @@
         texts: [
           t("caption", "caption", "Baby's First Year", 0.08, 0.84, 0.84, "great-vibes", 0.05, "#6A3A42"),
           t("from", "from", "Your Family Name", 0.08, 0.92, 0.84, "body", 0.024, "#5C534A")
-        ],
-        stickers: [
-          stk("sparkles", 0.12, 0.86, 0.1, 0, "#C4A36A"),
-          stk("heart-sparkle", 0.90, 0.88, 0.1, 0, "#B23A48")
         ]
       }
     },
@@ -576,7 +501,7 @@
       category: "prints",
       product: "photo",
       sizeKey: PRINT_46,
-      description: "A playful portrait print with paw prints and a caption for your favorite face.",
+      description: "A playful portrait print with a caption for your favorite face.",
       samples: ["pet.jpg"],
       front: {
         layoutId: "caption",
@@ -587,10 +512,6 @@
         texts: [
           t("caption", "caption", "Our Favorite Face", 0.08, 0.84, 0.84, "amatic", 0.05, "#2A2622"),
           t("from", "from", "Write a caption here", 0.08, 0.92, 0.84, "body", 0.022, "#5C534A")
-        ],
-        stickers: [
-          stk("paw-print", 0.12, 0.90, 0.1),
-          stk("paw-prints", 0.88, 0.90, 0.14)
         ]
       }
     },
@@ -611,8 +532,7 @@
         texts: [
           t("caption", "caption", "Wish You Were Here", 0.08, 0.86, 0.84, "playfair", 0.042, "#1C2A4A"),
           t("from", "from", "Write a caption here", 0.08, 0.93, 0.84, "body", 0.022, "#5C534A")
-        ],
-        stickers: [stk("sparkle", 0.9, 0.90, 0.09, 0, "#C4A36A")]
+        ]
       }
     },
     {
@@ -632,8 +552,7 @@
         texts: [
           t("caption", "caption", "Our Year 2026", 0.06, 0.90, 0.88, "playfair", 0.03, "#2A2622"),
           t("from", "from", "Your Family Name", 0.06, 0.95, 0.88, "body", 0.016, "#5C534A")
-        ],
-        stickers: []
+        ]
       }
     },
 
@@ -643,7 +562,7 @@
       category: "celebration",
       product: "card",
       sizeKey: CARD,
-      description: "Balloons, cake, and a cheerful birthday greeting.",
+      description: "A cheerful birthday greeting on a soft blush card.",
       samples: ["cake.jpg"],
       front: {
         layoutId: "classic",
@@ -655,12 +574,6 @@
           t("greeting", "greeting", "Happy Birthday", 0.08, 0.64, 0.84, "pacifico", 0.06, "#7A2E2A"),
           t("from", "from", "Let's celebrate you", 0.08, 0.76, 0.84, "body", 0.03, "#2A2622"),
           t("year", "year", "Your Family Name", 0.08, 0.86, 0.84, "sans", 0.024, "#5C534A")
-        ],
-        stickers: [
-          stk("balloons", 0.14, 0.14, 0.16),
-          stk("cake", 0.86, 0.14, 0.14),
-          stk("party-hat", 0.88, 0.86, 0.13),
-          stk("confetti", 0.14, 0.88, 0.14)
         ]
       },
       back: noteBack(
@@ -671,8 +584,7 @@
         "ivory",
         "#7A2E2A",
         "#5C534A",
-        "pacifico",
-        [stk("balloon", 0.16, 0.10, 0.12), stk("heart", 0.84, 0.10, 0.1, 0, "#B23A48")]
+        "pacifico"
       )
     },
     {
@@ -692,12 +604,7 @@
         texts: [
           t("greeting", "greeting", "Congratulations", 0.08, 0.62, 0.84, "great-vibes", 0.07, "#F4EFE8"),
           t("from", "from", "Class of 2027", 0.08, 0.74, 0.84, "cinzel", 0.042, "#C4A36A"),
-          t("year", "year", "Your Name", 0.08, 0.86, 0.84, "body", 0.028, "#E8D9B8")
-        ],
-        stickers: [
-          stk("badge", 0.5, 0.93, 0.12, 0, "#C4A36A"),
-          stk("sparkle", 0.14, 0.14, 0.1, 0, "#E8D9B8"),
-          stk("star-twinkle", 0.88, 0.14, 0.1, 0, "#C4A36A")
+          t("year", "year", "Your Name", 0.08, 0.88, 0.84, "body", 0.028, "#E8D9B8")
         ]
       },
       back: noteBack(
@@ -708,8 +615,7 @@
         "ivory",
         "#1C2A4A",
         "#5C534A",
-        "cinzel",
-        [stk("star", 0.5, 0.10, 0.1, 0, "#C4A36A")]
+        "cinzel"
       )
     },
     {
@@ -729,12 +635,7 @@
         texts: [
           t("greeting", "greeting", "Thank You", 0.08, 0.64, 0.84, "great-vibes", 0.09, "#2A2622"),
           t("from", "from", "With gratitude", 0.08, 0.78, 0.84, "cormorant", 0.032, "#5C534A"),
-          t("year", "year", "Your Family Name", 0.08, 0.88, 0.84, "body", 0.024, "#5C534A")
-        ],
-        stickers: [
-          stk("flourish-corner", 0.14, 0.10, 0.16, 0, "#C4A36A"),
-          stk("flourish-corner", 0.86, 0.10, 0.16, 90, "#C4A36A"),
-          stk("heart", 0.5, 0.93, 0.08, 0, "#B23A48")
+          t("year", "year", "Your Family Name", 0.08, 0.89, 0.84, "body", 0.024, "#5C534A")
         ]
       },
       back: noteBack(
@@ -745,8 +646,7 @@
         "ivory",
         "#2A2622",
         "#5C534A",
-        "great-vibes",
-        [stk("flourish-corner", 0.14, 0.10, 0.14, 0, "#C4A36A")]
+        "great-vibes"
       )
     },
     {
@@ -766,12 +666,7 @@
         texts: [
           t("greeting", "greeting", "Save the Date", 0.08, 0.62, 0.84, "cinzel", 0.042, "#2A2622"),
           t("from", "from", "Your Names", 0.08, 0.72, 0.84, "great-vibes", 0.07, "#2A2622"),
-          t("year", "year", "June 12, 2027", 0.08, 0.86, 0.84, "cormorant", 0.032, "#5C534A")
-        ],
-        stickers: [
-          stk("flourish-corner", 0.14, 0.10, 0.15, 0, "#C4A36A"),
-          stk("flourish-corner", 0.86, 0.10, 0.15, 90, "#C4A36A"),
-          stk("heart", 0.5, 0.93, 0.08, 0, "#B23A48")
+          t("year", "year", "June 12, 2027", 0.08, 0.88, 0.84, "cormorant", 0.032, "#5C534A")
         ]
       },
       back: noteBack(
@@ -782,8 +677,7 @@
         "ivory",
         "#2A2622",
         "#5C534A",
-        "cinzel",
-        [stk("heart", 0.5, 0.10, 0.09, 0, "#B23A48")]
+        "cinzel"
       )
     }
   ];

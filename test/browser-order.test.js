@@ -1764,7 +1764,7 @@ test('a design template loads, accepts photos and text edits, and exports', { ti
   assert.equal(loaded.empty, true);
   assert.equal(loaded.greeting, true);
   assert.equal(loaded.family, true);
-  assert.ok(loaded.stickers >= 1);
+  assert.equal(loaded.stickers, 0);
   assert.equal(loaded.backDesigned, true);
   assert.equal(loaded.forbidden, false);
 
