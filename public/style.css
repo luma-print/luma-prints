@@ -483,3 +483,28 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
   .ls-tabbar,.ls-cart-bar{display:none}
   .ls-section[data-panel]{display:block}
 }
+
+.ls-tpl-filters{display:flex;flex-wrap:nowrap;gap:6px;margin:0 0 10px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.ls-tpl-filters button{flex:0 0 auto;white-space:nowrap;border:1px solid var(--line,#E6DED3);border-radius:999px;background:#fff;padding:8px 12px;min-height:44px;font:600 .82rem var(--body);cursor:pointer;color:var(--ink,#2A2622)}
+.ls-tpl-filters button.is-on{border-color:var(--acc,#1F4E3D);background:#E8F0EC;color:#1F4E3D}
+.ls-tpl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 8px;max-height:min(52vh,460px);overflow:auto;-webkit-overflow-scrolling:touch;padding:2px 2px 8px}
+.ls-tpl-card{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:0;padding:8px;border:1px solid var(--line,#E6DED3);border-radius:14px;background:#fff;cursor:pointer;text-align:left;color:var(--ink,#2A2622);min-width:0}
+.ls-tpl-card.is-on,.ls-tpl-card:hover,.ls-tpl-card:focus-visible{border-color:#1F4E3D;background:#E8F0EC}
+.ls-tpl-thumb{display:block;width:100%;aspect-ratio:5/7;border-radius:8px;overflow:hidden;background:#EDE7DC}
+.ls-tpl-thumb img{width:100%;height:100%;object-fit:cover;display:block;background:#EDE7DC}
+.ls-tpl-name{font:700 .82rem/1.2 var(--sans);color:var(--ink,#2A2622)}
+.ls-tpl-meta{font:600 .68rem/1.3 var(--body);color:var(--mute,#5C534A)}
+.ls-tpl-preview .ls-tpl-preview-card{position:relative;max-width:28rem;text-align:center;padding-top:42px}
+.ls-tpl-preview-close{position:absolute;top:10px;right:10px}
+.ls-tpl-preview-sides{display:flex;justify-content:center;gap:6px;margin:8px 0}
+.ls-tpl-preview-art{margin:10px 0 16px;background:#EDE7DC;border-radius:12px;overflow:hidden;min-height:180px;display:flex;align-items:center;justify-content:center}
+.ls-tpl-preview-art img{max-width:100%;max-height:min(52vh,520px);width:auto;height:auto;display:block}
+#ls-tpl-lead{margin:0 0 10px}
+@media(max-width:899px){
+  .ls-tpl-grid{max-height:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .ls-tpl-card{padding:6px;gap:4px}
+  .ls-tpl-thumb{aspect-ratio:3/4;max-height:20vh}
+  .ls-tpl-name{font-size:.75rem}
+  .ls-tpl-preview .ls-tpl-preview-card{max-width:100%;padding:18px 14px 16px}
+  .ls-tpl-preview-art img{max-height:42vh}
+}

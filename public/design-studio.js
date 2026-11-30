@@ -85,7 +85,12 @@
     { id: "gold", label: "Gold", color: "#C4A36A", pattern: null },
     { id: "charcoal", label: "Charcoal", color: "#2A2622", pattern: null },
     { id: "dots", label: "Ivory dots", color: "#FAF7F2", pattern: "dots" },
-    { id: "stripes", label: "Soft stripes", color: "#F3EDE4", pattern: "stripes" }
+    { id: "stripes", label: "Soft stripes", color: "#F3EDE4", pattern: "stripes" },
+    { id: "kraft", label: "Kraft", color: "#C4A07A", pattern: null },
+    { id: "cream", label: "Cream", color: "#F4EFE6", pattern: null },
+    { id: "sage", label: "Sage", color: "#5F6F5A", pattern: null },
+    { id: "blush", label: "Blush", color: "#F3E0DC", pattern: null },
+    { id: "mist", label: "Mist", color: "#E4E8EE", pattern: null }
   ];
 
   function fontFamily(id) {
@@ -138,7 +143,10 @@
       { id: "grid-6", name: "Six-photo grid", slots: gridSlots("p", 2, 3, { x: 0.03, y: 0.03, w: 0.94, h: 0.94 }, 0.014), texts: [] },
       { id: "grid-8", name: "Eight-photo grid", slots: gridSlots("p", 2, 4, { x: 0.03, y: 0.03, w: 0.94, h: 0.94 }, 0.012), texts: [] },
       { id: "grid-9", name: "Nine-photo grid", slots: gridSlots("p", 3, 3, { x: 0.03, y: 0.03, w: 0.94, h: 0.94 }, 0.012), texts: [] },
-      { id: "grid-10", name: "Ten-photo grid", slots: gridSlots("p", 2, 5, { x: 0.03, y: 0.03, w: 0.94, h: 0.94 }, 0.012), texts: [] }
+      { id: "grid-10", name: "Ten-photo grid", slots: gridSlots("p", 2, 5, { x: 0.03, y: 0.03, w: 0.94, h: 0.94 }, 0.012), texts: [] },
+      { id: "grid-4-caption", name: "Four-photo grid with caption", slots: gridSlots("p", 2, 2, { x: 0.03, y: 0.03, w: 0.94, h: 0.82 }, 0.016), texts: [{ id: "caption", role: "caption", text: "", x: 0.06, y: 0.90, w: 0.88, fontId: "serif", fontSize: 0.032, color: "#2A2622", align: "center" }] },
+      { id: "travel-2", name: "Two photos with caption", slots: gridSlots("p", 2, 1, { x: 0.04, y: 0.04, w: 0.92, h: 0.78 }, 0.02), texts: [{ id: "caption", role: "caption", text: "", x: 0.08, y: 0.86, w: 0.84, fontId: "serif", fontSize: 0.036, color: "#2A2622", align: "center" }] },
+      { id: "grid-10-caption", name: "Ten-photo year in review", slots: gridSlots("p", 2, 5, { x: 0.03, y: 0.02, w: 0.94, h: 0.84 }, 0.01), texts: [{ id: "caption", role: "caption", text: "", x: 0.06, y: 0.90, w: 0.88, fontId: "serif", fontSize: 0.028, color: "#2A2622", align: "center" }] }
     ];
   }
 
@@ -274,10 +282,18 @@
     return templatesFor(product, side)[0];
   }
 
+  var renderCtx = null;
+
+  function inPreviewDraw() {
+    return !!(renderCtx && renderCtx.drawing);
+  }
+
   function design(st) {
-    st = st || studio.state;
+    st = st || (inPreviewDraw() && renderCtx.state) || studio.state;
     if (!st) return null;
-    if (st.product === "card") return st.side === "back" ? st.back : st.front;
+    var side = st.side;
+    if (inPreviewDraw() && renderCtx.state === st && renderCtx.side) side = renderCtx.side;
+    if (st.product === "card") return side === "back" ? st.back : st.front;
     return st;
   }
 
@@ -322,7 +338,8 @@
       slots: slots,
       texts: texts,
       filters: { brightness: 0, contrast: 0, saturation: 0, look: "none" },
-      stickers: []
+      stickers: [],
+      bands: []
     };
   }
 
@@ -371,9 +388,14 @@
     }
     if (st.product === "card") {
       if (!st.front.stickers) st.front.stickers = [];
+      if (!st.front.bands) st.front.bands = [];
       if (st.back && !st.back.stickers) st.back.stickers = [];
+      if (st.back && !st.back.bands) st.back.bands = [];
       if (!st.side) st.side = "front";
-    } else if (!st.stickers) st.stickers = [];
+    } else {
+      if (!st.stickers) st.stickers = [];
+      if (!st.bands) st.bands = [];
+    }
     return st;
   }
 
@@ -432,10 +454,11 @@
   };
 
   function currentTemplate() {
-    var st = studio.state;
-    var d = design();
+    var st = (inPreviewDraw() && renderCtx.state) || studio.state;
+    var d = design(st);
     if (!st || !d) return defaultTemplate("photo");
-    return templatesFor(st.product, st.side).find(function (t) { return t.id === d.templateId; }) || defaultTemplate(st.product, st.side);
+    var side = (inPreviewDraw() && renderCtx.state === st && renderCtx.side) || st.side;
+    return templatesFor(st.product, side).find(function (t) { return t.id === d.templateId; }) || defaultTemplate(st.product, side);
   }
 
   function inches() {
@@ -758,7 +781,7 @@
       redrawPage();
     });
     parent.add(group);
-    var selected = studio.selected && studio.selected.kind === "sticker" && studio.selected.id === s.id;
+    var selected = !inPreviewDraw() && studio.selected && studio.selected.kind === "sticker" && studio.selected.id === s.id;
     if (selected && !studio.cropping) {
       var tr = new Konva.Transformer({
         nodes: [group],
@@ -864,6 +887,12 @@
           '</section>' +
           '<aside class="ls-tools">' +
             '<div class="ls-tool-scroll">' +
+              '<div class="ls-section is-open" data-panel="templates">' +
+                '<h3>Templates</h3>' +
+                '<p class="ls-empty mute" id="ls-tpl-lead">Start from a finished design, then add your photos and edit the words.</p>' +
+                '<div class="ls-tpl-filters" id="ls-tpl-filters" role="tablist" aria-label="Template categories"></div>' +
+                '<div class="ls-tpl-grid" id="ls-tpl-grid"></div>' +
+              '</div>' +
               '<div class="ls-section is-open" data-panel="layout">' +
                 '<h3>Product</h3>' +
                 '<div class="ls-seg" data-field="product">' +
@@ -966,7 +995,8 @@
         '</div>' +
         '<div class="ls-cart-bar" id="ls-cart-bar"></div>' +
         '<nav class="ls-tabbar" id="ls-tabbar" aria-label="Studio tools">' +
-          '<button type="button" data-tab="layout" class="is-on" aria-selected="true">Layout</button>' +
+          '<button type="button" data-tab="templates" class="is-on" aria-selected="true">Templates</button>' +
+          '<button type="button" data-tab="layout" aria-selected="false">Layout</button>' +
           '<button type="button" data-tab="photos" aria-selected="false">Photos</button>' +
           '<button type="button" data-tab="crop" aria-selected="false">Crop</button>' +
           '<button type="button" data-tab="text" aria-selected="false">Text</button>' +
@@ -974,6 +1004,20 @@
           '<button type="button" data-tab="bg" aria-selected="false">Back<br>ground</button>' +
           '<button type="button" data-tab="border" aria-selected="false">Border</button>' +
         '</nav>' +
+                '<div id="ls-tpl-preview" class="ls-dialog ls-tpl-preview" hidden role="dialog" aria-modal="true" aria-labelledby="ls-tpl-preview-title">' +
+          '<div class="ls-dialog-card ls-tpl-preview-card">' +
+            '<button type="button" class="ls-icon ls-tpl-preview-close" id="ls-tpl-preview-close" aria-label="Close preview">&times;</button>' +
+            '<p class="ls-kicker" id="ls-tpl-preview-meta"></p>' +
+            '<h3 id="ls-tpl-preview-title"></h3>' +
+            '<p class="ls-dialog-copy mute" id="ls-tpl-preview-desc"></p>' +
+            '<div class="ls-tpl-preview-sides" id="ls-tpl-preview-sides" hidden>' +
+              '<button type="button" class="ls-chip is-on" data-preview-side="front">Front</button>' +
+              '<button type="button" class="ls-chip" data-preview-side="back">Back</button>' +
+            '</div>' +
+            '<div class="ls-tpl-preview-art"><img id="ls-tpl-preview-img" alt="Template preview"></div>' +
+            '<button type="button" class="btn" id="ls-tpl-use">Use this template</button>' +
+          '</div>' +
+        '</div>' +
                 '<div id="ls-lowres-dialog" class="ls-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="ls-lowres-title">' +
           '<div class="ls-dialog-card">' +
             '<p id="ls-lowres-title">This photo may print a little soft. Order anyway?</p>' +
@@ -1002,6 +1046,7 @@
   function bindDom(root) {
     root.querySelector(".ls-close").addEventListener("click", requestClose);
     root.querySelector(".ls-add").addEventListener("click", addToCart);
+    bindTemplateDom(root);
     root.querySelector('[data-act="undo"]').addEventListener("click", undo);
     root.querySelector('[data-act="redo"]').addEventListener("click", redo);
     root.querySelectorAll("[data-product]").forEach(function (b) {
@@ -1275,6 +1320,7 @@
       else undo();
     } else if (e.key === "Escape") {
       if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT")) return;
+      if (studio.tplPreviewId) { hideTemplatePreview(); return; }
       requestClose();
     }
   }
@@ -1552,6 +1598,7 @@
     page.radius = d.radius;
     page.filters = clone(d.filters);
     page.stickers = clone(prevStickers);
+    page.bands = [];
     var oldPhotos = Object.keys(prevSlots).map(function (k) { return prevSlots[k]; }).filter(function (s) { return s.photoId; });
     Object.keys(page.slots).forEach(function (sid, i) {
       if (oldPhotos[i]) page.slots[sid] = clone(oldPhotos[i]);
@@ -1650,6 +1697,7 @@
       tplBox.appendChild(b);
     });
 
+    syncTemplateChrome();
     renderTray();
 
     var slot = selectedSlot();
@@ -2034,14 +2082,16 @@
   }
 
   function redrawPage() {
-    if (!studio.stage || !studio.layer) return;
-    var layer = studio.layer;
+    var preview = inPreviewDraw();
+    var stage = preview ? renderCtx.stage : studio.stage;
+    var layer = preview ? renderCtx.layer : studio.layer;
+    if (!stage || !layer) return;
     layer.destroyChildren();
-    var st = studio.state;
-    var pw = studio.stage.width();
-    var ph = studio.stage.height();
+    var st = preview ? renderCtx.state : studio.state;
+    var pw = stage.width();
+    var ph = stage.height();
     var Konva = global.Konva;
-    var pad = studio.cropping ? Math.max(22, Math.round(Math.min(pw, ph) * 0.1)) : 0;
+    var pad = (!preview && studio.cropping) ? Math.max(22, Math.round(Math.min(pw, ph) * 0.1)) : 0;
     var contentW = Math.max(1, pw - pad * 2);
     var contentH = Math.max(1, ph - pad * 2);
     var layout = layoutMetrics(contentW, contentH);
@@ -2122,7 +2172,7 @@
     mount.add(clipGroup);
 
     var tpl = currentTemplate();
-    var cropId = studio.cropping;
+    var cropId = preview ? null : studio.cropping;
     tpl.slots.forEach(function (s) {
       if (s.id !== cropId) drawSlot(clipGroup, s, layout);
     });
@@ -2131,6 +2181,7 @@
       if (cropDef) drawSlot(clipGroup, cropDef, layout);
       drawCropChrome(clipGroup, cropDef, layout, pad);
     }
+    drawBands(clipGroup, pageData, layout);
     pageData.texts.forEach(function (t) { drawText(clipGroup, t, layout); });
     var stickerGroup = new Konva.Group({
       clipFunc: function (ctx) {
@@ -2240,12 +2291,27 @@
     return { x: x, y: y, scaleX: scale * (flipH ? -1 : 1), scaleY: scale, drawW: drawW, drawH: drawH, zoom: z };
   }
 
+
+  function drawBands(parent, page, layout) {
+    var Konva = global.Konva;
+    ((page && page.bands) || []).forEach(function (b) {
+      parent.add(new Konva.Rect({
+        x: (b.x || 0) * layout.pw,
+        y: (b.y || 0) * layout.ph,
+        width: (b.w || 1) * layout.pw,
+        height: (b.h || 0.2) * layout.ph,
+        fill: b.fill || "rgba(26,23,20,0.45)",
+        listening: false
+      }));
+    });
+  }
+
   function drawSlot(parent, def, layout) {
     var Konva = global.Konva;
     var r = slotRect(def, layout);
     var slotState = design().slots[def.id] || { photoId: null, zoom: 1, x: 0.5, y: 0.5, rotation: 0 };
-    var selected = studio.selected && studio.selected.kind === "slot" && studio.selected.id === def.id;
-    var cropping = !!(studio.cropping && studio.cropping === def.id);
+    var selected = !inPreviewDraw() && studio.selected && studio.selected.kind === "slot" && studio.selected.id === def.id;
+    var cropping = !!(!inPreviewDraw() && studio.cropping && studio.cropping === def.id);
     var group = new Konva.Group({
       x: r.x,
       y: r.y,
@@ -2264,7 +2330,7 @@
     }));
 
     if (!slotState.photoId) {
-      var label = r.w < 54 || r.h < 40 ? (r.w >= 22 && r.h >= 18 ? "+" : "") : "Drop a photo here";
+      var label = r.w < 54 || r.h < 40 ? (r.w >= 22 && r.h >= 18 ? "+" : "") : "Add photo";
       var fs = r.w < 54 || r.h < 40 ? Math.max(12, Math.min(18, Math.min(r.w, r.h) * 0.4)) : Math.max(10, Math.min(14, r.w * 0.06));
       group.add(new Konva.Text({
         x: 2,
@@ -2278,7 +2344,8 @@
         listening: false
       }));
     } else {
-      var photo = studio.tray.find(function (p) { return p.id === slotState.photoId; });
+      var tray = (inPreviewDraw() && renderCtx.tray) || studio.tray || [];
+      var photo = tray.find(function (p) { return p.id === slotState.photoId; });
       var img = photo && studio.images[photo.id];
       if (img) {
         var place = coverPlacement(img.naturalWidth, img.naturalHeight, r.w, r.h, slotState.zoom, slotState.x, slotState.y, slotState.rotation, slotState.flipH);
@@ -2448,7 +2515,7 @@
     var y = t.y * ph;
     var w = (t.w || 0.8) * pw;
     var size = Math.max(8, (t.fontSize || 0.04) * ph);
-    var selected = studio.selected && studio.selected.kind === "text" && studio.selected.id === t.id;
+    var selected = !inPreviewDraw() && studio.selected && studio.selected.kind === "text" && studio.selected.id === t.id;
     var node = new Konva.Text({
       x: x,
       y: y,
@@ -2588,12 +2655,12 @@
     return base + ".jpg";
   }
 
-  function snapshotSide(side) {
+  function snapshotSide(side, pxOverride) {
     return new Promise(function (resolve, reject) {
       if (!global.Konva) return reject(new Error("Nothing to export"));
       var prevSide = studio.state.side;
       studio.state.side = side || "front";
-      var px = pagePixels(true);
+      var px = pxOverride || pagePixels(true);
       var Konva = global.Konva;
       var container = document.createElement("div");
       container.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:" + px.w + "px;height:" + px.h + "px;";
@@ -2795,6 +2862,396 @@
     });
   }
 
+
+  function designTemplateById(id) {
+    return (global.LUMA_DESIGN_TEMPLATES || []).find(function (t) { return t.id === id; }) || null;
+  }
+
+  function templateMetaLabel(def) {
+    var cat = def.category === "holiday" ? "Holiday card" : (def.category === "celebration" ? "Announcement" : "Photo print");
+    var size = String(def.sizeKey || "").replace(" (Pack of 25)", " pack");
+    return cat + " · " + size;
+  }
+
+  function paintPage(page, style, layoutId, product, side) {
+    if (!page || !style) return page;
+    if (layoutId && layoutId !== page.templateId) {
+      var rebuilt = pageFromTemplate(product, layoutId, side);
+      page.templateId = rebuilt.templateId;
+      page.slots = rebuilt.slots;
+    }
+    if (style.backgroundId) page.backgroundId = style.backgroundId;
+    if (style.borderId) page.borderId = style.borderId;
+    if (style.borderColor) page.borderColor = style.borderColor;
+    if (style.radius != null) page.radius = style.radius;
+    page.bands = style.bands ? clone(style.bands) : [];
+    if (style.texts) {
+      page.texts = style.texts.map(function (t) {
+        return {
+          id: t.id,
+          role: t.role || "text",
+          text: t.text == null ? "" : t.text,
+          x: t.x,
+          y: t.y,
+          w: t.w,
+          fontId: t.fontId,
+          fontSize: t.fontSize,
+          color: t.color,
+          align: t.align || "center",
+          backdrop: t.backdrop
+        };
+      });
+    }
+    page.stickers = (style.stickers || []).map(function (sticker, i) {
+      return {
+        id: uid("stk"),
+        type: sticker.type,
+        x: sticker.x,
+        y: sticker.y,
+        scale: sticker.scale || 0.22,
+        rotation: sticker.rotation || 0,
+        flipH: !!sticker.flipH,
+        tint: sticker.tint,
+        z: sticker.z != null ? sticker.z : i
+      };
+    });
+    return page;
+  }
+
+  function stateFromDesignTemplate(def) {
+    var st = defaultState({
+      product: def.product,
+      sizeKey: def.sizeKey,
+      templateId: def.front && def.front.layoutId
+    });
+    if (def.product === "card") {
+      paintPage(st.front, def.front, def.front && def.front.layoutId, "card", "front");
+      if (def.back) paintPage(st.back, def.back, def.back.layoutId, "card", "back");
+    } else {
+      paintPage(st, def.front, def.front && def.front.layoutId, "photo", "front");
+    }
+    st.designTemplateId = def.id;
+    st.side = "front";
+    return st;
+  }
+
+  function applyDesignTemplate(id) {
+    var def = designTemplateById(id);
+    if (!def || !studio.state) return false;
+    pushHistory();
+    studio.state = stateFromDesignTemplate(def);
+    studio.selected = null;
+    studio.cropping = null;
+    hideTemplatePreview();
+    renderChrome();
+    rebuildStage();
+    if (studio.tray.length) autoFill({ silent: true });
+    if (isPhoneStudio()) setMobileTab("photos");
+    return true;
+  }
+
+  function pagePixelsForSize(sizeKey, maxEdge) {
+    var inch = parseInches(sizeKey);
+    var scale = (maxEdge || 400) / Math.max(inch.w, inch.h);
+    return { w: Math.max(1, Math.round(inch.w * scale)), h: Math.max(1, Math.round(inch.h * scale)), inch: inch };
+  }
+
+  function ensureSamplePhotos() {
+    if (studio._sampleReady) return studio._sampleReady;
+    var urls = global.LUMA_TEMPLATE_SAMPLES || [];
+    studio._sampleReady = Promise.all(urls.map(function (url, i) {
+      return new Promise(function (resolve) {
+        var img = new Image();
+        img.onload = function () {
+          var photo = {
+            id: "sample-" + i,
+            file: null,
+            url: url,
+            name: "Sample " + (i + 1),
+            width: img.naturalWidth,
+            height: img.naturalHeight,
+            sample: true
+          };
+          studio.images[photo.id] = img;
+          resolve(photo);
+        };
+        img.onerror = function () { resolve(null); };
+        img.src = url;
+      });
+    })).then(function (photos) {
+      studio._sampleTray = photos.filter(Boolean);
+      return studio._sampleTray;
+    });
+    return studio._sampleReady;
+  }
+
+  function samplesForTemplate(def, samples) {
+    if (!samples || !samples.length) return [];
+    if (def && def.samples && def.samples.length) {
+      var picked = def.samples.map(function (name) {
+        return samples.find(function (p) { return p.url && p.url.indexOf(name) !== -1; });
+      }).filter(Boolean);
+      if (picked.length) {
+        var rest = samples.filter(function (p) { return picked.indexOf(p) === -1; });
+        return picked.concat(rest);
+      }
+    }
+    return samples;
+  }
+
+  function fillStateWithSamples(st, samples, def) {
+    samples = samplesForTemplate(def, samples);
+    if (!samples || !samples.length) return;
+    function fill(page, product, side) {
+      if (!page) return;
+      var tpl = templatesFor(product, side).find(function (t) { return t.id === page.templateId; });
+      if (!tpl) return;
+      tpl.slots.forEach(function (s, i) {
+        var p = samples[i % samples.length];
+        if (!page.slots[s.id]) page.slots[s.id] = { photoId: null, zoom: 1, x: 0.5, y: 0.5, rotation: 0 };
+        page.slots[s.id].photoId = p.id;
+        page.slots[s.id].zoom = 1;
+        page.slots[s.id].x = 0.5;
+        page.slots[s.id].y = 0.5;
+      });
+    }
+    if (st.product === "card") {
+      fill(st.front, "card", "front");
+      if (st.back) fill(st.back, "card", "back");
+    } else fill(st, "photo", "front");
+  }
+
+  var templatePreviewQueue = Promise.resolve();
+
+  function renderTemplatePreview(id, opts) {
+    opts = opts || {};
+    var key = id + ":" + (opts.side || "front") + ":" + (opts.maxEdge || 400) + ":" + (opts.samples === false ? "e" : "s");
+    studio._tplThumbCache = studio._tplThumbCache || {};
+    if (studio._tplThumbCache[key]) return Promise.resolve(studio._tplThumbCache[key]);
+    templatePreviewQueue = templatePreviewQueue.then(function () {
+      return renderTemplatePreviewNow(id, opts, key);
+    });
+    return templatePreviewQueue;
+  }
+
+  function renderTemplatePreviewNow(id, opts, key) {
+    var def = designTemplateById(id);
+    if (!def) return Promise.reject(new Error("Unknown template"));
+    return ensureFontsLoaded().then(function () {
+      return opts.samples === false ? [] : ensureSamplePhotos();
+    }).then(function (samples) {
+      return new Promise(function (resolve, reject) {
+        if (!global.Konva) return reject(new Error("Nothing to export"));
+        var st = stateFromDesignTemplate(def);
+        if (opts.samples !== false) fillStateWithSamples(st, samples, def);
+        st.side = opts.side || "front";
+        var px = pagePixelsForSize(def.sizeKey, opts.maxEdge || 400);
+        var Konva = global.Konva;
+        var container = document.createElement("div");
+        container.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:" + px.w + "px;height:" + px.h + "px;";
+        document.body.appendChild(container);
+        var stage = new Konva.Stage({ container: container, width: px.w, height: px.h });
+        var layer = new Konva.Layer();
+        stage.add(layer);
+        var prevCtx = renderCtx;
+        var prevExporting = studio._exporting;
+        renderCtx = {
+          state: st,
+          side: st.side,
+          stage: stage,
+          layer: layer,
+          tray: opts.samples === false ? [] : (samples || []).slice()
+        };
+        studio._exporting = true;
+        function cleanup(err) {
+          renderCtx = prevCtx;
+          studio._exporting = prevExporting;
+          try { stage.destroy(); } catch (e) {}
+          if (container && container.parentNode) container.remove();
+          if (err) reject(err);
+        }
+        function drawPreview() {
+          renderCtx.drawing = true;
+          try { redrawPage(); }
+          finally { renderCtx.drawing = false; }
+        }
+        try { drawPreview(); } catch (err) {
+          cleanup(err);
+          return;
+        }
+        waitForStickerImages().then(function () {
+          try { drawPreview(); } catch (err) { cleanup(err); return; }
+          if (layer && typeof layer.draw === "function") layer.draw();
+          requestAnimationFrame(function () {
+            try {
+              stage.toBlob({
+                mimeType: "image/jpeg",
+                quality: 0.92,
+                pixelRatio: 1,
+                callback: function (blob) {
+                  cleanup();
+                  if (!blob) return reject(new Error("Preview failed"));
+                  var url = URL.createObjectURL(blob);
+                  var reader = new FileReader();
+                  reader.onload = function () {
+                    var result = { url: url, dataUrl: reader.result, width: px.w, height: px.h, blob: blob };
+                    studio._tplThumbCache[key] = result;
+                    resolve(result);
+                  };
+                  reader.onerror = function () {
+                    resolve({ url: url, dataUrl: "", width: px.w, height: px.h, blob: blob });
+                  };
+                  reader.readAsDataURL(blob);
+                }
+              });
+            } catch (err) {
+              cleanup(err);
+            }
+          });
+        }).catch(cleanup);
+      });
+    });
+  }
+
+  function bindTemplateDom(root) {
+    root.querySelector("#ls-tpl-filters").addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-tpl-filter]");
+      if (!btn) return;
+      studio.tplFilter = btn.getAttribute("data-tpl-filter");
+      studio._tplGridBuilt = false;
+      syncTemplateChrome();
+    });
+    root.querySelector("#ls-tpl-grid").addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-design-template]");
+      if (!btn) return;
+      openTemplatePreview(btn.getAttribute("data-design-template"));
+    });
+    root.querySelector("#ls-tpl-preview-close").addEventListener("click", hideTemplatePreview);
+    root.querySelector("#ls-tpl-preview").addEventListener("click", function (e) {
+      if (e.target && e.target.id === "ls-tpl-preview") hideTemplatePreview();
+    });
+    root.querySelector("#ls-tpl-use").addEventListener("click", function () {
+      if (studio.tplPreviewId) applyDesignTemplate(studio.tplPreviewId);
+    });
+    root.querySelector("#ls-tpl-preview-sides").addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-preview-side]");
+      if (!btn || !studio.tplPreviewId) return;
+      showPreviewSide(btn.getAttribute("data-preview-side"));
+    });
+  }
+
+  function syncTemplateChrome() {
+    var root = studio.root;
+    if (!root) return;
+    var filters = root.querySelector("#ls-tpl-filters");
+    var grid = root.querySelector("#ls-tpl-grid");
+    if (!filters || !grid) return;
+    var groups = global.LUMA_TEMPLATE_GROUPS || [
+      { id: "all", label: "All" },
+      { id: "holiday", label: "Holiday" },
+      { id: "prints", label: "Prints" },
+      { id: "celebration", label: "Celebration" }
+    ];
+    var filter = studio.tplFilter || "all";
+    if (!studio._tplFiltersBuilt) {
+      filters.innerHTML = "";
+      groups.forEach(function (g) {
+        filters.appendChild(el("button", {
+          type: "button",
+          "data-tpl-filter": g.id,
+          text: g.label,
+          "aria-selected": "false"
+        }));
+      });
+      studio._tplFiltersBuilt = true;
+    }
+    filters.querySelectorAll("[data-tpl-filter]").forEach(function (b) {
+      var on = b.getAttribute("data-tpl-filter") === filter;
+      b.classList.toggle("is-on", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    if (studio._tplGridBuilt && studio._tplGridFilter === filter) {
+      grid.querySelectorAll("[data-design-template]").forEach(function (b) {
+        b.classList.toggle("is-on", !!(studio.state && studio.state.designTemplateId === b.getAttribute("data-design-template")));
+      });
+      return;
+    }
+    grid.innerHTML = "";
+    var list = (global.LUMA_DESIGN_TEMPLATES || []).filter(function (t) {
+      return filter === "all" || t.category === filter;
+    });
+    list.forEach(function (t) {
+      var bg = BACKGROUNDS.find(function (b) { return b.id === (t.front && t.front.backgroundId); });
+      var card = el("button", {
+        type: "button",
+        class: "ls-tpl-card" + (studio.state && studio.state.designTemplateId === t.id ? " is-on" : ""),
+        "data-design-template": t.id,
+        "aria-label": t.name
+      });
+      var thumb = el("span", { class: "ls-tpl-thumb" });
+      thumb.style.background = (bg && bg.color) || "#FAF7F2";
+      var img = el("img", { alt: "" });
+      img.hidden = true;
+      thumb.appendChild(img);
+      card.appendChild(thumb);
+      card.appendChild(el("span", { class: "ls-tpl-name", text: t.name }));
+      card.appendChild(el("span", { class: "ls-tpl-meta", text: templateMetaLabel(t) }));
+      grid.appendChild(card);
+      renderTemplatePreview(t.id, { side: "front", maxEdge: 360 }).then(function (out) {
+        if (!out || !img.isConnected) return;
+        img.src = out.dataUrl || out.url;
+        img.hidden = false;
+      }).catch(function () { /* leave color block */ });
+    });
+    studio._tplGridBuilt = true;
+    studio._tplGridFilter = filter;
+  }
+
+  function openTemplatePreview(id) {
+    var def = designTemplateById(id);
+    var root = studio.root;
+    if (!def || !root) return;
+    studio.tplPreviewId = id;
+    studio.tplPreviewSide = "front";
+    root.querySelector("#ls-tpl-preview-title").textContent = def.name;
+    root.querySelector("#ls-tpl-preview-desc").textContent = def.description || "";
+    root.querySelector("#ls-tpl-preview-meta").textContent = templateMetaLabel(def);
+    var sides = root.querySelector("#ls-tpl-preview-sides");
+    sides.hidden = !(def.product === "card" && def.back);
+    sides.querySelectorAll("[data-preview-side]").forEach(function (b) {
+      b.classList.toggle("is-on", b.getAttribute("data-preview-side") === "front");
+    });
+    var img = root.querySelector("#ls-tpl-preview-img");
+    img.removeAttribute("src");
+    img.alt = def.name + " preview";
+    root.querySelector("#ls-tpl-preview").hidden = false;
+    showPreviewSide("front");
+  }
+
+  function showPreviewSide(side) {
+    var def = designTemplateById(studio.tplPreviewId);
+    var root = studio.root;
+    if (!def || !root) return;
+    studio.tplPreviewSide = side || "front";
+    root.querySelectorAll("#ls-tpl-preview-sides [data-preview-side]").forEach(function (b) {
+      b.classList.toggle("is-on", b.getAttribute("data-preview-side") === studio.tplPreviewSide);
+    });
+    var img = root.querySelector("#ls-tpl-preview-img");
+    renderTemplatePreview(def.id, { side: studio.tplPreviewSide, maxEdge: 900 }).then(function (out) {
+      if (!out || studio.tplPreviewId !== def.id) return;
+      img.src = out.dataUrl || out.url;
+    }).catch(function () {});
+  }
+
+  function hideTemplatePreview() {
+    var root = studio.root;
+    studio.tplPreviewId = null;
+    if (root) {
+      var box = root.querySelector("#ls-tpl-preview");
+      if (box) box.hidden = true;
+    }
+  }
+
   function openStudio(opts) {
     opts = opts || {};
     if (typeof global.Konva === "undefined") {
@@ -2812,6 +3269,7 @@
     studio.cropping = null;
     studio.acceptedLowRes = false;
     studio.mobileTab = "layout";
+    studio.tplFilter = studio.tplFilter || "all";
     studio.dirty = false;
     studio.exporting = false;
     var product = opts.product || "photo";
@@ -2825,9 +3283,11 @@
     studio.open = true;
     studio.root.hidden = false;
     document.body.classList.add("ls-open");
-    setMobileTab("layout", { force: true, skipEnter: true });
+    var fresh = !opts.state && !(opts.photos && opts.photos.length);
+    setMobileTab(fresh ? "templates" : "layout", { force: true, skipEnter: true });
     renderChrome();
     rebuildStage();
+    syncTemplateChrome();
     scheduleStudioLayout();
     ensureFontsLoaded().then(function () {
       if (studio.open && studio.stage) redrawPage();
@@ -2937,6 +3397,31 @@
     isBackDesigned: function () { return isBackDesigned(); },
     isDoubleSided: function () { return isBackDesigned(); },
     addSticker: addSticker,
-    stickers: function () { return stickerList().map(function (s) { return { id: s.id, group: s.group, name: s.name }; }); }
+    stickers: function () { return stickerList().map(function (s) { return { id: s.id, group: s.group, name: s.name }; }); },
+    designTemplates: function () {
+      return (global.LUMA_DESIGN_TEMPLATES || []).map(function (t) {
+        var front = t.front || {};
+        var slots = 0;
+        try {
+          var layout = templatesFor(t.product, "front").find(function (l) { return l.id === front.layoutId; });
+          slots = layout ? layout.slots.length : 0;
+        } catch (e) { slots = 0; }
+        return {
+          id: t.id,
+          name: t.name,
+          category: t.category,
+          product: t.product,
+          sizeKey: t.sizeKey,
+          description: t.description,
+          photoCount: slots,
+          hasBack: !!(t.product === "card" && t.back)
+        };
+      });
+    },
+    applyDesignTemplate: applyDesignTemplate,
+    renderTemplatePreview: renderTemplatePreview,
+    templateSampleUrls: function () { return (global.LUMA_TEMPLATE_SAMPLES || []).slice(); },
+    openTemplatePreview: openTemplatePreview,
+    hideTemplatePreview: hideTemplatePreview
   };
 })(window);
