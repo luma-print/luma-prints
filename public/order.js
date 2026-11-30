@@ -654,24 +654,60 @@ function applyStudioResult(result, existing) {
   if (it.paper) pending.paper = it.paper;
   return it;
 }
+
+const STUDIO_SCRIPTS = ['vendor/konva.min.js', 'studio-stickers.js', 'studio-templates.js', 'design-studio.js'];
+function showOrderError(msg) {
+  const err = $('#err');
+  if (err) { err.hidden = false; err.textContent = msg; }
+  else alert(msg);
+}
+function loadScriptOnce(src) {
+  return new Promise((resolve, reject) => {
+    const found = [...document.getElementsByTagName('script')].find(el => el.getAttribute('src') === src);
+    if (found && (found.dataset.lumaLoaded === '1' || (src.endsWith('design-studio.js') && window.LumaStudio))) {
+      return resolve();
+    }
+    const el = document.createElement('script');
+    el.src = src;
+    el.async = false;
+    el.onload = () => { el.dataset.lumaLoaded = '1'; resolve(); };
+    el.onerror = () => reject(new Error('The design studio could not load. Check your connection and try again. Your cart is still here.'));
+    document.body.appendChild(el);
+  });
+}
+let studioLoad = null;
+function ensureStudio() {
+  if (window.LumaStudio) return Promise.resolve(window.LumaStudio);
+  if (studioLoad) return studioLoad;
+  studioLoad = STUDIO_SCRIPTS.reduce((p, src) => p.then(() => loadScriptOnce(src)), Promise.resolve())
+    .then(() => {
+      if (!window.LumaStudio) throw new Error('The design studio could not load. Refresh the page and try again.');
+      return window.LumaStudio;
+    })
+    .catch(err => { studioLoad = null; throw err; });
+  return studioLoad;
+}
+
 function openStudioForLine(i) {
   const it = list[i];
   if (!it || it.pdf) return;
   sel = i;
   const product = it.type === 'invitations' || it.customerDesigned ? 'card' : 'photo';
   const photos = photosForStudio(it.studioPhotos);
-  LumaStudio.open({
-    product,
-    sizeKey: it.size,
-    templateId: it.studioState && ((it.studioState.front && it.studioState.front.templateId) || it.studioState.templateId),
-    state: it.studioState || undefined,
-    finish: it.fin,
-    paper: paperOf(it),
-    type: it.type,
-    existingLine: true,
-    photos,
-    onDone: result => { applyStudioResult(result, it); render(); }
-  });
+  ensureStudio().then(Studio => {
+    Studio.open({
+      product,
+      sizeKey: it.size,
+      templateId: it.studioState && ((it.studioState.front && it.studioState.front.templateId) || it.studioState.templateId),
+      state: it.studioState || undefined,
+      finish: it.fin,
+      paper: paperOf(it),
+      type: it.type,
+      existingLine: true,
+      photos,
+      onDone: result => { applyStudioResult(result, it); render(); }
+    });
+  }).catch(err => showOrderError(err.message || 'The design studio could not open. Your cart is still here.'));
 }
 function openStudioFresh(product) {
   if (product === 'card') {
@@ -682,20 +718,23 @@ function openStudioFresh(product) {
     pending.paper = defaultPaper('invitations');
     renderPick();
   }
-  LumaStudio.open({
-    product,
-    sizeKey: product === 'card' ? pending.size : (active() && active().type === 'photo' ? active().size : pending.size),
-    finish: product === 'card' ? pending.fin : (active() ? active().fin : pending.fin),
-    paper: product === 'card' ? pending.paper : undefined,
-    photos: trayPhotos(),
-    onDone: result => { applyStudioResult(result, null); render(); }
-  });
+  ensureStudio().then(Studio => {
+    Studio.open({
+      product,
+      sizeKey: product === 'card' ? pending.size : (active() && active().type === 'photo' ? active().size : pending.size),
+      finish: product === 'card' ? pending.fin : (active() ? active().fin : pending.fin),
+      paper: product === 'card' ? pending.paper : undefined,
+      photos: trayPhotos(),
+      onDone: result => { applyStudioResult(result, null); render(); }
+    });
+  }).catch(err => showOrderError(err.message || 'The design studio could not open. Your cart is still here.'));
 }
 async function refreshStaleExports() {
   for (const it of list) {
     if (!it.studioState || !it.editStale) continue;
     $('#pay').textContent = 'Updating print file…';
     const photos = (it.studioPhotos && it.studioPhotos.length) ? it.studioPhotos : [{ id: 'line-' + it.src, file: it.file, url: it.url, name: it.file && it.file.name }];
+    await ensureStudio();
     const result = await new Promise((resolve, reject) => {
       LumaStudio.open({
         product: it.customerDesigned || it.type === 'invitations' ? 'card' : 'photo',
