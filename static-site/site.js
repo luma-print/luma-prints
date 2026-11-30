@@ -1,7 +1,7 @@
 // Mobile nav + Services & Pricing tabs (rendered from prices.js)
 (function(){
 var t=document.querySelector('.menu-t'),l=document.querySelector('.links');
-if(t&&l){t.onclick=function(){var o=l.classList.toggle('open');t.setAttribute('aria-expanded',o)};l.addEventListener('click',function(e){if(e.target.tagName==='A')l.classList.remove('open')})}
+if(t&&l){function closeMenu(){l.classList.remove('open');t.setAttribute('aria-expanded','false')}t.onclick=function(){var o=l.classList.toggle('open');t.setAttribute('aria-expanded',o)};l.addEventListener('click',function(e){if(e.target.tagName==='A')closeMenu()});document.addEventListener('click',function(e){if(l.classList.contains('open')&&!l.contains(e.target)&&!t.contains(e.target))closeMenu()});document.addEventListener('keydown',function(e){if(e.key==='Escape')closeMenu()})}
 var P=typeof LUMA_PRICES!=='undefined'?LUMA_PRICES:null,m=document.getElementById('menu');if(!P)return;
 function f(v){return '$'+v.toFixed(2)}
 function x(s){return s.replace(/(\d)x(\d)/g,'$1×$2')}
@@ -32,4 +32,13 @@ if(!form)return;
 if(new URLSearchParams(location.search).get('topic')!=='paper')return;
 var ta=form.querySelector('textarea[name="message"]');
 if(ta&&!ta.value)ta.value="Hi, I'd like to request a different paper type. Please let me know what's possible.";
+})();
+
+(function(){
+document.addEventListener('focusin',function(e){
+var el=e.target;
+if(!el||!/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))return;
+if(el.type==='hidden'||el.type==='file'||el.type==='checkbox'||el.type==='radio'||el.type==='range'||el.type==='color')return;
+setTimeout(function(){try{el.scrollIntoView({block:'center',inline:'nearest'})}catch(err){}},350);
+});
 })();
