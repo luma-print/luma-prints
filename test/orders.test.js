@@ -556,3 +556,33 @@ test('a missing edited upload is rejected and is not listed in the originals arr
   assert.equal(missing.status, 400);
   assert.match(missing.json.error, /expired or is missing/i);
 });
+
+
+test('a tiny image is accepted on the regular upload path and is not rejected for resolution', async () => {
+  const { status, json } = await post([{ finish: 'standard', size: '16x20', qty: 1 }]);
+  assert.equal(status, 200, JSON.stringify(json));
+  const order = saved(idFrom(json));
+  assert.equal(order.items[0].size, '16x20');
+  assert.equal(order.items[0].qty, 1);
+  assert.equal(order.items[0].acceptedLowRes, undefined);
+});
+
+test('a customer can accept low resolution and the order is flagged for the shop', async () => {
+  const orig = await stage('original.png');
+  const edited = await stage('luma-print-4x6.jpg');
+  const { status, json } = await orderStaged([orig.json.id], [{
+    finish: 'standard', size: '4x6', qty: 1, fileIndex: 0,
+    editedUpload: edited.json.id,
+    customerEdited: true,
+    acceptedLowRes: true
+  }]);
+  assert.equal(status, 200, JSON.stringify(json));
+  const order = saved(idFrom(json));
+  assert.equal(order.items[0].acceptedLowRes, true);
+  const { summary, stripeLineItems } = require('../server');
+  assert.match(summary(order), /customer accepted low resolution/);
+  const stripe = stripeLineItems(order.items, 0);
+  assert.match(stripe[0].price_data.product_data.name, /customer accepted low resolution/);
+  const admin = await (await fetch(base + '/admin', { headers: ADMIN })).text();
+  assert.match(admin, /customer accepted low resolution/);
+});

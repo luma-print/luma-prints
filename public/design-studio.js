@@ -132,6 +132,8 @@
       { id: "bordered", name: "Bordered", slots: [{ id: "main", x: 0.06, y: 0.06, w: 0.88, h: 0.88 }], texts: [] },
       { id: "caption", name: "Caption", slots: [{ id: "main", x: 0.06, y: 0.05, w: 0.88, h: 0.78 }], texts: [{ id: "caption", role: "caption", text: "", x: 0.08, y: 0.86, w: 0.84, fontId: "serif", fontSize: 0.035, color: "#2A2622", align: "center" }] },
       { id: "polaroid", name: "Polaroid", slots: [{ id: "main", x: 0.07, y: 0.06, w: 0.86, h: 0.74 }], texts: [{ id: "caption", role: "caption", text: "", x: 0.08, y: 0.84, w: 0.84, fontId: "serif", fontSize: 0.04, color: "#2A2622", align: "center" }] },
+      { id: "grid-2-side", name: "Two photos side by side", slots: gridSlots("p", 2, 1, { x: 0.03, y: 0.03, w: 0.94, h: 0.94 }, 0.02), texts: [] },
+      { id: "grid-2-stack", name: "Two photos stacked", slots: gridSlots("p", 1, 2, { x: 0.03, y: 0.03, w: 0.94, h: 0.94 }, 0.02), texts: [] },
       { id: "grid-4", name: "Four-photo grid", slots: gridSlots("p", 2, 2, { x: 0.03, y: 0.03, w: 0.94, h: 0.94 }, 0.016), texts: [] },
       { id: "grid-6", name: "Six-photo grid", slots: gridSlots("p", 2, 3, { x: 0.03, y: 0.03, w: 0.94, h: 0.94 }, 0.014), texts: [] },
       { id: "grid-8", name: "Eight-photo grid", slots: gridSlots("p", 2, 4, { x: 0.03, y: 0.03, w: 0.94, h: 0.94 }, 0.012), texts: [] },
@@ -174,6 +176,8 @@
           { id: "from", role: "from", text: "From our family to yours", x: 0.08, y: 0.84, w: 0.84, fontId: "body", fontSize: 0.03, color: "#ffffff", align: "center" }
         ]
       },
+      { id: "grid-2-side", name: "Two photos side by side", slots: gridSlots("p", 2, 1, { x: 0.05, y: 0.04, w: 0.90, h: 0.70 }, 0.02), texts: cardGridTexts(false) },
+      { id: "grid-2-stack", name: "Two photos stacked", slots: gridSlots("p", 1, 2, { x: 0.05, y: 0.04, w: 0.90, h: 0.70 }, 0.02), texts: cardGridTexts(false) },
       { id: "grid-4", name: "Four-photo collage", slots: gridSlots("p", 2, 2, { x: 0.05, y: 0.04, w: 0.90, h: 0.70 }, 0.016), texts: cardGridTexts(false) },
       { id: "grid-6", name: "Six-photo collage", slots: gridSlots("p", 2, 3, { x: 0.05, y: 0.04, w: 0.90, h: 0.70 }, 0.014), texts: cardGridTexts(false) },
       { id: "grid-8", name: "Eight-photo collage", slots: gridSlots("p", 2, 4, { x: 0.05, y: 0.035, w: 0.90, h: 0.72 }, 0.012), texts: cardGridTexts(true) },
@@ -184,6 +188,21 @@
 
   function templatesFor(product) {
     return product === "card" ? cardTemplates() : photoTemplates();
+  }
+
+  function isTwoPhotoTemplate(id) {
+    return id === "grid-2-side" || id === "grid-2-stack";
+  }
+
+  function twoPhotoIdForSize(sizeKey) {
+    var inch = parseInches(sizeKey);
+    return inch.w >= inch.h ? "grid-2-side" : "grid-2-stack";
+  }
+
+  function maybeAutoOrientTwoPhoto() {
+    if (!studio.state || !isTwoPhotoTemplate(studio.state.templateId)) return;
+    var next = twoPhotoIdForSize(studio.state.sizeKey);
+    if (next !== studio.state.templateId) studio.state.templateId = next;
   }
 
   function defaultTemplate(product) {
@@ -322,7 +341,27 @@
               '</div>' +
             '</div>' +
             '<p class="ls-warn" hidden></p>' +
-            '<p class="ls-hint mute">Drag a photo from the tray into a slot. Pinch or use the zoom slider to fill the frame. Double-tap text to edit.</p>' +
+            '<div id="ls-crop-bar" class="ls-crop-bar" hidden>' +
+              '<p class="ls-crop-kicker">Crop photo</p>' +
+              '<div class="ls-zoom-row">' +
+                '<button type="button" class="ls-icon" id="ls-zoom-out" aria-label="Zoom out">&minus;</button>' +
+                '<label class="ls-label ls-zoom-label">Zoom <input type="range" id="ls-crop-zoom" min="0.25" max="4" step="0.01" value="1"></label>' +
+                '<button type="button" class="ls-icon" id="ls-zoom-in" aria-label="Zoom in">+</button>' +
+              '</div>' +
+              '<div class="ls-btn-row">' +
+                '<button type="button" class="ls-chip" id="ls-rot-left">Rotate 90&deg; left</button>' +
+                '<button type="button" class="ls-chip" id="ls-rot-right">Rotate 90&deg; right</button>' +
+              '</div>' +
+              '<div class="ls-btn-row">' +
+                '<button type="button" class="ls-chip" id="ls-fit">Fit whole photo</button>' +
+                '<button type="button" class="ls-chip" id="ls-fill">Fill frame</button>' +
+              '</div>' +
+              '<div class="ls-btn-row ls-crop-actions">' +
+                '<button type="button" class="ls-chip" id="ls-crop-reset">Reset</button>' +
+                '<button type="button" class="btn" id="ls-crop-done">Done</button>' +
+              '</div>' +
+            '</div>' +
+            '<p class="ls-hint mute">Tap a photo to crop it. Drag to move it in the frame, or use pinch and the zoom slider. Double-tap text to edit.</p>' +
           '</section>' +
           '<aside class="ls-tools">' +
             '<div class="ls-tool-scroll">' +
@@ -407,6 +446,14 @@
             '</div>' +
           '</aside>' +
         '</div>' +
+        '<div id="ls-lowres-dialog" class="ls-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="ls-lowres-title">' +
+          '<div class="ls-dialog-card">' +
+            '<p id="ls-lowres-title">This photo may print a little soft. Order anyway?</p>' +
+            '<p class="ls-dialog-copy mute" id="ls-lowres-copy">It is below 300 DPI in the frame. You can still order it &mdash; we will print the file as-is.</p>' +
+            '<button type="button" class="btn" id="ls-order-anyway">Order anyway</button>' +
+            '<button type="button" class="ls-text-btn" id="ls-choose-photo">Choose another photo</button>' +
+          '</div>' +
+        '</div>' +
       '</div>'
     );
   }
@@ -435,6 +482,7 @@
     root.querySelector("#ls-size").addEventListener("change", function (e) {
       pushHistory();
       studio.state.sizeKey = e.target.value;
+      maybeAutoOrientTwoPhoto();
       renderChrome();
       rebuildStage();
     });
@@ -446,19 +494,40 @@
       e.target.value = "";
     });
     root.querySelector("#ls-autofill").addEventListener("click", autoFill);
-    root.querySelector("#ls-zoom").addEventListener("input", function (e) {
-      var slot = selectedSlot();
-      if (!slot) return;
-      slot.zoom = parseFloat(e.target.value);
-      redrawPage();
-      updateWarn();
-    });
+    function onZoomInput(e) {
+      setSlotZoom(parseFloat(e.target.value), { history: false });
+    }
+    root.querySelector("#ls-zoom").addEventListener("input", onZoomInput);
     root.querySelector("#ls-zoom").addEventListener("change", function () { pushHistory(); });
+    root.querySelector("#ls-crop-zoom").addEventListener("input", onZoomInput);
+    root.querySelector("#ls-crop-zoom").addEventListener("change", function () { pushHistory(); });
+    root.querySelector("#ls-zoom-out").addEventListener("click", function () { nudgeZoom(1 / 1.15); });
+    root.querySelector("#ls-zoom-in").addEventListener("click", function () { nudgeZoom(1.15); });
+    root.querySelector("#ls-fit").addEventListener("click", function () { fitWholePhoto(); });
+    root.querySelector("#ls-fill").addEventListener("click", function () { fillFrame(); });
+    root.querySelector("#ls-rot-left").addEventListener("click", function () { rotateSlot(-90); });
+    root.querySelector("#ls-rot-right").addEventListener("click", function () { rotateSlot(90); });
+    root.querySelector("#ls-crop-reset").addEventListener("click", function () { resetCrop(); });
+    root.querySelector("#ls-crop-done").addEventListener("click", function () { exitCrop(); });
+    root.querySelector("#ls-order-anyway").addEventListener("click", function () {
+      hideLowResConfirm();
+      finishAddToCart(true);
+    });
+    root.querySelector("#ls-choose-photo").addEventListener("click", function () {
+      hideLowResConfirm();
+      var soft = collectSoftPhotos();
+      if (soft[0]) enterCrop(soft[0].id);
+      var tray = root.querySelector("#ls-tray");
+      if (tray && tray.scrollIntoView) tray.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
     root.querySelector("#ls-rotate").addEventListener("input", function (e) {
       var slot = selectedSlot();
       if (!slot) return;
       slot.rotation = parseFloat(e.target.value);
+      clampSlotZoom(slot);
       redrawPage();
+      updateWarn();
+      syncCropChrome();
     });
     root.querySelector("#ls-rotate").addEventListener("change", function () { pushHistory(); });
     root.querySelectorAll("[data-flip], [data-rot]").forEach(function (b) {
@@ -468,6 +537,7 @@
         pushHistory();
         if (b.hasAttribute("data-flip")) slot.flipH = !slot.flipH;
         if (b.hasAttribute("data-rot")) slot.rotation = ((slot.rotation || 0) + parseFloat(b.getAttribute("data-rot")) + 540) % 360 - 180;
+        clampSlotZoom(slot);
         renderChrome();
         redrawPage();
       });
@@ -481,6 +551,7 @@
       studio.state.slots[id].x = 0.5;
       studio.state.slots[id].y = 0.5;
       studio.selected = null;
+      studio.cropping = null;
       renderChrome();
       redrawPage();
     });
@@ -589,6 +660,8 @@
   }
 
   function closeStudio(fromDone) {
+    hideLowResConfirm();
+    studio.cropping = null;
     studio.open = false;
     if (studio.root) studio.root.hidden = true;
     document.body.classList.remove("ls-open");
@@ -643,6 +716,138 @@
     return studio.state.texts.find(function (t) { return t.id === studio.selected.id; }) || null;
   }
 
+  function currentSlotDef() {
+    var id = selectedSlotId();
+    if (!id) return null;
+    return currentTemplate().slots.find(function (s) { return s.id === id; }) || null;
+  }
+
+  function slotPhoto(slotState) {
+    if (!slotState || !slotState.photoId) return null;
+    return studio.tray.find(function (p) { return p.id === slotState.photoId; }) || null;
+  }
+
+  function slotFitZoom(def, slotState) {
+    var photo = slotPhoto(slotState);
+    if (!photo || !def) return 1;
+    var inch = inches();
+    var layout = layoutMetrics(1000, 1000 * (inch.h / inch.w));
+    var r = slotRect(def, layout);
+    return fitZoomValue(photo.width, photo.height, r.w, r.h, slotState.rotation);
+  }
+
+  function clampSlotZoom(slot) {
+    if (!slot) return 1;
+    var def = currentSlotDef();
+    var minZ = slotFitZoom(def, slot);
+    var z = slot.zoom == null ? 1 : Number(slot.zoom);
+    if (!isFinite(z) || z <= 0) z = 1;
+    slot.zoom = Math.min(4, Math.max(minZ, z));
+    return slot.zoom;
+  }
+
+  function setSlotZoom(zoom, opts) {
+    var slot = selectedSlot();
+    if (!slot) return;
+    slot.zoom = zoom;
+    clampSlotZoom(slot);
+    redrawPage();
+    updateWarn();
+    syncCropChrome();
+    if (opts && opts.history) pushHistory();
+  }
+
+  function nudgeZoom(factor) {
+    var slot = selectedSlot();
+    if (!slot) return;
+    setSlotZoom((slot.zoom || 1) * factor, { history: true });
+  }
+
+  function fitWholePhoto() {
+    var slot = selectedSlot();
+    var def = currentSlotDef();
+    if (!slot || !def) return;
+    setSlotZoom(slotFitZoom(def, slot), { history: true });
+  }
+
+  function fillFrame() {
+    var slot = selectedSlot();
+    if (!slot) return;
+    setSlotZoom(1, { history: true });
+  }
+
+  function rotateSlot(delta) {
+    var slot = selectedSlot();
+    if (!slot) return;
+    pushHistory();
+    slot.rotation = ((slot.rotation || 0) + delta + 540) % 360 - 180;
+    clampSlotZoom(slot);
+    renderChrome();
+    redrawPage();
+  }
+
+  function resetCrop() {
+    var slot = selectedSlot();
+    if (!slot) return;
+    pushHistory();
+    slot.zoom = 1;
+    slot.x = 0.5;
+    slot.y = 0.5;
+    slot.rotation = 0;
+    slot.flipH = false;
+    renderChrome();
+    redrawPage();
+  }
+
+  function enterCrop(slotId) {
+    if (!slotId || !studio.state.slots[slotId] || !studio.state.slots[slotId].photoId) return;
+    var already = studio.cropping === slotId && studio.selected && studio.selected.kind === "slot" && studio.selected.id === slotId;
+    studio.selected = { kind: "slot", id: slotId };
+    studio.cropping = slotId;
+    renderChrome();
+    if (!already) redrawPage();
+  }
+
+  function exitCrop() {
+    if (!studio.cropping && !(studio.root && !studio.root.querySelector("#ls-crop-bar").hidden)) return;
+    studio.cropping = null;
+    renderChrome();
+    redrawPage();
+  }
+
+  function maybeEnterCropAfterFill() {
+    var tpl = currentTemplate();
+    if (!tpl || tpl.slots.length !== 1) return;
+    var s = tpl.slots[0];
+    if (studio.state.slots[s.id] && studio.state.slots[s.id].photoId) enterCrop(s.id);
+  }
+
+  function syncCropChrome() {
+    var root = studio.root;
+    if (!root) return;
+    var slot = selectedSlot();
+    var def = currentSlotDef();
+    var bar = root.querySelector("#ls-crop-bar");
+    var cropping = !!(studio.cropping && slot && slot.photoId);
+    if (bar) bar.hidden = !cropping;
+    if (!slot) return;
+    var minZ = slotFitZoom(def, slot);
+    var z = slot.zoom || 1;
+    ["#ls-zoom", "#ls-crop-zoom"].forEach(function (sel) {
+      var el = root.querySelector(sel);
+      if (!el) return;
+      el.min = String(Math.max(0.05, Math.round(minZ * 100) / 100));
+      el.max = "4";
+      el.value = String(z);
+    });
+    var rot = root.querySelector("#ls-rotate");
+    if (rot) rot.value = String(slot.rotation || 0);
+    var fitBtn = root.querySelector("#ls-fit");
+    var fillBtn = root.querySelector("#ls-fill");
+    if (fitBtn) fitBtn.classList.toggle("is-on", Math.abs(z - minZ) < 0.02);
+    if (fillBtn) fillBtn.classList.toggle("is-on", Math.abs(z - 1) < 0.02);
+  }
+
   function readFilters() {
     var f = studio.state.filters;
     f.brightness = parseFloat(studio.root.querySelector("#ls-bright").value);
@@ -650,17 +855,34 @@
     f.saturation = parseFloat(studio.root.querySelector("#ls-sat").value);
   }
 
-  function sizeOptions(product) {
+  function catalogSizes(product) {
     var prices = global.LUMA_PRICES || {};
-    if (product === "card") return prices.invitations && prices.invitations.sizes ? prices.invitations.sizes.slice() : ["5x7 (Pack of 25)"];
-    return prices.photos && prices.photos.sizes ? prices.photos.sizes.slice() : ["4x6"];
+    var products = global.LUMA_PRODUCTS || {};
+    if (product === "card") {
+      var invKey = products.invitations && products.invitations.keys && products.invitations.keys.Matte;
+      var inv = prices[invKey] || prices.invitations_matte || {};
+      if (inv.sizes) return Array.isArray(inv.sizes) ? inv.sizes.slice() : Object.keys(inv.sizes);
+      return ["5x7 (Pack of 25)"];
+    }
+    var photoKey = products.photo && products.photo.keys && products.photo.keys.Matte;
+    var ph = prices[photoKey] || prices.standard || {};
+    if (ph.sizes) return Array.isArray(ph.sizes) ? ph.sizes.slice() : Object.keys(ph.sizes);
+    return ["4x6"];
+  }
+
+  function sizeOptions(product) {
+    return catalogSizes(product);
   }
 
   function finishOptions(product) {
     var prices = global.LUMA_PRICES || {};
-    var key = product === "card" ? "invitations" : "photos";
-    var p = prices[key] || {};
-    return { finishes: p.finishes ? p.finishes.slice() : [], papers: p.papers ? p.papers.slice() : [] };
+    var products = global.LUMA_PRODUCTS || {};
+    var entry = product === "card" ? products.invitations : products.photo;
+    var finishes = entry && entry.keys ? Object.keys(entry.keys) : [];
+    var firstKey = entry && entry.keys && finishes[0] ? entry.keys[finishes[0]] : null;
+    var papers = firstKey && prices[firstKey] && prices[firstKey].papers ? prices[firstKey].papers.slice() : [];
+    if (product === "card" && !papers.length && global.LUMA_INVITATION_PAPERS) papers = global.LUMA_INVITATION_PAPERS.slice();
+    return { finishes: finishes, papers: papers };
   }
 
   function changeProduct(product) {
@@ -680,6 +902,7 @@
     });
     studio.state = next;
     studio.selected = null;
+    studio.cropping = null;
     renderChrome();
     rebuildStage();
   }
@@ -706,6 +929,7 @@
     });
     studio.state = next;
     studio.selected = null;
+    studio.cropping = null;
     renderChrome();
     rebuildStage();
   }
@@ -777,8 +1001,6 @@
     root.querySelector("#ls-photo-empty").hidden = !!slot;
     root.querySelector("#ls-photo-controls").hidden = !slot;
     if (slot) {
-      root.querySelector("#ls-zoom").value = String(slot.zoom || 1);
-      root.querySelector("#ls-rotate").value = String(slot.rotation || 0);
       root.querySelector("#ls-bright").value = String(st.filters.brightness || 0);
       root.querySelector("#ls-contrast").value = String(st.filters.contrast || 0);
       root.querySelector("#ls-sat").value = String(st.filters.saturation || 0);
@@ -786,6 +1008,7 @@
         b.classList.toggle("is-on", b.getAttribute("data-look") === (st.filters.look || "none"));
       });
     }
+    syncCropChrome();
 
     var text = selectedText();
     root.querySelector("#ls-text-empty").hidden = !!text;
@@ -970,8 +1193,10 @@
       });
     }
     studio.selected = null;
+    studio.cropping = null;
     renderChrome();
     redrawPage();
+    maybeEnterCropAfterFill();
   }
 
   function addTextBox() {
@@ -990,6 +1215,7 @@
     };
     studio.state.texts.push(t);
     studio.selected = { kind: "text", id: t.id };
+    studio.cropping = null;
     renderChrome();
     redrawPage();
   }
@@ -1062,11 +1288,15 @@
     stage.on("mousedown touchstart", function (e) {
       if (e.target === stage) {
         studio.selected = null;
+        studio.cropping = null;
         renderChrome();
         redrawPage();
       }
     });
     var host = studio.root.querySelector("#ls-stage-host");
+    host.addEventListener("touchmove", function (e) {
+      if (studio.cropping) e.preventDefault();
+    }, { passive: false });
     host.addEventListener("dragover", function (e) { e.preventDefault(); });
     host.addEventListener("drop", function (e) {
       e.preventDefault();
@@ -1098,6 +1328,7 @@
     studio.state.slots[slotId].rotation = 0;
     studio.state.slots[slotId].flipH = false;
     studio.selected = { kind: "slot", id: slotId };
+    studio.cropping = slotId;
     renderChrome();
     redrawPage();
   }
@@ -1139,19 +1370,29 @@
     var st = studio.state;
     var pw = studio.stage.width();
     var ph = studio.stage.height();
-    var layout = layoutMetrics(pw, ph);
     var Konva = global.Konva;
+    var pad = studio.cropping ? Math.max(22, Math.round(Math.min(pw, ph) * 0.1)) : 0;
+    var contentW = Math.max(1, pw - pad * 2);
+    var contentH = Math.max(1, ph - pad * 2);
+    var layout = layoutMetrics(contentW, contentH);
 
     if (st.product === "card" && st.side === "back") {
-      drawCardBack(layer, layout);
+      if (pad) layer.add(new Konva.Rect({ x: 0, y: 0, width: pw, height: ph, fill: "#D9D1C7", listening: false }));
+      var backGroup = pad ? new Konva.Group({ x: pad, y: pad }) : layer;
+      if (pad) layer.add(backGroup);
+      drawCardBack(backGroup, layout);
       layer.draw();
       updateWarn();
       return;
     }
 
+    if (pad) {
+      layer.add(new Konva.Rect({ x: 0, y: 0, width: pw, height: ph, fill: "#D9D1C7", listening: false }));
+    }
+
     var bg = BACKGROUNDS.find(function (b) { return b.id === st.backgroundId; }) || BACKGROUNDS[0];
     var page = new Konva.Rect({
-      x: 0, y: 0, width: pw, height: ph,
+      x: 0, y: 0, width: contentW, height: contentH,
       fill: bg.color,
       cornerRadius: layout.radius,
       listening: false
@@ -1161,26 +1402,33 @@
       page.fillPatternRepeat("repeat");
       page.fillPriority("pattern");
     }
-    layer.add(page);
+    var pageW = layout.pw;
+    var pageH = layout.ph;
+    var mount = layer;
+    if (pad) {
+      mount = new Konva.Group({ x: pad, y: pad });
+      layer.add(mount);
+    }
+    mount.add(page);
 
     if (layout.border.id !== "none" && layout.bw > 0) {
       var frame = new Konva.Rect({
         x: layout.bw / 2,
         y: layout.bw / 2,
-        width: pw - layout.bw,
-        height: ph - layout.bw,
+        width: pageW - layout.bw,
+        height: pageH - layout.bw,
         stroke: layout.borderColor || "#fff",
         strokeWidth: layout.bw,
         cornerRadius: layout.radius,
         listening: false
       });
-      layer.add(frame);
+      mount.add(frame);
       if (layout.border.double) {
         var inset = layout.bw * 1.7;
-        layer.add(new Konva.Rect({
+        mount.add(new Konva.Rect({
           x: inset, y: inset,
-          width: pw - inset * 2,
-          height: ph - inset * 2,
+          width: pageW - inset * 2,
+          height: pageH - inset * 2,
           stroke: layout.borderColor || "#111",
           strokeWidth: Math.max(1, layout.bw * 0.25),
           cornerRadius: Math.max(0, layout.radius - inset / 2),
@@ -1193,15 +1441,24 @@
       clipFunc: function (ctx) {
         var rad = layout.radius;
         ctx.beginPath();
-        if (typeof ctx.roundRect === "function") ctx.roundRect(0, 0, pw, ph, rad);
-        else ctx.rect(0, 0, pw, ph);
+        if (studio.cropping) ctx.rect(-pad, -pad, pw, ph);
+        else if (typeof ctx.roundRect === "function") ctx.roundRect(0, 0, pageW, pageH, rad);
+        else ctx.rect(0, 0, pageW, pageH);
         ctx.closePath();
       }
     });
-    layer.add(clipGroup);
+    mount.add(clipGroup);
 
     var tpl = currentTemplate();
-    tpl.slots.forEach(function (s) { drawSlot(clipGroup, s, layout); });
+    var cropId = studio.cropping;
+    tpl.slots.forEach(function (s) {
+      if (s.id !== cropId) drawSlot(clipGroup, s, layout);
+    });
+    if (cropId) {
+      var cropDef = tpl.slots.find(function (s) { return s.id === cropId; });
+      if (cropDef) drawSlot(clipGroup, cropDef, layout);
+      drawCropChrome(clipGroup, cropDef, layout, pad);
+    }
     st.texts.forEach(function (t) { drawText(clipGroup, t, layout); });
 
     layer.draw();
@@ -1253,28 +1510,50 @@
     try { imageNode.cache(); } catch (err) { /* cache can fail on zero size */ }
   }
 
-  function coverPlacement(imgW, imgH, slotW, slotH, zoom, cx, cy, rotation, flipH) {
-    var z = Math.max(1, zoom || 1);
+  function rotationBounds(imgW, imgH, rotation) {
     var rot = ((rotation || 0) * Math.PI) / 180;
-    var scale = Math.max(slotW / imgW, slotH / imgH) * z;
-    if (Math.abs(rotation || 0) > 1) {
-      var absC = Math.abs(Math.cos(rot));
-      var absS = Math.abs(Math.sin(rot));
-      var bw = imgW * absC + imgH * absS;
-      var bh = imgW * absS + imgH * absC;
-      scale = Math.max(slotW / bw, slotH / bh) * z;
-    }
+    if (Math.abs(rotation || 0) <= 1) return { w: imgW, h: imgH };
+    var absC = Math.abs(Math.cos(rot));
+    var absS = Math.abs(Math.sin(rot));
+    return { w: imgW * absC + imgH * absS, h: imgW * absS + imgH * absC };
+  }
+
+  function coverScale(imgW, imgH, slotW, slotH, rotation) {
+    var b = rotationBounds(imgW, imgH, rotation);
+    return Math.max(slotW / b.w, slotH / b.h);
+  }
+
+  function containScale(imgW, imgH, slotW, slotH, rotation) {
+    var b = rotationBounds(imgW, imgH, rotation);
+    return Math.min(slotW / b.w, slotH / b.h);
+  }
+
+  function fitZoomValue(imgW, imgH, slotW, slotH, rotation) {
+    var cover = coverScale(imgW, imgH, slotW, slotH, rotation);
+    if (!cover) return 1;
+    return containScale(imgW, imgH, slotW, slotH, rotation) / cover;
+  }
+
+  function coverPlacement(imgW, imgH, slotW, slotH, zoom, cx, cy, rotation, flipH) {
+    var cover = coverScale(imgW, imgH, slotW, slotH, rotation);
+    var minZ = fitZoomValue(imgW, imgH, slotW, slotH, rotation);
+    var z = zoom == null ? 1 : Number(zoom);
+    if (!isFinite(z) || z <= 0) z = 1;
+    z = Math.min(4, Math.max(minZ, z));
+    var scale = cover * z;
     var drawW = imgW * scale;
     var drawH = imgH * scale;
-    var x = slotW / 2 - (cx - 0.5) * (drawW - slotW);
-    var y = slotH / 2 - (cy - 0.5) * (drawH - slotH);
+    var x = slotW / 2 - ((cx == null ? 0.5 : cx) - 0.5) * (drawW - slotW);
+    var y = slotH / 2 - ((cy == null ? 0.5 : cy) - 0.5) * (drawH - slotH);
     var maxX = drawW / 2;
     var minX = slotW - drawW / 2;
     var maxY = drawH / 2;
     var minY = slotH - drawH / 2;
     if (drawW >= slotW) x = Math.min(maxX, Math.max(minX, x));
+    else x = slotW / 2;
     if (drawH >= slotH) y = Math.min(maxY, Math.max(minY, y));
-    return { x: x, y: y, scaleX: scale * (flipH ? -1 : 1), scaleY: scale, drawW: drawW, drawH: drawH };
+    else y = slotH / 2;
+    return { x: x, y: y, scaleX: scale * (flipH ? -1 : 1), scaleY: scale, drawW: drawW, drawH: drawH, zoom: z };
   }
 
   function drawSlot(parent, def, layout) {
@@ -1282,13 +1561,14 @@
     var r = slotRect(def, layout);
     var slotState = studio.state.slots[def.id] || { photoId: null, zoom: 1, x: 0.5, y: 0.5, rotation: 0 };
     var selected = studio.selected && studio.selected.kind === "slot" && studio.selected.id === def.id;
+    var cropping = !!(studio.cropping && studio.cropping === def.id);
     var group = new Konva.Group({
       x: r.x,
       y: r.y,
-      clipX: 0,
-      clipY: 0,
-      clipWidth: r.w,
-      clipHeight: r.h,
+      clipX: cropping ? -layout.pw : 0,
+      clipY: cropping ? -layout.ph : 0,
+      clipWidth: cropping ? layout.pw * 3 : r.w,
+      clipHeight: cropping ? layout.ph * 3 : r.h,
       name: "slot-" + def.id
     });
     parent.add(group);
@@ -1381,9 +1661,59 @@
         placePhotoInSlot(def.id, studio.selected.id);
         return;
       }
+      if (slotState.photoId) {
+        if (studio.cropping === def.id) return;
+        enterCrop(def.id);
+        return;
+      }
       studio.selected = { kind: "slot", id: def.id };
+      studio.cropping = null;
       renderChrome();
       redrawPage();
+    });
+  }
+
+  function drawCropChrome(parent, def, layout, pad) {
+    if (!def) return;
+    var Konva = global.Konva;
+    var r = slotRect(def, layout);
+    var pw = layout.pw;
+    var ph = layout.ph;
+    var m = pad || 0;
+    var dim = "rgba(42,38,34,0.5)";
+    parent.add(new Konva.Rect({ x: -m, y: -m, width: pw + m * 2, height: Math.max(0, r.y + m), fill: dim, listening: false, name: "crop-dim" }));
+    parent.add(new Konva.Rect({ x: -m, y: r.y + r.h, width: pw + m * 2, height: Math.max(0, ph - r.y - r.h + m), fill: dim, listening: false, name: "crop-dim" }));
+    parent.add(new Konva.Rect({ x: -m, y: r.y, width: Math.max(0, r.x + m), height: r.h, fill: dim, listening: false, name: "crop-dim" }));
+    parent.add(new Konva.Rect({ x: r.x + r.w, y: r.y, width: Math.max(0, pw - r.x - r.w + m), height: r.h, fill: dim, listening: false, name: "crop-dim" }));
+    parent.add(new Konva.Rect({
+      x: r.x, y: r.y, width: r.w, height: r.h,
+      stroke: "#ffffff",
+      strokeWidth: 2,
+      listening: false,
+      name: "crop-frame"
+    }));
+    parent.add(new Konva.Rect({
+      x: r.x, y: r.y, width: r.w, height: r.h,
+      stroke: "#1F4E3D",
+      strokeWidth: 1,
+      listening: false,
+      name: "crop-frame"
+    }));
+    [1 / 3, 2 / 3].forEach(function (t) {
+      parent.add(new Konva.Line({
+        points: [r.x + r.w * t, r.y, r.x + r.w * t, r.y + r.h],
+        stroke: "rgba(255,255,255,0.75)",
+        strokeWidth: 1,
+        listening: false,
+        name: "crop-grid"
+      }));
+      parent.add(new Konva.Line({
+        points: [r.x, r.y + r.h * t, r.x + r.w, r.y + r.h * t],
+        stroke: "rgba(255,255,255,0.75)",
+        strokeWidth: 1,
+        listening: false,
+        name: "crop-grid"
+      }));
     });
   }
 
@@ -1393,27 +1723,35 @@
       var touches = e.evt.touches;
       if (!touches || touches.length !== 2) return;
       e.evt.preventDefault();
+      if (node.draggable()) node.draggable(false);
       var dx = touches[0].clientX - touches[1].clientX;
       var dy = touches[0].clientY - touches[1].clientY;
       var dist = Math.sqrt(dx * dx + dy * dy);
       if (lastDist) {
         var factor = dist / lastDist;
-        slotState.zoom = Math.min(4, Math.max(1, (slotState.zoom || 1) * factor));
+        var minZ = fitZoomValue(img.naturalWidth, img.naturalHeight, r.w, r.h, slotState.rotation);
+        slotState.zoom = Math.min(4, Math.max(minZ, (slotState.zoom || 1) * factor));
         var place = coverPlacement(img.naturalWidth, img.naturalHeight, r.w, r.h, slotState.zoom, slotState.x, slotState.y, slotState.rotation, slotState.flipH);
         node.x(place.x);
         node.y(place.y);
         node.scaleX(place.scaleX);
         node.scaleY(place.scaleY);
-        var zoom = studio.root.querySelector("#ls-zoom");
-        if (zoom) zoom.value = String(slotState.zoom);
+        if (studio.root) {
+          ["#ls-zoom", "#ls-crop-zoom"].forEach(function (sel) {
+            var zoom = studio.root.querySelector(sel);
+            if (zoom) zoom.value = String(slotState.zoom);
+          });
+        }
         updateWarn();
       }
       lastDist = dist;
     });
     group.on("touchend touchcancel", function () {
+      node.draggable(true);
       if (lastDist) {
         lastDist = 0;
         pushHistory();
+        syncCropChrome();
       }
     });
   }
@@ -1475,17 +1813,12 @@
     parent.add(node);
   }
 
-  function updateWarn() {
-    var elw = studio.root.querySelector(".ls-warn");
-    if (!elw) return;
-    if (studio.state.product === "card" && studio.state.side === "back") {
-      elw.hidden = true;
-      return;
-    }
+  function collectSoftPhotos() {
+    var out = [];
+    if (!studio.state || (studio.state.product === "card" && studio.state.side === "back")) return out;
     var inch = inches();
     var tpl = currentTemplate();
     var layout = layoutMetrics(1000, 1000 * (inch.h / inch.w));
-    var msgs = [];
     tpl.slots.forEach(function (s) {
       var st = studio.state.slots[s.id];
       if (!st || !st.photoId) return;
@@ -1501,17 +1834,27 @@
       var needH = slotInchH * DPI;
       if (visW < needW - 1 || visH < needH - 1) {
         var dpi = Math.floor(Math.min(visW / slotInchW, visH / slotInchH));
-        msgs.push("A photo is below print sharpness (" + dpi + " DPI in its frame; " + DPI + " DPI is recommended for " + inch.w + "\u00d7" + inch.h + " in). Try a higher-resolution photo or zoom out.");
+        out.push({ id: s.id, dpi: dpi, inch: inch });
       }
     });
-    if (msgs.length) {
-      elw.hidden = false;
-      elw.textContent = msgs.length > 1
-        ? (msgs.length + " photos are below print sharpness for their frames. 300 DPI is recommended. Try higher-resolution photos or zoom out.")
-        : msgs[0];
-    } else {
+    return out;
+  }
+
+  function updateWarn() {
+    var elw = studio.root && studio.root.querySelector(".ls-warn");
+    if (!elw) return;
+    var soft = collectSoftPhotos();
+    if (!soft.length) {
       elw.hidden = true;
       elw.textContent = "";
+      return;
+    }
+    var inch = soft[0].inch;
+    elw.hidden = false;
+    if (soft.length > 1) {
+      elw.textContent = soft.length + " photos may print a little soft for their frames (300 DPI is recommended for " + inch.w + "\u00d7" + inch.h + " in). You can still order them, or choose larger photos or zoom out a bit.";
+    } else {
+      elw.textContent = "This photo may print a little soft (about " + soft[0].dpi + " DPI in its frame; 300 DPI is recommended for " + inch.w + "\u00d7" + inch.h + " in). You can still order it, or choose a larger photo or zoom out a bit.";
     }
   }
 
@@ -1558,9 +1901,11 @@
       var savedStage = studio.stage;
       var savedLayer = studio.layer;
       var savedSelected = studio.selected;
+      var savedCrop = studio.cropping;
       studio.stage = stage;
       studio.layer = layer;
       studio.selected = null;
+      studio.cropping = null;
       redrawPage();
       requestAnimationFrame(function () {
         try {
@@ -1572,6 +1917,7 @@
               studio.stage = savedStage;
               studio.layer = savedLayer;
               studio.selected = savedSelected;
+              studio.cropping = savedCrop;
               studio.state.side = prevSide;
               stage.destroy();
               container.remove();
@@ -1586,6 +1932,7 @@
           studio.stage = savedStage;
           studio.layer = savedLayer;
           studio.selected = savedSelected;
+          studio.cropping = savedCrop;
           studio.state.side = prevSide;
           stage.destroy();
           container.remove();
@@ -1597,10 +1944,37 @@
     });
   }
 
+  function showLowResConfirm() {
+    var dialog = studio.root.querySelector("#ls-lowres-dialog");
+    var title = studio.root.querySelector("#ls-lowres-title");
+    var copy = studio.root.querySelector("#ls-lowres-copy");
+    var n = collectSoftPhotos().length;
+    if (title) title.textContent = n > 1
+      ? "These photos may print a little soft. Order anyway?"
+      : "This photo may print a little soft. Order anyway?";
+    if (copy) copy.textContent = (n > 1 ? "They are" : "It is") + " below 300 DPI in the frame. You can still order " + (n > 1 ? "them" : "it") + " — we will print the file as-is.";
+    if (dialog) dialog.hidden = false;
+  }
+
+  function hideLowResConfirm() {
+    var dialog = studio.root && studio.root.querySelector("#ls-lowres-dialog");
+    if (dialog) dialog.hidden = true;
+  }
+
   function addToCart() {
     if (studio.exporting) return;
     var empty = currentTemplate().slots.some(function (s) { return !studio.state.slots[s.id].photoId; });
     if (empty && !confirm("Some photo slots are empty. Add this design to your cart anyway?")) return;
+    if (collectSoftPhotos().length) {
+      showLowResConfirm();
+      return;
+    }
+    finishAddToCart(false);
+  }
+
+  function finishAddToCart(acceptedLow) {
+    if (studio.exporting) return;
+    if (acceptedLow) studio.acceptedLowRes = true;
     studio.exporting = true;
     var btn = studio.root.querySelector(".ls-add");
     btn.disabled = true;
@@ -1623,7 +1997,8 @@
         customerDesigned: designed || studio.state.product === "card",
         customerEdited: !designed && studio.state.product === "photo",
         sourcePhotos: studio.tray.slice(),
-        state: clone(studio.state)
+        state: clone(studio.state),
+        acceptedLowRes: !!studio.acceptedLowRes
       };
       studio.dirty = false;
       studio.exporting = false;
@@ -1654,6 +2029,8 @@
     studio.history = [];
     studio.future = [];
     studio.selected = null;
+    studio.cropping = null;
+    studio.acceptedLowRes = false;
     studio.dirty = false;
     studio.exporting = false;
     var product = opts.product || "photo";
@@ -1706,7 +2083,8 @@
             customerDesigned: designed || studio.state.product === "card",
             customerEdited: !designed && studio.state.product === "photo",
             sourcePhotos: studio.tray.slice(),
-            state: clone(studio.state)
+            state: clone(studio.state),
+            acceptedLowRes: !!studio.acceptedLowRes
           };
           var onDone = studio.opts && studio.opts.onDone;
           closeStudio(true);
@@ -1728,6 +2106,7 @@
         } else {
           renderTray();
           redrawPage();
+          maybeEnterCropAfterFill();
         }
         afterPhotos();
       });
@@ -1750,6 +2129,10 @@
     getState: function () { return studio.state ? clone(studio.state) : null; },
     currentTemplate: function () { return studio.state ? currentTemplate() : null; },
     exportDesign: exportDesign,
-    fontsReadyAtExport: function () { return !!studio.fontsReadyAtExport; }
+    fontsReadyAtExport: function () { return !!studio.fontsReadyAtExport; },
+    inCropMode: function () { return !!studio.cropping; },
+    cropSlotId: function () { return studio.cropping || null; },
+    softPhotos: function () { return collectSoftPhotos(); },
+    twoPhotoLayoutFor: twoPhotoIdForSize
   };
 })(window);

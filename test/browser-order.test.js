@@ -766,9 +766,11 @@ test('the design studio opens from Customize and from Design your own card', { t
   await desktop.click('[data-side="front"]');
   desktop.once('dialog', d => d.accept());
   await desktop.click('.ls-add');
-  await desktop.waitForSelector('.item-flag');
+  const confirm = await desktop.$('#ls-lowres-dialog:not([hidden])');
+  if (confirm) await desktop.click('#ls-order-anyway');
+  await desktop.waitForFunction(() => [...document.querySelectorAll('.item-flag')].some(el => /Designed in studio|Customized/.test(el.textContent)));
   const line = await desktop.evaluate(() => ({
-    flag: document.querySelector('.item-flag') && document.querySelector('.item-flag').textContent,
+    flag: [...document.querySelectorAll('.item-flag')].map(el => el.textContent).join(' | '),
     name: document.querySelector('.item .nm').textContent,
     product: document.querySelector('.item .pt').value
   }));
@@ -809,7 +811,7 @@ test('a low-resolution photo shows a sharpness warning in the studio', { timeout
     return w && !w.hidden && /DPI/.test(w.textContent);
   });
   const msg = await page.$eval('.ls-warn', el => el.textContent);
-  assert.match(msg, /below print sharpness/);
+  assert.match(msg, /may print a little soft|below print sharpness/i);
   await page.close();
 });
 
@@ -873,7 +875,7 @@ test('a ten-photo layout can auto-fill every slot on a print and a card', { time
   assert.equal(photoInfo.slots, 10);
   assert.equal(photoInfo.filled, 10);
   assert.equal(photoInfo.warn, true);
-  assert.match(photoInfo.warnText, /DPI|below print sharpness/i);
+  assert.match(photoInfo.warnText, /DPI|little soft|below print sharpness/i);
   await page.click('.ls-close');
   await page.waitForSelector('#luma-studio[hidden]');
 
@@ -894,7 +896,7 @@ test('a ten-photo layout can auto-fill every slot on a print and a card', { time
   });
   const cardInfo = await page.evaluate(() => {
     const names = LumaStudio.templatesFor('photo').map(t => t.name).concat(LumaStudio.templatesFor('card').map(t => t.name));
-    const counts = [4, 6, 8, 9, 10].map(n => ({
+    const counts = [2, 4, 6, 8, 9, 10].map(n => ({
       photo: LumaStudio.templatesFor('photo').some(t => t.slots.length === n),
       card: LumaStudio.templatesFor('card').some(t => t.slots.length === n)
     }));
@@ -965,5 +967,263 @@ test('the font picker shows typefaces and export waits until fonts are loaded', 
   for (const c of fontExport.checks) {
     assert.equal(c.loaded, true, c.name + ' was not loaded for export');
   }
+  await page.close();
+});
+
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+test('crop mode opens on a photo with a visible frame, zoom, and fit/fill controls', { timeout: 180000 }, async () => {
+  const photoPath = path.join(dir, 'crop-landscape.png');
+  writeSolidPng(photoPath, 1350, 900, [40, 90, 110]);
+  const page = await pageAt(390, 844, `http://127.0.0.1:${PORT}/order.html`);
+  page.on('dialog', d => d.dismiss());
+  await (await page.$('#files')).uploadFile(photoPath);
+  await page.waitForSelector('.customize-btn');
+  await page.click('.customize-btn');
+  await page.waitForSelector('#luma-studio:not([hidden])');
+  await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
+  await page.waitForFunction(() => window.LumaStudio && LumaStudio.inCropMode && LumaStudio.inCropMode());
+  const ui = await page.evaluate(() => {
+    const bar = document.querySelector('#ls-crop-bar');
+    const r = bar && bar.getBoundingClientRect();
+    const konva = window.Konva && Konva.stages && Konva.stages[0];
+    const bodyTouch = getComputedStyle(document.body).touchAction;
+    const hostTouch = getComputedStyle(document.querySelector('#ls-stage-host')).touchAction;
+    const toolsTouch = getComputedStyle(document.querySelector('.ls-tool-scroll')).touchAction;
+    const add = document.querySelector('.ls-add');
+    return {
+      inCrop: LumaStudio.inCropMode(),
+      cropSlot: LumaStudio.cropSlotId(),
+      barHidden: !bar || bar.hidden,
+      barInView: !!(r && r.bottom > 0 && r.top < innerHeight && r.height > 0),
+      hasZoom: !!document.querySelector('#ls-crop-zoom'),
+      hasMinus: !!document.querySelector('#ls-zoom-out'),
+      hasPlus: !!document.querySelector('#ls-zoom-in'),
+      hasFit: !!document.querySelector('#ls-fit'),
+      hasFill: !!document.querySelector('#ls-fill'),
+      hasRotL: !!document.querySelector('#ls-rot-left'),
+      hasRotR: !!document.querySelector('#ls-rot-right'),
+      hasDone: !!document.querySelector('#ls-crop-done'),
+      hasReset: !!document.querySelector('#ls-crop-reset'),
+      grid: !!(konva && konva.findOne('.crop-grid')),
+      dim: !!(konva && konva.findOne('.crop-dim')),
+      frame: !!(konva && konva.findOne('.crop-frame')),
+      bodyTouch,
+      hostTouch,
+      toolsTouch,
+      addDisabled: add ? add.disabled : true
+    };
+  });
+  assert.equal(ui.inCrop, true);
+  assert.equal(ui.barHidden, false);
+  assert.equal(ui.barInView, true);
+  assert.equal(ui.hasZoom, true);
+  assert.equal(ui.hasMinus, true);
+  assert.equal(ui.hasPlus, true);
+  assert.equal(ui.hasFit, true);
+  assert.equal(ui.hasFill, true);
+  assert.equal(ui.hasRotL, true);
+  assert.equal(ui.hasRotR, true);
+  assert.equal(ui.hasDone, true);
+  assert.equal(ui.hasReset, true);
+  assert.equal(ui.grid, true);
+  assert.equal(ui.dim, true);
+  assert.equal(ui.frame, true);
+  assert.equal(ui.hostTouch, 'none');
+  assert.equal(ui.toolsTouch, 'pan-y');
+  assert.equal(ui.addDisabled, false);
+
+  const before = await page.evaluate(() => {
+    const st = LumaStudio.getState();
+    const slot = st.slots[Object.keys(st.slots)[0]];
+    return { x: slot.x, y: slot.y, zoom: slot.zoom };
+  });
+  const box = await page.$eval('#ls-stage-host', el => el.getBoundingClientRect().toJSON());
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  await page.touchscreen.touchStart(cx, cy);
+  await page.touchscreen.touchMove(cx + 50, cy);
+  await page.touchscreen.touchMove(cx + 90, cy);
+  await page.touchscreen.touchEnd();
+  await delay(300);
+  const afterDrag = await page.evaluate(() => {
+    const st = LumaStudio.getState();
+    const slot = st.slots[Object.keys(st.slots)[0]];
+    return { x: slot.x, y: slot.y, zoom: slot.zoom };
+  });
+  assert.ok(Math.abs(afterDrag.y - before.y) > 0.01 || Math.abs(afterDrag.x - before.x) > 0.01, 'drag should reposition the photo, got ' + JSON.stringify({ before, afterDrag }));
+
+  await page.click('#ls-fit');
+  const fitted = await page.evaluate(() => LumaStudio.getState().slots[Object.keys(LumaStudio.getState().slots)[0]].zoom);
+  assert.ok(fitted < 0.99, 'Fit whole photo should zoom out below fill, got ' + fitted);
+  await page.click('#ls-fill');
+  const filled = await page.evaluate(() => LumaStudio.getState().slots[Object.keys(LumaStudio.getState().slots)[0]].zoom);
+  assert.ok(Math.abs(filled - 1) < 0.02, 'Fill frame should restore cover zoom, got ' + filled);
+  await page.click('#ls-rot-right');
+  const rotated = await page.evaluate(() => LumaStudio.getState().slots[Object.keys(LumaStudio.getState().slots)[0]].rotation);
+  assert.equal(rotated, 90);
+  await page.click('#ls-crop-reset');
+  const reset = await page.evaluate(() => LumaStudio.getState().slots[Object.keys(LumaStudio.getState().slots)[0]]);
+  assert.equal(reset.zoom, 1);
+  assert.equal(reset.rotation, 0);
+  assert.equal(reset.x, 0.5);
+  assert.equal(reset.y, 0.5);
+  await page.click('#ls-crop-done');
+  await page.waitForFunction(() => window.LumaStudio && !LumaStudio.inCropMode());
+  const done = await page.$eval('#ls-crop-bar', el => el.hidden);
+  assert.equal(done, true);
+  await page.close();
+});
+
+test('a low-res photo can still be added to the cart after confirming Order anyway', { timeout: 180000 }, async () => {
+  const page = await pageAt(390, 844, `http://127.0.0.1:${PORT}/order.html`);
+  page.on('dialog', d => d.dismiss());
+  await (await page.$('#files')).uploadFile(pngPath);
+  await page.waitForSelector('.customize-btn');
+  await page.click('.customize-btn');
+  await page.waitForSelector('#luma-studio:not([hidden])');
+  await page.waitForFunction(() => {
+    const w = document.querySelector('.ls-warn');
+    return w && !w.hidden && /soft|DPI/i.test(w.textContent);
+  });
+  const warn = await page.$eval('.ls-warn', el => el.textContent);
+  assert.match(warn, /may print a little soft/i);
+  const addDisabled = await page.$eval('.ls-add', el => el.disabled);
+  assert.equal(addDisabled, false);
+  await page.click('.ls-add');
+  await page.waitForSelector('#ls-lowres-dialog:not([hidden])');
+  const dialog = await page.evaluate(() => ({
+    title: document.querySelector('#ls-lowres-title').textContent,
+    main: document.querySelector('#ls-order-anyway').textContent.trim(),
+    mainIsBtn: document.querySelector('#ls-order-anyway').classList.contains('btn'),
+    choose: document.querySelector('#ls-choose-photo').textContent.trim()
+  }));
+  assert.match(dialog.title, /may print a little soft/i);
+  assert.match(dialog.title, /Order anyway/i);
+  assert.equal(dialog.main, 'Order anyway');
+  assert.equal(dialog.mainIsBtn, true);
+  assert.equal(dialog.choose, 'Choose another photo');
+  await page.click('#ls-choose-photo');
+  await page.waitForSelector('#ls-lowres-dialog[hidden]');
+  const stillOpen = await page.evaluate(() => LumaStudio.isOpen());
+  assert.equal(stillOpen, true);
+  await page.click('.ls-add');
+  await page.waitForSelector('#ls-lowres-dialog:not([hidden])');
+  await page.click('#ls-order-anyway');
+  await page.waitForFunction(() => !window.LumaStudio || !LumaStudio.isOpen());
+  await page.waitForSelector('.item-flag.soft, .item-flag');
+  const flag = await page.evaluate(() => [...document.querySelectorAll('.item-flag')].map(el => el.textContent).join(' | '));
+  assert.match(flag, /Customer accepted low resolution/i);
+  await page.close();
+});
+
+test('the regular upload path accepts a small image and does not block the order form', { timeout: 120000 }, async () => {
+  const page = await pageAt(1100, 900, `http://127.0.0.1:${PORT}/order.html`);
+  await (await page.$('#files')).uploadFile(pngPath);
+  await page.waitForSelector('.item');
+  const info = await page.evaluate(() => ({
+    items: document.querySelectorAll('.item').length,
+    err: document.querySelector('#err') && !document.querySelector('#err').hidden ? document.querySelector('#err').textContent : '',
+    payDisabled: document.querySelector('#pay').disabled,
+    flags: [...document.querySelectorAll('.item-flag')].map(el => el.textContent)
+  }));
+  assert.equal(info.items, 1);
+  assert.doesNotMatch(info.err || '', /small|resolution|quality|DPI/i);
+  assert.equal(info.payDisabled, false);
+  await page.waitForFunction(() => [...document.querySelectorAll('.item-flag')].some(el => /may print a little soft/i.test(el.textContent)));
+  await page.close();
+});
+
+test('two-photo layouts auto-orient to the print, auto-fill, and support crop mode', { timeout: 180000 }, async () => {
+  const a = path.join(dir, 'two-a.png');
+  const b = path.join(dir, 'two-b.png');
+  writeSolidPng(a, 800, 800, [180, 70, 70]);
+  writeSolidPng(b, 800, 800, [40, 110, 80]);
+  const page = await pageAt(390, 844, `http://127.0.0.1:${PORT}/order.html`);
+  page.on('dialog', d => d.dismiss());
+  await (await page.$('#files')).uploadFile(a, b);
+  await page.waitForSelector('.customize-btn');
+  await page.click('.customize-btn');
+  await page.waitForSelector('#luma-studio:not([hidden])');
+  await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
+  const orient = await page.evaluate(() => ({
+    portrait: LumaStudio.twoPhotoLayoutFor('4x6'),
+    square: LumaStudio.twoPhotoLayoutFor('8x8'),
+    landscape: LumaStudio.twoPhotoLayoutFor('6x4'),
+    photoHasSide: LumaStudio.templatesFor('photo').some(t => t.id === 'grid-2-side' && t.slots.length === 2),
+    photoHasStack: LumaStudio.templatesFor('photo').some(t => t.id === 'grid-2-stack' && t.slots.length === 2),
+    cardHasSide: LumaStudio.templatesFor('card').some(t => t.id === 'grid-2-side' && t.slots.length === 2 && t.texts.some(x => x.role === 'greeting')),
+    cardHasStack: LumaStudio.templatesFor('card').some(t => t.id === 'grid-2-stack' && t.slots.length === 2 && t.texts.some(x => x.role === 'greeting'))
+  }));
+  assert.equal(orient.portrait, 'grid-2-stack');
+  assert.equal(orient.square, 'grid-2-side');
+  assert.equal(orient.landscape, 'grid-2-side');
+  assert.equal(orient.photoHasSide, true);
+  assert.equal(orient.photoHasStack, true);
+  assert.equal(orient.cardHasSide, true);
+  assert.equal(orient.cardHasStack, true);
+
+  const clicked = await page.evaluate(() => {
+    const b = [...document.querySelectorAll('.ls-tpl')].find(el => el.textContent === 'Two photos stacked');
+    if (b) b.click();
+    return !!b;
+  });
+  assert.equal(clicked, true);
+  await page.click('#ls-autofill');
+  await page.waitForFunction(() => {
+    const tpl = LumaStudio.currentTemplate();
+    const st = LumaStudio.getState();
+    return tpl && tpl.id === 'grid-2-stack' && tpl.slots.length === 2 && tpl.slots.every(s => st.slots[s.id] && st.slots[s.id].photoId);
+  });
+
+  const sizeChanged = await page.evaluate(() => {
+    const sel = document.querySelector('#ls-size');
+    const opt = [...sel.options].find(o => o.value === '8x8' || /8x8/.test(o.text));
+    if (!opt) return false;
+    sel.value = opt.value;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  });
+  assert.equal(sizeChanged, true);
+  await page.waitForFunction(() => LumaStudio.currentTemplate() && LumaStudio.currentTemplate().id === 'grid-2-side');
+  const afterSquare = await page.evaluate(() => {
+    const tpl = LumaStudio.currentTemplate();
+    const st = LumaStudio.getState();
+    return { id: tpl.id, filled: tpl.slots.filter(s => st.slots[s.id] && st.slots[s.id].photoId).length };
+  });
+  assert.equal(afterSquare.id, 'grid-2-side');
+  assert.equal(afterSquare.filled, 2);
+
+  const tapped = await page.evaluate(() => {
+    const tpl = LumaStudio.currentTemplate();
+    const id = tpl.slots[0].id;
+    const node = (window.Konva && Konva.stages && Konva.stages[0] && Konva.stages[0].findOne('.slot-' + id));
+    if (node) node.fire('mousedown');
+    return id;
+  });
+  await page.waitForFunction(() => LumaStudio.inCropMode());
+  const cropId = await page.evaluate(() => LumaStudio.cropSlotId());
+  assert.equal(cropId, tapped);
+  const cropBar = await page.$eval('#ls-crop-bar', el => !el.hidden);
+  assert.equal(cropBar, true);
+
+  await page.evaluate(() => {
+    const b = document.querySelector('[data-product="card"]');
+    if (b) b.click();
+  });
+  await page.waitForFunction(() => LumaStudio.getState() && LumaStudio.getState().product === 'card');
+  const cardClick = await page.evaluate(() => {
+    const b = [...document.querySelectorAll('.ls-tpl')].find(el => el.textContent === 'Two photos stacked');
+    if (b) b.click();
+    return !!b;
+  });
+  assert.equal(cardClick, true);
+  await page.click('#ls-autofill');
+  await page.waitForFunction(() => {
+    const tpl = LumaStudio.currentTemplate();
+    const st = LumaStudio.getState();
+    return tpl && tpl.id === 'grid-2-stack' && tpl.slots.length === 2 && tpl.slots.every(s => st.slots[s.id] && st.slots[s.id].photoId) && tpl.texts.some(t => t.role === 'greeting');
+  });
   await page.close();
 });
