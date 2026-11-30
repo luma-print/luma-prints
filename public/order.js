@@ -367,7 +367,7 @@ ${papers.length ? `<div><label>Paper</label><select class="paper">${papers.map(p
     }
     const flags = document.createElement('div');
     flags.className = 'item-flags';
-    if (it.customerDesigned) flags.insertAdjacentHTML('beforeend', '<span class="item-flag">Designed in studio · print as-is</span>');
+    if (it.customerDesigned) flags.insertAdjacentHTML('beforeend', '<span class="item-flag">Designed in studio · print as-is' + (it.doubleSided ? ' · double-sided' : '') + '</span>');
     else if (it.customerEdited) flags.insertAdjacentHTML('beforeend', '<span class="item-flag">Customized · print as-is</span>');
     if (it.acceptedLowRes) flags.insertAdjacentHTML('beforeend', '<span class="item-flag soft">Customer accepted low resolution</span>');
     else if (isLineLowRes(it)) flags.insertAdjacentHTML('beforeend', '<span class="item-flag soft">May print a little soft · you can still order</span>');
@@ -521,6 +521,7 @@ $('#f').onsubmit = async e => {
     // giant request. Finished uploads are remembered, so a retry only sends what is left.
     await uploadAll(srcs);
     await uploadEdits();
+    await uploadBacks();
     $('#pay').textContent = 'Placing order…';
     const fd = new FormData($('#f'));
     fd.append('uploads', JSON.stringify(srcs.map(it => uploadIds.get(it.src))));
@@ -531,9 +532,11 @@ $('#f').onsubmit = async e => {
       paper: it.type === 'invitations' ? paperOf(it) : undefined,
       fileIndex: srcs.findIndex(o => o.src === it.src),
       editedUpload: it.editFile && editUploadIds.get(it.src) ? editUploadIds.get(it.src) : undefined,
+      backUpload: it.backFile && backUploadIds.get(it.src) ? backUploadIds.get(it.src) : undefined,
       customerEdited: !!it.customerEdited,
       customerDesigned: !!it.customerDesigned,
-      acceptedLowRes: !!it.acceptedLowRes
+      acceptedLowRes: !!it.acceptedLowRes,
+      doubleSided: !!it.doubleSided
     }))));
     fd.append('payMethod', payMethod());
     const r = await fetch('/api/orders', { method: 'POST', body: fd }), j = await r.json();
@@ -546,6 +549,7 @@ $('#f').onsubmit = async e => {
 };
 
 const editUploadIds = new Map(); // photo src -> staged id of the print-ready export
+const backUploadIds = new Map(); // photo src -> staged id of the card back export
 function markEditStale(it, nextSize) {
   if (!it || !it.studioState) return;
   const prev = it.editSize || it.size;
@@ -607,7 +611,17 @@ function applyStudioResult(result, existing) {
       existing.customerEdited = true;
       existing.customerDesigned = false;
     }
+    if (result.doubleSided && result.backFile) {
+      existing.backFile = result.backFile;
+      existing.backUrl = result.backUrl;
+      existing.doubleSided = true;
+    } else {
+      existing.backFile = null;
+      existing.backUrl = null;
+      existing.doubleSided = false;
+    }
     editUploadIds.delete(existing.src);
+    backUploadIds.delete(existing.src);
     pending.size = existing.size;
     pending.fin = existing.fin;
     if (existing.paper) pending.paper = existing.paper;
@@ -627,6 +641,11 @@ function applyStudioResult(result, existing) {
   if (result.customerDesigned || result.product === 'card') it.customerDesigned = true;
   else it.customerEdited = true;
   it.acceptedLowRes = !!result.acceptedLowRes;
+  if (result.doubleSided && result.backFile) {
+    it.backFile = result.backFile;
+    it.backUrl = result.backUrl;
+    it.doubleSided = true;
+  }
   /* New cart lines have only the print-ready export — there is no separate original to keep. */
   list.push(it);
   sel = list.length - 1;
@@ -644,7 +663,7 @@ function openStudioForLine(i) {
   LumaStudio.open({
     product,
     sizeKey: it.size,
-    templateId: it.studioState && it.studioState.templateId,
+    templateId: it.studioState && ((it.studioState.front && it.studioState.front.templateId) || it.studioState.templateId),
     state: it.studioState || undefined,
     finish: it.fin,
     paper: paperOf(it),
@@ -715,6 +734,27 @@ async function uploadEdits() {
       await new Promise(r => setTimeout(r, 800 * (attempt + 1)));
     }
     if (last) throw new Error(`The customized print file didn't upload (${last.message || 'network error'}). Tap the button again to retry.`);
+  }
+}
+async function uploadBacks() {
+  const todo = list.filter(it => it.backFile && !backUploadIds.has(it.src));
+  for (let i = 0; i < todo.length; i++) {
+    const it = todo[i];
+    $('#pay').textContent = `Uploading card back ${i + 1} of ${todo.length}…`;
+    let last;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const fd = new FormData();
+        fd.append('photo', it.backFile, it.backFile.name);
+        const r = await fetch('/api/uploads', { method: 'POST', body: fd });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.id) { backUploadIds.set(it.src, j.id); last = null; break; }
+        last = new Error(j.error || 'Upload failed.');
+        if (r.status === 413 || r.status === 400) break;
+      } catch (e) { last = e; }
+      await new Promise(r => setTimeout(r, 800 * (attempt + 1)));
+    }
+    if (last) throw new Error(`The card back file didn't upload (${last.message || 'network error'}). Tap the button again to retry.`);
   }
 }
 const openPhotoBtn = $('#open-studio-photo');

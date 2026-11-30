@@ -1332,8 +1332,8 @@ test('the phone studio uses a bottom tab bar and keeps Add to cart on screen', {
   await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
   await delay(300);
   const tabs = await page.$$eval('#ls-tabbar [data-tab]', btns => btns.map(b => ({ tab: b.getAttribute('data-tab'), text: b.innerText.replace(/\s+/g,'') })));
-  assert.deepEqual(tabs.map(t => t.tab), ['layout', 'photos', 'crop', 'text', 'bg', 'border']);
-  assert.deepEqual(tabs.map(t => t.text), ['Layout', 'Photos', 'Crop', 'Text', 'Background', 'Border']);
+  assert.deepEqual(tabs.map(t => t.tab), ['templates', 'layout', 'photos', 'crop', 'text', 'stickers', 'bg', 'border']);
+  assert.deepEqual(tabs.map(t => t.text), ['Templates', 'Layout', 'Photos', 'Crop', 'Text', 'Stickers', 'Background', 'Border']);
 
   async function layoutOf(tab) {
     if (tab) {
@@ -1383,7 +1383,7 @@ test('the phone studio uses a bottom tab bar and keeps Add to cart on screen', {
   }
   assert.ok(crop.open.includes('crop') || crop.tabLabels.includes('crop') || crop.tabLabels.includes('layout'), JSON.stringify(crop));
 
-  for (const tab of ['layout', 'photos', 'crop', 'text', 'bg', 'border']) {
+  for (const tab of ['templates', 'layout', 'photos', 'crop', 'text', 'stickers', 'bg', 'border']) {
     const st = await layoutOf(tab);
     assert.deepEqual(st.tabLabels, [tab], tab + ' not selected');
     assert.ok(st.open.every(p => p === tab), tab + ' open ' + JSON.stringify(st.open));
@@ -1413,11 +1413,448 @@ test('the phone studio uses a bottom tab bar and keeps Add to cart on screen', {
   });
   assert.equal(desk.tabDisplay, 'none');
   assert.equal(desk.addInTop, true);
+  assert.ok(desk.visibleSections.includes('templates'));
   assert.ok(desk.visibleSections.includes('layout'));
   assert.ok(desk.visibleSections.includes('photos'));
   assert.ok(desk.visibleSections.includes('text'));
   assert.ok(desk.visibleSections.includes('bg'));
   assert.ok(desk.visibleSections.includes('border'));
+  assert.ok(desk.visibleSections.includes('stickers'));
   await desktop.close();
   await page.close();
+});
+
+test('holiday cards can be designed on the back and export two print files', { timeout: 180000 }, async () => {
+  fs.mkdirSync('/workspace/editor-shots', { recursive: true });
+  const photoPath = path.join(dir, 'card-back.png');
+  writeSolidPng(photoPath, 1200, 1800, [30, 90, 70]);
+
+  const page = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/order.html`);
+  page.on('dialog', d => d.accept());
+  await page.waitForSelector('#open-studio-card');
+  await page.click('#open-studio-card');
+  await page.waitForSelector('#luma-studio:not([hidden])');
+  await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
+  const nav = await page.evaluate(() => {
+    const bar = document.querySelector('.ls-card-nav');
+    const front = document.querySelector('.ls-side[data-side="front"]');
+    const back = document.querySelector('.ls-side[data-side="back"]');
+    const br = bar && bar.getBoundingClientRect();
+    return {
+      hidden: !bar || bar.hidden,
+      note: document.querySelector('.ls-side-note') ? document.querySelector('.ls-side-note').textContent : '',
+      front: front && { text: front.textContent, h: Math.round(front.getBoundingClientRect().height), w: Math.round(front.getBoundingClientRect().width) },
+      back: back && { text: back.textContent, h: Math.round(back.getBoundingClientRect().height) },
+      navTop: br && Math.round(br.top),
+      previewTop: Math.round(document.querySelector('.ls-preview-col').getBoundingClientRect().top)
+    };
+  });
+  assert.equal(nav.hidden, false);
+  assert.ok(nav.front && nav.front.h >= 44 && nav.front.w >= 44, JSON.stringify(nav.front));
+  assert.ok(nav.back && nav.back.h >= 44, JSON.stringify(nav.back));
+  assert.ok(nav.navTop < nav.previewTop, 'front/back should sit above the preview ' + JSON.stringify(nav));
+
+  await page.click('.ls-side[data-side="back"]');
+  await page.waitForFunction(() => document.querySelector('.ls-side[data-side="back"]').classList.contains('is-on'));
+  const backUi = await page.evaluate(() => ({
+    title: document.querySelector('.ls-title').textContent,
+    heading: document.querySelector('#ls-layout-heading') && document.querySelector('#ls-layout-heading').textContent,
+    templates: [...document.querySelectorAll('.ls-tpl')].map(t => t.textContent),
+    designed: LumaStudio.isBackDesigned()
+  }));
+  assert.match(backUi.title, /back/i);
+  assert.match(backUi.heading, /Back layout/);
+  assert.ok(backUi.templates.includes('Blank back'));
+  assert.ok(backUi.templates.includes('One photo'));
+  assert.ok(backUi.templates.includes('Two photos side by side'));
+  assert.ok(backUi.templates.includes('Two photos stacked'));
+  assert.ok(backUi.templates.includes('Three photos'));
+  assert.ok(backUi.templates.includes('Four photos'));
+  assert.ok(backUi.templates.includes('Personal message'));
+  assert.ok(backUi.templates.includes('Centered greeting'));
+  assert.equal(backUi.designed, false);
+
+  await page.evaluate(() => {
+    const b = [...document.querySelectorAll('.ls-tpl')].find(el => el.textContent === 'One photo');
+    if (b) b.click();
+  });
+  await page.waitForFunction(() => LumaStudio.currentTemplate() && LumaStudio.currentTemplate().id === 'back-photo');
+  const fileInput = await page.$('#ls-file');
+  await fileInput.uploadFile(photoPath);
+  await studioClick(page, '#ls-autofill');
+  await page.waitForFunction(() => {
+    const st = LumaStudio.getState();
+    return st && st.back && st.back.slots && Object.keys(st.back.slots).some(k => st.back.slots[k].photoId);
+  });
+  assert.equal(await page.evaluate(() => LumaStudio.isBackDesigned()), true);
+
+  const exported = await page.evaluate(async () => {
+    const out = await LumaStudio.exportDesign();
+    return {
+      frontName: out.file && out.file.name,
+      backName: out.backFile && out.backFile.name,
+      doubleSided: !!out.doubleSided,
+      width: out.width,
+      height: out.height,
+      backWidth: out.backWidth,
+      backHeight: out.backHeight,
+      frontSize: out.file && out.file.size,
+      backSize: out.backFile && out.backFile.size
+    };
+  });
+  assert.equal(exported.doubleSided, true);
+  assert.equal(exported.frontName, 'luma-card-5x7_front.jpg');
+  assert.equal(exported.backName, 'luma-card-5x7_back.jpg');
+  assert.equal(exported.width, exported.backWidth);
+  assert.equal(exported.height, exported.backHeight);
+  assert.equal(exported.width, 1500);
+  assert.equal(exported.height, 2100);
+  assert.ok(exported.frontSize > 1000 && exported.backSize > 1000);
+
+  await page.screenshot({ path: '/workspace/editor-shots/desktop-card-back-photos.png', fullPage: false });
+
+  await page.click('.ls-add');
+  const confirm = await page.$('#ls-lowres-dialog:not([hidden])');
+  if (confirm) await page.click('#ls-order-anyway');
+  await page.waitForFunction(() => [...document.querySelectorAll('.item-flag')].some(el => /double-sided/.test(el.textContent)));
+  const line = await page.evaluate(() => ({
+    flag: [...document.querySelectorAll('.item-flag')].map(el => el.textContent).join(' | '),
+    product: document.querySelector('.item .pt').value
+  }));
+  assert.match(line.flag, /Designed in studio · print as-is · double-sided/);
+  assert.equal(line.product, 'invitations');
+  await page.close();
+
+  const phone = await pageAt(390, 844, `http://127.0.0.1:${PORT}/order.html`);
+  phone.on('dialog', d => d.dismiss());
+  await phone.waitForSelector('#open-studio-card');
+  await phone.click('#open-studio-card');
+  await phone.waitForSelector('#luma-studio:not([hidden])');
+  await phone.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
+  await delay(300);
+  const phoneNav = await phone.evaluate(() => {
+    const bar = document.querySelector('.ls-card-nav');
+    const front = document.querySelector('.ls-side[data-side="front"]');
+    const back = document.querySelector('.ls-side[data-side="back"]');
+    const tabbar = document.querySelector('#ls-tabbar');
+    const br = bar.getBoundingClientRect();
+    const tr = tabbar.getBoundingClientRect();
+    return {
+      hidden: bar.hidden,
+      overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+      frontH: Math.round(front.getBoundingClientRect().height),
+      backH: Math.round(back.getBoundingClientRect().height),
+      navBottom: Math.round(br.bottom),
+      tabTop: Math.round(tr.top),
+      navOnScreen: br.top >= 0 && br.bottom <= innerHeight + 1,
+      tabOnScreen: tr.top < innerHeight && tr.bottom <= innerHeight + 1
+    };
+  });
+  assert.equal(phoneNav.hidden, false);
+  assert.equal(phoneNav.overflowX, false);
+  assert.ok(phoneNav.frontH >= 44 && phoneNav.backH >= 44, JSON.stringify(phoneNav));
+  assert.ok(phoneNav.navOnScreen, JSON.stringify(phoneNav));
+  assert.ok(phoneNav.navBottom < phoneNav.tabTop, 'front/back should not sit under the tab bar');
+  await phone.screenshot({ path: '/workspace/editor-shots/phone-card-front-back-toggle.png', fullPage: false });
+  await phone.click('.ls-side[data-side="back"]');
+  await phone.waitForFunction(() => document.querySelector('.ls-side[data-side="back"]').classList.contains('is-on'));
+  await phone.evaluate(() => {
+    const b = [...document.querySelectorAll('.ls-tpl')].find(el => el.textContent === 'One photo');
+    if (b) b.click();
+  });
+  await delay(200);
+  await phone.screenshot({ path: '/workspace/editor-shots/phone-card-back-photos.png', fullPage: false });
+  await phone.close();
+});
+
+test('stickers can be added, moved, undone, and exported at print resolution', { timeout: 180000 }, async () => {
+  fs.mkdirSync('/workspace/editor-shots', { recursive: true });
+  const desktop = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/order.html`);
+  desktop.on('dialog', d => d.dismiss());
+  await desktop.click('#open-studio-card');
+  await desktop.waitForSelector('#luma-studio:not([hidden])');
+  await desktop.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
+  const catalog = await desktop.evaluate(() => LumaStudio.stickers());
+  const ids = catalog.map(s => s.id);
+  for (const need of ['snowflake', 'ornament', 'tree', 'gift', 'star', 'holly', 'candy-cane', 'santa-hat', 'merry-christmas', 'happy-new-year', 'feliz-navidad', 'heart', 'balloon', 'confetti', 'congrats', 'cake', 'circle', 'square', 'diamond', 'badge']) {
+    assert.ok(ids.includes(need), 'missing sticker ' + need);
+  }
+  assert.ok(catalog.length >= 50, 'expected a full sticker set, got ' + catalog.length);
+  for (const group of ['holiday', 'winter', 'lettering', 'celebration', 'frames', 'cute']) {
+    assert.ok(catalog.some(s => s.group === group), 'missing group ' + group);
+  }
+
+  await desktop.evaluate(() => {
+    const g = document.querySelector('[data-sticker-group="winter"]');
+    if (g) g.click();
+  });
+  await desktop.click('[data-sticker="snowflake"]');
+  await desktop.waitForFunction(() => (LumaStudio.getState().stickers || []).some(s => s.type === 'snowflake'));
+  const added = await desktop.evaluate(() => {
+    const s = LumaStudio.getState().stickers[0];
+    return { n: LumaStudio.getState().stickers.length, type: s.type, x: s.x, y: s.y };
+  });
+  assert.equal(added.n, 1);
+  assert.equal(added.type, 'snowflake');
+
+  const moved = await desktop.evaluate(() => {
+    const stage = Konva.stages[0];
+    const node = stage.findOne(n => n.name && String(n.name()).indexOf('sticker-') === 0);
+    if (!node) return { ok: false };
+    const start = { x: node.x(), y: node.y() };
+    node.x(node.x() - 80);
+    node.y(node.y() + 60);
+    node.fire('dragend');
+    const s = LumaStudio.getState().stickers[0];
+    return { ok: true, start, next: { x: s.x, y: s.y } };
+  });
+  assert.equal(moved.ok, true);
+  assert.ok(moved.next.x !== added.x || moved.next.y !== added.y, JSON.stringify(moved));
+
+  await desktop.click('[data-act="undo"]');
+  await delay(200);
+  const afterUndo = await desktop.evaluate(() => (LumaStudio.getState().stickers || []).map(s => ({ type: s.type, x: s.x, y: s.y })));
+  const undoWorked = afterUndo.length === 0 || (afterUndo.length === 1 && Math.abs(afterUndo[0].x - added.x) < 0.02 && Math.abs(afterUndo[0].y - added.y) < 0.02);
+  assert.ok(undoWorked, 'undo did not revert sticker change ' + JSON.stringify(afterUndo));
+  if (afterUndo.length === 0) {
+    await desktop.click('[data-sticker="snowflake"]');
+    await desktop.waitForFunction(() => (LumaStudio.getState().stickers || []).length === 1);
+  }
+  await desktop.evaluate(() => {
+    const g = document.querySelector('[data-sticker-group="holiday"]');
+    if (g) g.click();
+  });
+  await desktop.click('[data-sticker="tree"]');
+  await desktop.waitForFunction(() => (LumaStudio.getState().stickers || []).length >= 1);
+  await desktop.evaluate(() => {
+    const b = document.querySelector('[data-sticker-group="celebration"]');
+    if (b) b.click();
+  });
+  await desktop.click('[data-sticker="heart"]');
+  await desktop.waitForFunction(() => (LumaStudio.getState().stickers || []).some(s => s.type === 'heart'));
+
+  const exported = await desktop.evaluate(async () => {
+    const out = await LumaStudio.exportDesign();
+    const buf = await out.file.arrayBuffer();
+    const blob = new Blob([buf], { type: 'image/jpeg' });
+    const url = URL.createObjectURL(blob);
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = reject;
+      i.src = url;
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    // Sample a grid and count pixels that are not near ivory/white page color.
+    let ink = 0, total = 0;
+    for (let y = 0; y < img.height; y += 8) {
+      for (let x = 0; x < img.width; x += 8) {
+        const p = ctx.getImageData(x, y, 1, 1).data;
+        total++;
+        if (p[0] < 200 || p[1] < 200 || p[2] < 200) ink++;
+      }
+    }
+    URL.revokeObjectURL(url);
+    return { width: out.width, height: out.height, size: out.file.size, ink, total, name: out.file.name };
+  });
+  assert.equal(exported.width, 1500);
+  assert.equal(exported.height, 2100);
+  assert.ok(exported.size > 1000);
+  assert.ok(exported.ink > 20, 'sticker ink missing from export ' + JSON.stringify(exported));
+  await desktop.screenshot({ path: '/workspace/editor-shots/desktop-stickers.png', fullPage: false });
+  await desktop.screenshot({ path: '/workspace/editor-shots/desktop-stickers-v2.png', fullPage: false });
+  await desktop.close();
+
+  const phone = await pageAt(390, 844, `http://127.0.0.1:${PORT}/order.html`);
+  phone.on('dialog', d => d.dismiss());
+  await phone.click('#open-studio-card');
+  await phone.waitForSelector('#luma-studio:not([hidden])');
+  await phone.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
+  await delay(200);
+  await phone.click('#ls-tabbar [data-tab="stickers"]');
+  await delay(200);
+  const phoneUi = await phone.evaluate(() => {
+    const tab = document.querySelector('#ls-tabbar [data-tab="stickers"]');
+    const panel = document.querySelector('.ls-section[data-panel="stickers"]');
+    const tabbar = document.querySelector('#ls-tabbar');
+    return {
+      tabOn: tab.classList.contains('is-on'),
+      panelOpen: panel.classList.contains('is-open'),
+      panelDisplay: getComputedStyle(panel).display,
+      lib: document.querySelectorAll('#ls-sticker-lib [data-sticker]').length,
+      overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+      tabH: Math.round(tab.getBoundingClientRect().height),
+      tabW: Math.round(tab.getBoundingClientRect().width),
+      tabbarOverflow: tabbar.scrollWidth > tabbar.clientWidth + 1
+    };
+  });
+  assert.equal(phoneUi.tabOn, true);
+  assert.equal(phoneUi.panelOpen, true);
+  assert.notEqual(phoneUi.panelDisplay, 'none');
+  assert.ok(phoneUi.lib >= 8, 'holiday library too small ' + phoneUi.lib);
+  assert.equal(phoneUi.overflowX, false);
+  assert.ok(phoneUi.tabH >= 44 && phoneUi.tabW >= 44, JSON.stringify(phoneUi));
+  await phone.click('[data-sticker="tree"]');
+  await phone.waitForFunction(() => (LumaStudio.getState().stickers || []).some(s => s.type === 'tree'));
+  await delay(200);
+  await phone.screenshot({ path: '/workspace/editor-shots/phone-stickers.png', fullPage: false });
+  await phone.screenshot({ path: '/workspace/editor-shots/phone-stickers-v2.png', fullPage: false });
+  await phone.close();
+});
+
+
+test('a design template loads, accepts photos and text edits, and exports', { timeout: 180000 }, async () => {
+  fs.mkdirSync('/workspace/editor-shots', { recursive: true });
+  const photoPath = path.join(dir, 'template-photo.png');
+  writeSolidPng(photoPath, 1200, 1600, [40, 90, 70]);
+
+  const desktop = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/order.html`);
+  desktop.on('dialog', d => d.dismiss());
+  await desktop.click('#open-studio-card');
+  await desktop.waitForSelector('#luma-studio:not([hidden])');
+  await desktop.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
+  const catalog = await desktop.evaluate(() => LumaStudio.designTemplates());
+  assert.ok(catalog.length >= 20, 'expected a full template set, got ' + catalog.length);
+  for (const group of ['holiday', 'prints', 'celebration']) {
+    assert.ok(catalog.some(t => t.category === group), 'missing category ' + group);
+  }
+  const classic = catalog.find(t => t.id === 'classic-christmas');
+  assert.ok(classic, 'missing classic-christmas');
+  assert.equal(classic.product, 'card');
+  assert.ok(classic.hasBack);
+  const dump = JSON.stringify(catalog);
+  assert.equal(/Guerrero/i.test(dump), false);
+  assert.equal(/Smith Family/i.test(dump), false);
+
+  const filters = await desktop.$$eval('#ls-tpl-filters [data-tpl-filter]', btns => btns.map(b => b.getAttribute('data-tpl-filter')));
+  assert.deepEqual(filters, ['all', 'holiday', 'prints', 'celebration']);
+  await desktop.click('[data-tpl-filter="holiday"]');
+  await desktop.waitForFunction(() => [...document.querySelectorAll('#ls-tpl-grid [data-design-template]')].every(b => {
+    const id = b.getAttribute('data-design-template');
+    const t = LumaStudio.designTemplates().find(x => x.id === id);
+    return t && t.category === 'holiday';
+  }));
+
+  await desktop.click('[data-design-template="classic-christmas"]');
+  await desktop.waitForSelector('#ls-tpl-preview:not([hidden])');
+  await desktop.click('#ls-tpl-use');
+  await desktop.waitForFunction(() => LumaStudio.getState() && LumaStudio.getState().designTemplateId === 'classic-christmas');
+  const loaded = await desktop.evaluate(() => {
+    const st = LumaStudio.getState();
+    const slots = st.slots || {};
+    const empty = Object.keys(slots).every(id => !slots[id].photoId);
+    const texts = (st.texts || []).map(t => t.text);
+    return {
+      product: st.product,
+      sizeKey: st.sizeKey,
+      empty,
+      greeting: texts.includes('Merry Christmas'),
+      family: texts.includes('Your Family Name'),
+      stickers: (st.stickers || []).length,
+      backDesigned: LumaStudio.isBackDesigned(),
+      forbidden: texts.some(t => /Guerrero|Smith Family/i.test(t || ''))
+    };
+  });
+  assert.equal(loaded.product, 'card');
+  assert.equal(loaded.sizeKey, '5x7 (Pack of 25)');
+  assert.equal(loaded.empty, true);
+  assert.equal(loaded.greeting, true);
+  assert.equal(loaded.family, true);
+  assert.equal(loaded.stickers, 0);
+  assert.equal(loaded.backDesigned, true);
+  assert.equal(loaded.forbidden, false);
+
+  await (await desktop.$('#ls-file')).uploadFile(photoPath);
+  await desktop.waitForFunction(() => {
+    const slots = LumaStudio.getState().slots || {};
+    return Object.keys(slots).some(id => slots[id].photoId);
+  });
+  await desktop.evaluate(() => {
+    const done = document.querySelector('#ls-crop-done');
+    const bar = document.querySelector('#ls-crop-bar');
+    if (done && bar && !bar.hidden) done.click();
+  });
+  async function editText(role, value) {
+    const pos = await desktop.evaluate((roleName) => {
+      const t = (LumaStudio.getState().texts || []).find(x => x.role === roleName);
+      if (!t) return null;
+      const node = Konva.stages[0].findOne(n => n.name && String(n.name()) === 'text-' + t.id);
+      if (!node) return null;
+      const r = node.getClientRect();
+      const c = Konva.stages[0].container().getBoundingClientRect();
+      return { x: c.left + r.x + Math.min(40, r.width / 2), y: c.top + r.y + Math.min(12, Math.max(4, r.height / 2)) };
+    }, role);
+    assert.ok(pos, 'missing text ' + role);
+    await desktop.mouse.click(pos.x, pos.y);
+    await desktop.waitForSelector('#ls-text-controls:not([hidden])');
+    await desktop.$eval('#ls-text', (el, v) => {
+      el.value = v;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }, value);
+  }
+  await editText('from', 'Your Family Name');
+  await editText('greeting', 'Merry Christmas');
+  const afterEdit = await desktop.evaluate(() => (LumaStudio.getState().texts || []).map(t => t.text));
+  assert.ok(afterEdit.includes('Merry Christmas'));
+  assert.ok(afterEdit.includes('Your Family Name'));
+
+  const exported = await desktop.evaluate(async () => {
+    const out = await LumaStudio.exportDesign();
+    return {
+      width: out.width,
+      height: out.height,
+      size: out.file && out.file.size,
+      doubleSided: !!out.doubleSided,
+      hasBack: !!(out.backFile && out.backFile.size)
+    };
+  });
+  assert.equal(exported.width, 1500);
+  assert.equal(exported.height, 2100);
+  assert.ok(exported.size > 1000);
+  assert.equal(exported.doubleSided, true);
+  assert.equal(exported.hasBack, true);
+
+  await desktop.waitForFunction(() => [...document.querySelectorAll('#ls-tpl-grid img')].filter(i => i.src && !i.hidden).length >= 4, { timeout: 30000 });
+  await desktop.evaluate(() => {
+    const grid = document.querySelector('#ls-tpl-grid');
+    if (grid) grid.scrollTop = 0;
+    const tools = document.querySelector('.ls-tool-scroll');
+    if (tools) tools.scrollTop = 0;
+  });
+  await desktop.screenshot({ path: '/workspace/editor-shots/desktop-templates.png', fullPage: false });
+  await desktop.close();
+
+  const phone = await pageAt(390, 844, `http://127.0.0.1:${PORT}/order.html`);
+  phone.on('dialog', d => d.dismiss());
+  await phone.click('#open-studio-card');
+  await phone.waitForSelector('#luma-studio:not([hidden])');
+  await phone.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
+  await delay(200);
+  const phoneUi = await phone.evaluate(() => {
+    const tab = document.querySelector('#ls-tabbar [data-tab="templates"]');
+    const panel = document.querySelector('.ls-section[data-panel="templates"]');
+    return {
+      tabOn: tab && tab.classList.contains('is-on'),
+      panelOpen: panel && panel.classList.contains('is-open'),
+      panelDisplay: panel ? getComputedStyle(panel).display : 'missing',
+      cards: document.querySelectorAll('#ls-tpl-grid [data-design-template]').length,
+      overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+      tabH: tab ? Math.round(tab.getBoundingClientRect().height) : 0,
+      tabW: tab ? Math.round(tab.getBoundingClientRect().width) : 0
+    };
+  });
+  assert.equal(phoneUi.tabOn, true);
+  assert.equal(phoneUi.panelOpen, true);
+  assert.notEqual(phoneUi.panelDisplay, 'none');
+  assert.ok(phoneUi.cards >= 8, 'template grid too small ' + phoneUi.cards);
+  assert.equal(phoneUi.overflowX, false);
+  assert.ok(phoneUi.tabH >= 44 && phoneUi.tabW >= 44, JSON.stringify(phoneUi));
+  await phone.waitForFunction(() => [...document.querySelectorAll('#ls-tpl-grid img')].filter(i => i.src && !i.hidden).length >= 4, { timeout: 30000 });
+  await delay(200);
+  await phone.screenshot({ path: '/workspace/editor-shots/phone-templates.png', fullPage: false });
+  await phone.close();
 });

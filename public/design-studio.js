@@ -85,7 +85,12 @@
     { id: "gold", label: "Gold", color: "#C4A36A", pattern: null },
     { id: "charcoal", label: "Charcoal", color: "#2A2622", pattern: null },
     { id: "dots", label: "Ivory dots", color: "#FAF7F2", pattern: "dots" },
-    { id: "stripes", label: "Soft stripes", color: "#F3EDE4", pattern: "stripes" }
+    { id: "stripes", label: "Soft stripes", color: "#F3EDE4", pattern: "stripes" },
+    { id: "kraft", label: "Kraft", color: "#C4A07A", pattern: null },
+    { id: "cream", label: "Cream", color: "#F4EFE6", pattern: null },
+    { id: "sage", label: "Sage", color: "#5F6F5A", pattern: null },
+    { id: "blush", label: "Blush", color: "#F3E0DC", pattern: null },
+    { id: "mist", label: "Mist", color: "#E4E8EE", pattern: null }
   ];
 
   function fontFamily(id) {
@@ -138,7 +143,10 @@
       { id: "grid-6", name: "Six-photo grid", slots: gridSlots("p", 2, 3, { x: 0.03, y: 0.03, w: 0.94, h: 0.94 }, 0.014), texts: [] },
       { id: "grid-8", name: "Eight-photo grid", slots: gridSlots("p", 2, 4, { x: 0.03, y: 0.03, w: 0.94, h: 0.94 }, 0.012), texts: [] },
       { id: "grid-9", name: "Nine-photo grid", slots: gridSlots("p", 3, 3, { x: 0.03, y: 0.03, w: 0.94, h: 0.94 }, 0.012), texts: [] },
-      { id: "grid-10", name: "Ten-photo grid", slots: gridSlots("p", 2, 5, { x: 0.03, y: 0.03, w: 0.94, h: 0.94 }, 0.012), texts: [] }
+      { id: "grid-10", name: "Ten-photo grid", slots: gridSlots("p", 2, 5, { x: 0.03, y: 0.03, w: 0.94, h: 0.94 }, 0.012), texts: [] },
+      { id: "grid-4-caption", name: "Four-photo grid with caption", slots: gridSlots("p", 2, 2, { x: 0.03, y: 0.03, w: 0.94, h: 0.82 }, 0.016), texts: [{ id: "caption", role: "caption", text: "", x: 0.06, y: 0.90, w: 0.88, fontId: "serif", fontSize: 0.032, color: "#2A2622", align: "center" }] },
+      { id: "travel-2", name: "Two photos with caption", slots: gridSlots("p", 2, 1, { x: 0.04, y: 0.04, w: 0.92, h: 0.78 }, 0.02), texts: [{ id: "caption", role: "caption", text: "", x: 0.08, y: 0.86, w: 0.84, fontId: "serif", fontSize: 0.036, color: "#2A2622", align: "center" }] },
+      { id: "grid-10-caption", name: "Ten-photo year in review", slots: gridSlots("p", 2, 5, { x: 0.03, y: 0.02, w: 0.94, h: 0.84 }, 0.01), texts: [{ id: "caption", role: "caption", text: "", x: 0.06, y: 0.90, w: 0.88, fontId: "serif", fontSize: 0.028, color: "#2A2622", align: "center" }] }
     ];
   }
 
@@ -186,8 +194,66 @@
     ];
   }
 
-  function templatesFor(product) {
-    return product === "card" ? cardTemplates() : photoTemplates();
+  function backMsgTexts(y, compact) {
+    y = y == null ? 0.64 : y;
+    return [
+      { id: "message", role: "message", text: "Thinking of you this season", x: 0.08, y: y, w: 0.84, fontId: "serif", fontSize: compact ? 0.036 : 0.04, color: "#2A2622", align: "center" },
+      { id: "from", role: "from", text: "With love", x: 0.08, y: y + (compact ? 0.12 : 0.14), w: 0.84, fontId: "body", fontSize: 0.028, color: "#5C534A", align: "center" }
+    ];
+  }
+
+  function cardBackTemplates() {
+    return [
+      { id: "blank", name: "Blank back", slots: [], texts: [] },
+      {
+        id: "back-photo",
+        name: "One photo",
+        slots: [{ id: "main", x: 0.10, y: 0.08, w: 0.80, h: 0.50 }],
+        texts: [
+          { id: "message", role: "message", text: "Thinking of you this season", x: 0.08, y: 0.64, w: 0.84, fontId: "serif", fontSize: 0.042, color: "#2A2622", align: "center" },
+          { id: "from", role: "from", text: "With love", x: 0.08, y: 0.80, w: 0.84, fontId: "body", fontSize: 0.03, color: "#5C534A", align: "center" }
+        ]
+      },
+      { id: "grid-2-side", name: "Two photos side by side", slots: gridSlots("p", 2, 1, { x: 0.07, y: 0.08, w: 0.86, h: 0.48 }, 0.02), texts: backMsgTexts(0.62) },
+      { id: "grid-2-stack", name: "Two photos stacked", slots: gridSlots("p", 1, 2, { x: 0.22, y: 0.06, w: 0.56, h: 0.54 }, 0.018), texts: backMsgTexts(0.66) },
+      {
+        id: "back-3",
+        name: "Three photos",
+        slots: [
+          { id: "hero", x: 0.08, y: 0.06, w: 0.84, h: 0.34 },
+          { id: "left", x: 0.08, y: 0.42, w: 0.40, h: 0.24 },
+          { id: "right", x: 0.52, y: 0.42, w: 0.40, h: 0.24 }
+        ],
+        texts: backMsgTexts(0.72, true)
+      },
+      { id: "back-4", name: "Four photos", slots: gridSlots("p", 2, 2, { x: 0.08, y: 0.05, w: 0.84, h: 0.60 }, 0.016), texts: backMsgTexts(0.70, true) },
+      {
+        id: "back-message",
+        name: "Personal message",
+        slots: [],
+        texts: [
+          { id: "greeting", role: "greeting", text: "A note from us", x: 0.10, y: 0.14, w: 0.80, fontId: "serif", fontSize: 0.055, color: "#2A2622", align: "center" },
+          { id: "message", role: "message", text: "May your days be warm, bright, and full of good company.", x: 0.12, y: 0.36, w: 0.76, fontId: "body", fontSize: 0.036, color: "#3A3734", align: "center" },
+          { id: "from", role: "from", text: "With love", x: 0.10, y: 0.68, w: 0.80, fontId: "serif", fontSize: 0.034, color: "#2A2622", align: "center" },
+          { id: "year", role: "year", text: YEAR, x: 0.10, y: 0.80, w: 0.80, fontId: "sans", fontSize: 0.026, color: "#5C534A", align: "center" }
+        ]
+      },
+      {
+        id: "back-greeting",
+        name: "Centered greeting",
+        slots: [],
+        texts: [
+          { id: "greeting", role: "greeting", text: "Happy Holidays", x: 0.08, y: 0.32, w: 0.84, fontId: "serif", fontSize: 0.08, color: "#2A2622", align: "center" },
+          { id: "message", role: "message", text: "from our home to yours", x: 0.10, y: 0.52, w: 0.80, fontId: "body", fontSize: 0.034, color: "#5C534A", align: "center" },
+          { id: "year", role: "year", text: YEAR, x: 0.10, y: 0.66, w: 0.80, fontId: "sans", fontSize: 0.028, color: "#5C534A", align: "center" }
+        ]
+      }
+    ];
+  }
+
+  function templatesFor(product, side) {
+    if (product === "card") return side === "back" ? cardBackTemplates() : cardTemplates();
+    return photoTemplates();
   }
 
   function isTwoPhotoTemplate(id) {
@@ -200,27 +266,53 @@
   }
 
   function maybeAutoOrientTwoPhoto() {
-    if (!studio.state || !isTwoPhotoTemplate(studio.state.templateId)) return;
-    var next = twoPhotoIdForSize(studio.state.sizeKey);
-    if (next !== studio.state.templateId) studio.state.templateId = next;
+    if (!studio.state) return;
+    function orient(page) {
+      if (!page || !isTwoPhotoTemplate(page.templateId)) return;
+      var next = twoPhotoIdForSize(studio.state.sizeKey);
+      if (next !== page.templateId) page.templateId = next;
+    }
+    if (studio.state.product === "card") {
+      orient(studio.state.front);
+      orient(studio.state.back);
+    } else orient(studio.state);
   }
 
-  function defaultTemplate(product) {
-    return templatesFor(product)[0];
+  function defaultTemplate(product, side) {
+    return templatesFor(product, side)[0];
   }
 
-  function clone(obj) {
-    return JSON.parse(JSON.stringify(obj));
+  var renderCtx = null;
+
+  function inPreviewDraw() {
+    return !!(renderCtx && renderCtx.drawing);
   }
 
-  function uid(prefix) {
-    return (prefix || "id") + "-" + Math.random().toString(36).slice(2, 9);
+  function design(st) {
+    st = st || (inPreviewDraw() && renderCtx.state) || studio.state;
+    if (!st) return null;
+    var side = st.side;
+    if (inPreviewDraw() && renderCtx.state === st && renderCtx.side) side = renderCtx.side;
+    if (st.product === "card") return side === "back" ? st.back : st.front;
+    return st;
   }
 
-  function defaultState(opts) {
-    var product = opts.product || "photo";
-    var sizeKey = opts.sizeKey || (product === "card" ? "5x7 (Pack of 25)" : "4x6");
-    var tpl = templatesFor(product).find(function (t) { return t.id === opts.templateId; }) || defaultTemplate(product);
+  function isBackDesigned(st) {
+    st = st || studio.state;
+    if (!st || st.product !== "card" || !st.back) return false;
+    if (st.back.templateId && st.back.templateId !== "blank") return true;
+    if ((st.back.stickers || []).length) return true;
+    if ((st.back.texts || []).some(function (t) { return t && t.text && String(t.text).trim() && !t._stock; })) {
+      var tpl = templatesFor("card", "back").find(function (t) { return t.id === st.back.templateId; });
+      var stock = {};
+      (tpl && tpl.texts || []).forEach(function (t) { stock[t.id] = t.text; });
+      return st.back.texts.some(function (t) { return t && t.text && String(t.text).trim() && t.text !== stock[t.id]; });
+    }
+    return false;
+  }
+
+  function pageFromTemplate(product, templateId, side) {
+    var tpl = templatesFor(product, side).find(function (t) { return t.id === templateId; }) || defaultTemplate(product, side);
     var slots = {};
     tpl.slots.forEach(function (s) { slots[s.id] = { photoId: null, zoom: 1, x: 0.5, y: 0.5, rotation: 0 }; });
     var texts = tpl.texts.map(function (t) {
@@ -238,18 +330,73 @@
       };
     });
     return {
-      product: product,
-      sizeKey: sizeKey,
       templateId: tpl.id,
       backgroundId: product === "card" ? "ivory" : "white",
       borderId: product === "photo" && tpl.id === "bleed" ? "none" : (tpl.id === "polaroid" ? "polaroid" : (product === "card" ? "none" : "white-medium")),
       borderColor: "#ffffff",
       radius: 0,
-      side: "front",
       slots: slots,
       texts: texts,
-      filters: { brightness: 0, contrast: 0, saturation: 0, look: "none" }
+      filters: { brightness: 0, contrast: 0, saturation: 0, look: "none" },
+      stickers: [],
+      bands: []
     };
+  }
+
+  function clone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function uid(prefix) {
+    return (prefix || "id") + "-" + Math.random().toString(36).slice(2, 9);
+  }
+
+  function defaultState(opts) {
+    var product = opts.product || "photo";
+    var sizeKey = opts.sizeKey || (product === "card" ? "5x7 (Pack of 25)" : "4x6");
+    if (product === "card") {
+      return {
+        product: "card",
+        sizeKey: sizeKey,
+        side: "front",
+        front: pageFromTemplate("card", opts.templateId, "front"),
+        back: pageFromTemplate("card", "blank", "back")
+      };
+    }
+    var page = pageFromTemplate("photo", opts.templateId, "front");
+    page.product = "photo";
+    page.sizeKey = sizeKey;
+    page.side = "front";
+    return page;
+  }
+
+  function normalizeState(st) {
+    if (!st) return st;
+    if (st.product === "card" && !st.front) {
+      st.front = {
+        templateId: st.templateId || "classic",
+        backgroundId: st.backgroundId || "ivory",
+        borderId: st.borderId || "none",
+        borderColor: st.borderColor || "#ffffff",
+        radius: st.radius || 0,
+        slots: st.slots || {},
+        texts: st.texts || [],
+        filters: st.filters || { brightness: 0, contrast: 0, saturation: 0, look: "none" },
+        stickers: st.stickers || []
+      };
+      st.back = pageFromTemplate("card", "blank", "back");
+    }
+    if (st.product === "card") {
+      if (!st.front.stickers) st.front.stickers = [];
+      if (!st.front.bands) st.front.bands = [];
+      if (st.back && !st.back.stickers) st.back.stickers = [];
+      if (st.back && !st.back.bands) st.back.bands = [];
+      if (!st.side) st.side = "front";
+    } else {
+      if (!st.stickers) st.stickers = [];
+      if (!st.bands) st.bands = [];
+    }
+    return st;
   }
 
   function el(tag, attrs, children) {
@@ -307,12 +454,384 @@
   };
 
   function currentTemplate() {
-    return templatesFor(studio.state.product).find(function (t) { return t.id === studio.state.templateId; }) || defaultTemplate(studio.state.product);
+    var st = (inPreviewDraw() && renderCtx.state) || studio.state;
+    var d = design(st);
+    if (!st || !d) return defaultTemplate("photo");
+    var side = (inPreviewDraw() && renderCtx.state === st && renderCtx.side) || st.side;
+    return templatesFor(st.product, side).find(function (t) { return t.id === d.templateId; }) || defaultTemplate(st.product, side);
   }
 
   function inches() {
     return parseInches(studio.state.sizeKey);
   }
+
+  var STICKER_GROUP = "holiday";
+  var STICKER_GROUPS = (global.LUMA_STICKER_GROUPS || []).slice();
+  var STICKER_DATA = (global.LUMA_STICKER_DATA || []).slice();
+
+  function stickerPalette(c) {
+    return { P: c, PD: shade(c, -32), PL: shade(c, 40), PM: shade(c, -14) };
+  }
+  function stickerSvg(template, c) {
+    var pal = stickerPalette(c || "#1F4E3D");
+    return String(template).replace(/\{\{\s*(P|PD|PL|PM)\s*\}\}/g, function (_, k) { return pal[k]; });
+  }
+  function stickerList() {
+    return STICKER_DATA.map(function (d) {
+      return {
+        id: d.id,
+        group: d.group,
+        name: d.name,
+        tintable: d.tintable !== false,
+        tint: d.tint,
+        viewBox: d.viewBox,
+        scale: d.scale,
+        wide: !!d.wide,
+        svg: function (c) { return stickerSvg(d.template, c); }
+      };
+    });
+  }
+
+  function badgeSvg(text, c, w, h, italic) {
+    var ink = contrastInk(c);
+    return '<rect x="2" y="6" width="'+(w-4)+'" height="'+(h-12)+'" rx="14" fill="'+c+'"/><text x="'+ (w/2) +'" y="'+ (h/2+6) +'" text-anchor="middle" font-family="Georgia, Times New Roman, serif" font-style="'+(italic ? "italic" : "normal")+'" font-size="16" font-weight="700" fill="'+ink+'">'+text+'</text>';
+  }
+
+  function contrastInk(c) {
+    var h = (c || "#000").replace("#", "");
+    if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+    var r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    var y = (r * 299 + g * 587 + b * 114) / 1000;
+    return y > 160 ? "#2A2622" : "#FAF7F2";
+  }
+
+  function shade(hex, amt) {
+    var h = (hex || "#888888").replace("#", "");
+    if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+    var n = function (v) { return ("0" + Math.max(0, Math.min(255, v + amt)).toString(16)).slice(-2); };
+    return "#" + n(parseInt(h.slice(0, 2), 16)) + n(parseInt(h.slice(2, 4), 16)) + n(parseInt(h.slice(4, 6), 16));
+  }
+
+  function iconWrap(parent, size, vbW, vbH) {
+    vbW = vbW || 100;
+    vbH = vbH || 100;
+    var scale = size / Math.max(vbW, vbH);
+    var g = new global.Konva.Group({ x: -vbW * scale / 2, y: -vbH * scale / 2, scaleX: scale, scaleY: scale, listening: false });
+    parent.add(g);
+    return g;
+  }
+
+  function stickerById(id) {
+    return stickerList().find(function (s) { return s.id === id; });
+  }
+
+  function selectedSticker() {
+    if (!studio.selected || studio.selected.kind !== "sticker") return null;
+    var list = (design() && design().stickers) || [];
+    return list.find(function (s) { return s.id === studio.selected.id; }) || null;
+  }
+
+  function addSticker(type) {
+    var def = stickerById(type);
+    var d = design();
+    if (!def || !d) return null;
+    pushHistory();
+    if (!d.stickers) d.stickers = [];
+    var z = 0;
+    d.stickers.forEach(function (s) { if ((s.z || 0) >= z) z = (s.z || 0) + 1; });
+    var n = d.stickers.length;
+    var item = {
+      id: uid("stk"),
+      type: def.id,
+      x: 0.72 - (n % 4) * 0.08,
+      y: 0.16 + (n % 5) * 0.08,
+      scale: def.scale || 0.22,
+      rotation: 0,
+      flipH: false,
+      tint: def.tint,
+      z: z
+    };
+    d.stickers.push(item);
+    studio.selected = { kind: "sticker", id: item.id };
+    studio.cropping = null;
+    if (isPhoneStudio()) setMobileTab("stickers");
+    renderChrome();
+    redrawPage();
+    return item;
+  }
+
+  function removeSelectedSticker() {
+    var s = selectedSticker();
+    var d = design();
+    if (!s || !d) return;
+    pushHistory();
+    d.stickers = (d.stickers || []).filter(function (x) { return x.id !== s.id; });
+    studio.selected = null;
+    renderChrome();
+    redrawPage();
+  }
+
+  function shiftStickerLayer(dir) {
+    var s = selectedSticker();
+    var d = design();
+    if (!s || !d) return;
+    var list = (d.stickers || []).slice().sort(function (a, b) { return (a.z || 0) - (b.z || 0); });
+    var i = list.findIndex(function (x) { return x.id === s.id; });
+    var j = i + dir;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    pushHistory();
+    var tmp = list[i].z || 0;
+    list[i].z = list[j].z || 0;
+    list[j].z = tmp;
+    redrawPage();
+    syncStickerChrome();
+  }
+
+  function bindStickerDom(root) {
+    root.querySelector("#ls-sticker-groups").addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-sticker-group]");
+      if (!btn) return;
+      STICKER_GROUP = btn.getAttribute("data-sticker-group");
+      syncStickerChrome();
+    });
+    root.querySelector("#ls-sticker-lib").addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-sticker]");
+      if (btn) addSticker(btn.getAttribute("data-sticker"));
+    });
+    root.querySelector("#ls-sticker-up").addEventListener("click", function () { shiftStickerLayer(1); });
+    root.querySelector("#ls-sticker-down").addEventListener("click", function () { shiftStickerLayer(-1); });
+    root.querySelector("#ls-sticker-flip").addEventListener("click", function () {
+      var s = selectedSticker();
+      if (!s) return;
+      pushHistory();
+      s.flipH = !s.flipH;
+      redrawPage();
+    });
+    root.querySelector("#ls-sticker-del").addEventListener("click", removeSelectedSticker);
+    root.querySelector("#ls-sticker-tint").addEventListener("input", function (e) {
+      var s = selectedSticker();
+      if (!s) return;
+      s.tint = e.target.value;
+      redrawPage();
+    });
+    root.querySelector("#ls-sticker-tint").addEventListener("change", function () { if (selectedSticker()) pushHistory(); });
+  }
+
+  function syncStickerChrome() {
+    var root = studio.root;
+    if (!root) return;
+    var groupsBox = root.querySelector("#ls-sticker-groups");
+    if (groupsBox) {
+      groupsBox.innerHTML = "";
+      (STICKER_GROUPS.length ? STICKER_GROUPS : [{ id: "holiday", label: "Holiday" }]).forEach(function (g) {
+        var on = g.id === STICKER_GROUP;
+        var b = el("button", { type: "button", "data-sticker-group": g.id, "aria-selected": on ? "true" : "false", text: g.label });
+        if (on) b.classList.add("is-on");
+        groupsBox.appendChild(b);
+      });
+    }
+    var lib = root.querySelector("#ls-sticker-lib");
+    if (lib) {
+      lib.innerHTML = "";
+      stickerList().filter(function (d) { return d.group === STICKER_GROUP; }).forEach(function (d) {
+        var b = el("button", { type: "button", class: "ls-sticker-btn" + (d.wide ? " is-wide" : ""), "data-sticker": d.id, title: d.name, "aria-label": d.name });
+        b.innerHTML = '<svg viewBox="'+d.viewBox+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+d.svg(d.tint)+'</svg><span>'+d.name+'</span>';
+        lib.appendChild(b);
+      });
+    }
+    var s = selectedSticker();
+    var def = s ? stickerById(s.type) : null;
+    var controls = root.querySelector("#ls-sticker-controls");
+    var empty = root.querySelector("#ls-sticker-empty");
+    if (controls) controls.hidden = !s;
+    if (empty) empty.hidden = !!s;
+    var tintWrap = root.querySelector("#ls-sticker-tint-wrap");
+    if (tintWrap) tintWrap.hidden = !(s && def && def.tintable);
+    var tint = root.querySelector("#ls-sticker-tint");
+    if (tint && s) tint.value = toHex(s.tint || (def && def.tint) || "#1F4E3D");
+  }
+
+  function parseStickerViewBox(def) {
+    var p = String((def && def.viewBox) || "0 0 100 100").trim().split(/[\s,]+/).map(Number);
+    return { x: p[0] || 0, y: p[1] || 0, w: p[2] || 100, h: p[3] || 100 };
+  }
+
+  function stickerBoxSize(box, def) {
+    var vb = parseStickerViewBox(def);
+    var aspect = vb.w / vb.h;
+    if (aspect >= 1) return { w: box, h: box / aspect, vb: vb };
+    return { w: box * aspect, h: box, vb: vb };
+  }
+
+  function getStickerImage(def, tint, px) {
+    studio.stickerImgs = studio.stickerImgs || {};
+    var key = def.id + "|" + (tint || "") + "|" + px;
+    var rec = studio.stickerImgs[key];
+    if (rec && rec.img && rec.img.complete && rec.img.naturalWidth) return rec.img;
+    if (rec && rec.promise) {
+      studio._stickerWaits = studio._stickerWaits || [];
+      studio._stickerWaits.push(rec.promise);
+      return rec.img;
+    }
+    var img = new Image();
+    var promise = new Promise(function (resolve) {
+      img.onload = function () {
+        resolve(img);
+        if (!studio._exporting && studio.stage && !studio._stickerRedrawQueued) {
+          studio._stickerRedrawQueued = true;
+          requestAnimationFrame(function () {
+            studio._stickerRedrawQueued = false;
+            if (studio.stage && !studio._exporting) redrawPage();
+          });
+        }
+      };
+      img.onerror = function () { resolve(null); };
+    });
+    var vb = parseStickerViewBox(def);
+    var aspect = vb.w / vb.h;
+    var w, h;
+    if (aspect >= 1) { w = px; h = Math.max(1, Math.round(px / aspect)); }
+    else { h = px; w = Math.max(1, Math.round(px * aspect)); }
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + def.viewBox + '" width="' + w + '" height="' + h + '">' + def.svg(tint) + "</svg>";
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    studio.stickerImgs[key] = { img: img, promise: promise };
+    studio._stickerWaits = studio._stickerWaits || [];
+    studio._stickerWaits.push(promise);
+    return img;
+  }
+
+  function waitForStickerImages() {
+    var waits = (studio._stickerWaits || []).slice();
+    studio._stickerWaits = [];
+    if (!waits.length) return Promise.resolve();
+    return Promise.all(waits);
+  }
+
+  function drawStickers(parent, layout, mount) {
+    var Konva = global.Konva;
+    var page = design();
+    var list = ((page && page.stickers) || []).slice().sort(function (a, b) { return (a.z || 0) - (b.z || 0); });
+    studio.transformer = null;
+    list.forEach(function (s) { drawOneSticker(parent, s, layout, mount); });
+  }
+
+  function drawOneSticker(parent, s, layout, mount) {
+    var def = stickerById(s.type);
+    if (!def) return;
+    var Konva = global.Konva;
+    var box = Math.max(18, (s.scale || 0.22) * Math.min(layout.pw, layout.ph));
+    var cx = (s.x == null ? 0.5 : s.x) * layout.pw;
+    var cy = (s.y == null ? 0.5 : s.y) * layout.ph;
+    var group = new Konva.Group({
+      x: cx,
+      y: cy,
+      rotation: s.rotation || 0,
+      scaleX: s.flipH ? -1 : 1,
+      scaleY: 1,
+      draggable: !studio.cropping,
+      name: "sticker-" + s.id
+    });
+    var dim = stickerBoxSize(box, def);
+    var hitW = dim.w;
+    var hitH = dim.h;
+    var imgPx = Math.max(128, Math.ceil(Math.max(dim.w, dim.h) * (studio._exporting ? 1 : 2)));
+    var image = getStickerImage(def, s.tint || def.tint, imgPx);
+    if (image && image.complete && image.naturalWidth) {
+      group.add(new Konva.Image({
+        image: image,
+        x: -dim.w / 2,
+        y: -dim.h / 2,
+        width: dim.w,
+        height: dim.h,
+        listening: false
+      }));
+    }
+    group.add(new Konva.Rect({
+      x: -hitW / 2,
+      y: -hitH / 2,
+      width: hitW,
+      height: hitH,
+      fill: "rgba(0,0,0,0)"
+    }));
+    group.on("mousedown touchstart", function (e) {
+      e.cancelBubble = true;
+      studio.selected = { kind: "sticker", id: s.id };
+      if (isPhoneStudio()) setMobileTab("stickers");
+      renderChrome();
+      redrawPage();
+    });
+    group.on("dragend", function () {
+      pushHistory();
+      s.x = group.x() / layout.pw;
+      s.y = group.y() / layout.ph;
+      s.x = Math.min(1.05, Math.max(-0.05, s.x));
+      s.y = Math.min(1.05, Math.max(-0.05, s.y));
+      redrawPage();
+    });
+    group.on("transformend", function () {
+      pushHistory();
+      var sx = Math.abs(group.scaleX()) || 1;
+      var sy = Math.abs(group.scaleY()) || 1;
+      s.scale = (s.scale || 0.2) * ((sx + sy) / 2);
+      s.rotation = group.rotation();
+      s.x = group.x() / layout.pw;
+      s.y = group.y() / layout.ph;
+      group.scaleX(s.flipH ? -1 : 1);
+      group.scaleY(1);
+      redrawPage();
+    });
+    parent.add(group);
+    var selected = !inPreviewDraw() && studio.selected && studio.selected.kind === "sticker" && studio.selected.id === s.id;
+    if (selected && !studio.cropping) {
+      var tr = new Konva.Transformer({
+        nodes: [group],
+        rotateEnabled: true,
+        enabledAnchors: ["top-left", "top-right", "bottom-left", "bottom-right"],
+        boundBoxFunc: function (oldBox, newBox) {
+          if (Math.abs(newBox.width) < 16 || Math.abs(newBox.height) < 16) return oldBox;
+          return newBox;
+        },
+        rotateAnchorOffset: 18,
+        borderStroke: "#1F4E3D",
+        anchorStroke: "#1F4E3D",
+        anchorFill: "#FAF7F2",
+        anchorSize: 10
+      });
+      (mount || parent).add(tr);
+      studio.transformer = tr;
+    }
+  }
+
+  function drawBadgeSticker(group, def, s, w, h) {
+    var K = global.Konva;
+    var c = s.tint || def.tint;
+    var ink = contrastInk(c);
+    group.add(new K.Rect({
+      x: -w / 2,
+      y: -h / 2,
+      width: w,
+      height: h,
+      fill: c,
+      cornerRadius: h * 0.28,
+      listening: false
+    }));
+    group.add(new K.Text({
+      x: -w / 2 + 4,
+      y: -h / 2,
+      width: w - 8,
+      height: h,
+      text: def.badge.text,
+      fontSize: Math.max(10, h * 0.38),
+      fontFamily: def.badge.font,
+      fontStyle: def.badge.italic ? "italic" : "normal",
+      fontWeight: "700",
+      fill: ink,
+      align: "center",
+      verticalAlign: "middle",
+      listening: false
+    }));
+  }
+
 
   function studioMarkup() {
     return (
@@ -329,12 +848,15 @@
             '<button type="button" class="btn ls-add">Add to cart</button>' +
           '</div>' +
         '</header>' +
+        '<div class="ls-card-nav" hidden>' +
+          '<div class="ls-sides" role="tablist" aria-label="Card side">' +
+            '<button type="button" class="ls-side is-on" data-side="front" aria-selected="true">Front</button>' +
+            '<button type="button" class="ls-side" data-side="back" aria-selected="false">Back</button>' +
+          '</div>' +
+          '<p class="ls-side-note"></p>' +
+        '</div>' +
         '<div class="ls-body">' +
           '<section class="ls-preview-col">' +
-            '<div class="ls-sides" hidden>' +
-              '<button type="button" class="ls-side is-on" data-side="front">Front</button>' +
-              '<button type="button" class="ls-side" data-side="back">Back</button>' +
-            '</div>' +
             '<div class="ls-stage-wrap">' +
               '<div class="ls-page-shadow">' +
                 '<div class="ls-stage-host" id="ls-stage-host"></div>' +
@@ -365,6 +887,12 @@
           '</section>' +
           '<aside class="ls-tools">' +
             '<div class="ls-tool-scroll">' +
+              '<div class="ls-section is-open" data-panel="templates">' +
+                '<h3>Templates</h3>' +
+                '<p class="ls-empty mute" id="ls-tpl-lead">Start from a finished design, then add your photos and edit the words.</p>' +
+                '<div class="ls-tpl-filters" id="ls-tpl-filters" role="tablist" aria-label="Template categories"></div>' +
+                '<div class="ls-tpl-grid" id="ls-tpl-grid"></div>' +
+              '</div>' +
               '<div class="ls-section is-open" data-panel="layout">' +
                 '<h3>Product</h3>' +
                 '<div class="ls-seg" data-field="product">' +
@@ -375,7 +903,7 @@
                 '<div class="ls-finish-row"></div>' +
               '</div>' +
               '<div class="ls-section is-open" data-panel="layout">' +
-                '<h3>Layout</h3>' +
+                '<h3 id="ls-layout-heading">Layout</h3>' +
                 '<div class="ls-templates" id="ls-templates"></div>' +
               '</div>' +
               '<div class="ls-section" data-panel="photos">' +
@@ -436,6 +964,25 @@
                 '<h3>Background</h3>' +
                 '<div class="ls-swatches" id="ls-bgs"></div>' +
               '</div>' +
+              '<div class="ls-section" data-panel="stickers" id="ls-sticker-tools">' +
+                '<h3>Stickers</h3>' +
+                '<div class="ls-sticker-groups" id="ls-sticker-groups" role="tablist" aria-label="Sticker groups">' +
+                  '<button type="button" class="is-on" data-sticker-group="holiday" aria-selected="true">Holiday</button>' +
+                  '<button type="button" data-sticker-group="celebration" aria-selected="false">Celebration</button>' +
+                  '<button type="button" data-sticker-group="shapes" aria-selected="false">Shapes</button>' +
+                '</div>' +
+                '<div class="ls-sticker-lib" id="ls-sticker-lib"></div>' +
+                '<div id="ls-sticker-controls" hidden>' +
+                  '<div class="ls-btn-row">' +
+                    '<button type="button" class="ls-chip" id="ls-sticker-up">Layer up</button>' +
+                    '<button type="button" class="ls-chip" id="ls-sticker-down">Layer down</button>' +
+                    '<button type="button" class="ls-chip" id="ls-sticker-flip">Flip</button>' +
+                    '<button type="button" class="ls-chip danger" id="ls-sticker-del">Remove</button>' +
+                  '</div>' +
+                  '<label class="ls-label" id="ls-sticker-tint-wrap">Color <input type="color" id="ls-sticker-tint" value="#1F4E3D"></label>' +
+                '</div>' +
+                '<p class="ls-empty mute" id="ls-sticker-empty">Tap a sticker to add it. Drag, pinch, or use the handles to move, size, and turn it.</p>' +
+              '</div>' +
               '<div class="ls-section" data-panel="border">' +
                 '<h3>Border &amp; frame</h3>' +
                 '<div class="ls-borders" id="ls-borders"></div>' +
@@ -448,13 +995,29 @@
         '</div>' +
         '<div class="ls-cart-bar" id="ls-cart-bar"></div>' +
         '<nav class="ls-tabbar" id="ls-tabbar" aria-label="Studio tools">' +
-          '<button type="button" data-tab="layout" class="is-on" aria-selected="true">Layout</button>' +
+          '<button type="button" data-tab="templates" class="is-on" aria-selected="true">Templates</button>' +
+          '<button type="button" data-tab="layout" aria-selected="false">Layout</button>' +
           '<button type="button" data-tab="photos" aria-selected="false">Photos</button>' +
           '<button type="button" data-tab="crop" aria-selected="false">Crop</button>' +
           '<button type="button" data-tab="text" aria-selected="false">Text</button>' +
+          '<button type="button" data-tab="stickers" aria-selected="false">Stickers</button>' +
           '<button type="button" data-tab="bg" aria-selected="false">Back<br>ground</button>' +
           '<button type="button" data-tab="border" aria-selected="false">Border</button>' +
         '</nav>' +
+                '<div id="ls-tpl-preview" class="ls-dialog ls-tpl-preview" hidden role="dialog" aria-modal="true" aria-labelledby="ls-tpl-preview-title">' +
+          '<div class="ls-dialog-card ls-tpl-preview-card">' +
+            '<button type="button" class="ls-icon ls-tpl-preview-close" id="ls-tpl-preview-close" aria-label="Close preview">&times;</button>' +
+            '<p class="ls-kicker" id="ls-tpl-preview-meta"></p>' +
+            '<h3 id="ls-tpl-preview-title"></h3>' +
+            '<p class="ls-dialog-copy mute" id="ls-tpl-preview-desc"></p>' +
+            '<div class="ls-tpl-preview-sides" id="ls-tpl-preview-sides" hidden>' +
+              '<button type="button" class="ls-chip is-on" data-preview-side="front">Front</button>' +
+              '<button type="button" class="ls-chip" data-preview-side="back">Back</button>' +
+            '</div>' +
+            '<div class="ls-tpl-preview-art"><img id="ls-tpl-preview-img" alt="Template preview"></div>' +
+            '<button type="button" class="btn" id="ls-tpl-use">Use this template</button>' +
+          '</div>' +
+        '</div>' +
                 '<div id="ls-lowres-dialog" class="ls-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="ls-lowres-title">' +
           '<div class="ls-dialog-card">' +
             '<p id="ls-lowres-title">This photo may print a little soft. Order anyway?</p>' +
@@ -483,6 +1046,7 @@
   function bindDom(root) {
     root.querySelector(".ls-close").addEventListener("click", requestClose);
     root.querySelector(".ls-add").addEventListener("click", addToCart);
+    bindTemplateDom(root);
     root.querySelector('[data-act="undo"]').addEventListener("click", undo);
     root.querySelector('[data-act="redo"]').addEventListener("click", redo);
     root.querySelectorAll("[data-product]").forEach(function (b) {
@@ -559,10 +1123,10 @@
       var id = selectedSlotId();
       if (!id) return;
       pushHistory();
-      studio.state.slots[id].photoId = null;
-      studio.state.slots[id].zoom = 1;
-      studio.state.slots[id].x = 0.5;
-      studio.state.slots[id].y = 0.5;
+      design().slots[id].photoId = null;
+      design().slots[id].zoom = 1;
+      design().slots[id].x = 0.5;
+      design().slots[id].y = 0.5;
       studio.selected = null;
       studio.cropping = null;
       renderChrome();
@@ -580,7 +1144,7 @@
       var b = e.target.closest("[data-look]");
       if (!b) return;
       pushHistory();
-      studio.state.filters.look = b.getAttribute("data-look");
+      design().filters.look = b.getAttribute("data-look");
       renderChrome();
       redrawPage();
     });
@@ -630,28 +1194,25 @@
       var t = selectedText();
       if (!t) return;
       pushHistory();
-      studio.state.texts = studio.state.texts.filter(function (x) { return x.id !== t.id; });
+      design().texts = design().texts.filter(function (x) { return x.id !== t.id; });
       studio.selected = null;
       renderChrome();
       redrawPage();
     });
     root.querySelector("#ls-border-color").addEventListener("input", function (e) {
-      studio.state.borderColor = e.target.value;
+      design().borderColor = e.target.value;
       redrawPage();
     });
     root.querySelector("#ls-border-color").addEventListener("change", function () { pushHistory(); });
     root.querySelector("#ls-radius").addEventListener("input", function (e) {
-      studio.state.radius = parseFloat(e.target.value);
+      design().radius = parseFloat(e.target.value);
       redrawPage();
     });
     root.querySelector("#ls-radius").addEventListener("change", function () { pushHistory(); });
     root.querySelectorAll("[data-side]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        studio.state.side = b.getAttribute("data-side");
-        renderChrome();
-        redrawPage();
-      });
+      b.addEventListener("click", function () { changeSide(b.getAttribute("data-side")); });
     });
+    bindStickerDom(root);
     root.querySelector("#ls-tabbar").addEventListener("click", function (e) {
       var btn = e.target.closest("[data-tab]");
       if (btn) setMobileTab(btn.getAttribute("data-tab"));
@@ -759,6 +1320,7 @@
       else undo();
     } else if (e.key === "Escape") {
       if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT")) return;
+      if (studio.tplPreviewId) { hideTemplatePreview(); return; }
       requestClose();
     }
   }
@@ -818,11 +1380,11 @@
   }
   function selectedSlot() {
     var id = selectedSlotId();
-    return id ? studio.state.slots[id] : null;
+    return id ? design().slots[id] : null;
   }
   function selectedText() {
     if (!studio.selected || studio.selected.kind !== "text") return null;
-    return studio.state.texts.find(function (t) { return t.id === studio.selected.id; }) || null;
+    return design().texts.find(function (t) { return t.id === studio.selected.id; }) || null;
   }
 
   function currentSlotDef() {
@@ -909,7 +1471,7 @@
   }
 
   function enterCrop(slotId) {
-    if (!slotId || !studio.state.slots[slotId] || !studio.state.slots[slotId].photoId) return;
+    if (!slotId || !design().slots[slotId] || !design().slots[slotId].photoId) return;
     var already = studio.cropping === slotId && studio.selected && studio.selected.kind === "slot" && studio.selected.id === slotId;
     studio.selected = { kind: "slot", id: slotId };
     studio.cropping = slotId;
@@ -930,7 +1492,7 @@
     var tpl = currentTemplate();
     if (!tpl || tpl.slots.length !== 1) return;
     var s = tpl.slots[0];
-    if (studio.state.slots[s.id] && studio.state.slots[s.id].photoId) enterCrop(s.id);
+    if (design().slots[s.id] && design().slots[s.id].photoId) enterCrop(s.id);
   }
 
   function syncCropChrome() {
@@ -960,7 +1522,7 @@
   }
 
   function readFilters() {
-    var f = studio.state.filters;
+    var f = design().filters;
     f.brightness = parseFloat(studio.root.querySelector("#ls-bright").value);
     f.contrast = parseFloat(studio.root.querySelector("#ls-contrast").value);
     f.saturation = parseFloat(studio.root.querySelector("#ls-sat").value);
@@ -1005,12 +1567,14 @@
       var i = parseInches(s);
       return i.w === keepSize.w && i.h === keepSize.h;
     });
+    var old = design();
     var next = defaultState({ product: product, sizeKey: match || options[0] });
-    var ids = Object.keys(studio.state.slots);
-    var photos = ids.map(function (id) { return studio.state.slots[id].photoId; }).filter(Boolean);
-    Object.keys(next.slots).forEach(function (id, i) {
-      if (photos[i]) next.slots[id].photoId = photos[i];
+    var dest = product === "card" ? next.front : next;
+    var photos = Object.keys(old.slots || {}).map(function (id) { return old.slots[id].photoId; }).filter(Boolean);
+    Object.keys(dest.slots).forEach(function (id, i) {
+      if (photos[i]) dest.slots[id].photoId = photos[i];
     });
+    if (old.stickers && old.stickers.length) dest.stickers = clone(old.stickers);
     studio.state = next;
     studio.selected = null;
     studio.cropping = null;
@@ -1019,30 +1583,54 @@
   }
 
   function changeTemplate(id) {
-    if (studio.state.templateId === id) return;
+    var d = design();
+    if (!d || d.templateId === id) return;
     pushHistory();
     var product = studio.state.product;
-    var prevSlots = studio.state.slots;
-    var prevTexts = studio.state.texts;
-    var next = defaultState({ product: product, sizeKey: studio.state.sizeKey, templateId: id });
-    next.backgroundId = studio.state.backgroundId;
-    next.borderId = id === "polaroid" ? "polaroid" : studio.state.borderId;
-    next.borderColor = studio.state.borderColor;
-    next.radius = studio.state.radius;
-    next.filters = clone(studio.state.filters);
+    var side = studio.state.side;
+    var prevSlots = d.slots;
+    var prevTexts = d.texts;
+    var prevStickers = d.stickers || [];
+    var page = pageFromTemplate(product, id, side);
+    page.backgroundId = d.backgroundId;
+    page.borderId = id === "polaroid" ? "polaroid" : d.borderId;
+    page.borderColor = d.borderColor;
+    page.radius = d.radius;
+    page.filters = clone(d.filters);
+    page.stickers = clone(prevStickers);
+    page.bands = [];
     var oldPhotos = Object.keys(prevSlots).map(function (k) { return prevSlots[k]; }).filter(function (s) { return s.photoId; });
-    Object.keys(next.slots).forEach(function (sid, i) {
-      if (oldPhotos[i]) next.slots[sid] = clone(oldPhotos[i]);
+    Object.keys(page.slots).forEach(function (sid, i) {
+      if (oldPhotos[i]) page.slots[sid] = clone(oldPhotos[i]);
     });
-    next.texts.forEach(function (t) {
+    page.texts.forEach(function (t) {
       var prev = prevTexts.find(function (p) { return p.role && p.role === t.role; });
       if (prev) t.text = prev.text;
     });
-    studio.state = next;
+    if (product === "card") {
+      if (side === "back") studio.state.back = page;
+      else studio.state.front = page;
+    } else {
+      page.product = "photo";
+      page.sizeKey = studio.state.sizeKey;
+      page.side = "front";
+      studio.state = page;
+    }
     studio.selected = null;
     studio.cropping = null;
     renderChrome();
     rebuildStage();
+  }
+
+  function changeSide(side) {
+    if (!studio.state || studio.state.product !== "card" || studio.state.side === side) return;
+    studio.state.side = side;
+    studio.selected = null;
+    studio.cropping = null;
+    if (studio.transformer) { studio.transformer.nodes([]); }
+    renderChrome();
+    redrawPage();
+    scheduleStudioLayout();
   }
 
   function renderFontPicker(root, selectedId) {
@@ -1098,25 +1686,29 @@
     }
     finishRow.innerHTML = html;
 
+    var d = design();
+    var layoutHead = root.querySelector("#ls-layout-heading");
+    if (layoutHead) layoutHead.textContent = st.product === "card" && st.side === "back" ? "Back layout" : (st.product === "card" ? "Front layout" : "Layout");
     var tplBox = root.querySelector("#ls-templates");
     tplBox.innerHTML = "";
-    templatesFor(st.product).forEach(function (t) {
-      var b = el("button", { type: "button", class: "ls-tpl" + (t.id === st.templateId ? " is-on" : ""), text: t.name });
+    templatesFor(st.product, st.side).forEach(function (t) {
+      var b = el("button", { type: "button", class: "ls-tpl" + (t.id === d.templateId ? " is-on" : ""), text: t.name });
       b.addEventListener("click", function () { changeTemplate(t.id); });
       tplBox.appendChild(b);
     });
 
+    syncTemplateChrome();
     renderTray();
 
     var slot = selectedSlot();
     root.querySelector("#ls-photo-empty").hidden = !!slot;
     root.querySelector("#ls-photo-controls").hidden = !slot;
     if (slot) {
-      root.querySelector("#ls-bright").value = String(st.filters.brightness || 0);
-      root.querySelector("#ls-contrast").value = String(st.filters.contrast || 0);
-      root.querySelector("#ls-sat").value = String(st.filters.saturation || 0);
+      root.querySelector("#ls-bright").value = String(d.filters.brightness || 0);
+      root.querySelector("#ls-contrast").value = String(d.filters.contrast || 0);
+      root.querySelector("#ls-sat").value = String(d.filters.saturation || 0);
       root.querySelectorAll("#ls-looks [data-look]").forEach(function (b) {
-        b.classList.toggle("is-on", b.getAttribute("data-look") === (st.filters.look || "none"));
+        b.classList.toggle("is-on", b.getAttribute("data-look") === (d.filters.look || "none"));
       });
     }
     syncCropChrome();
@@ -1137,11 +1729,11 @@
     var bgBox = root.querySelector("#ls-bgs");
     bgBox.innerHTML = "";
     BACKGROUNDS.forEach(function (bg) {
-      var b = el("button", { type: "button", class: "ls-swatch" + (bg.id === st.backgroundId ? " is-on" : ""), title: bg.label, "aria-label": bg.label, style: { background: bg.color } });
+      var b = el("button", { type: "button", class: "ls-swatch" + (bg.id === d.backgroundId ? " is-on" : ""), title: bg.label, "aria-label": bg.label, style: { background: bg.color } });
       if (bg.pattern) b.classList.add("ls-swatch-" + bg.pattern);
       b.addEventListener("click", function () {
         pushHistory();
-        st.backgroundId = bg.id;
+        design().backgroundId = bg.id;
         renderChrome();
         redrawPage();
       });
@@ -1151,27 +1743,40 @@
     var bdBox = root.querySelector("#ls-borders");
     bdBox.innerHTML = "";
     BORDERS.forEach(function (bd) {
-      var b = el("button", { type: "button", class: "ls-border-btn" + (bd.id === st.borderId ? " is-on" : ""), text: bd.label });
+      var b = el("button", { type: "button", class: "ls-border-btn" + (bd.id === d.borderId ? " is-on" : ""), text: bd.label });
       b.addEventListener("click", function () {
         pushHistory();
-        st.borderId = bd.id;
+        design().borderId = bd.id;
         renderChrome();
         redrawPage();
       });
       bdBox.appendChild(b);
     });
-    var custom = st.borderId === "color";
+    var custom = d.borderId === "color";
     root.querySelector("#ls-border-color-wrap").hidden = !custom;
-    root.querySelector("#ls-border-color").value = toHex(st.borderColor || "#c4a36a");
-    root.querySelector("#ls-radius").value = String(st.radius || 0);
+    root.querySelector("#ls-border-color").value = toHex(d.borderColor || "#c4a36a");
+    root.querySelector("#ls-radius").value = String(d.radius || 0);
 
+    var nav = root.querySelector(".ls-card-nav");
+    if (nav) nav.hidden = st.product !== "card";
     var sides = root.querySelector(".ls-sides");
-    sides.hidden = st.product !== "card";
+    if (sides) sides.hidden = st.product !== "card";
     root.querySelectorAll("[data-side]").forEach(function (b) {
-      b.classList.toggle("is-on", b.getAttribute("data-side") === st.side);
+      var on = b.getAttribute("data-side") === st.side;
+      b.classList.toggle("is-on", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
     });
+    var sideNote = root.querySelector(".ls-side-note");
+    if (sideNote) {
+      if (st.product !== "card") sideNote.textContent = "";
+      else if (st.side === "back") sideNote.textContent = isBackDesigned() ? "Editing the back" : "Editing the back · blank unless you pick a layout";
+      else sideNote.textContent = "Editing the front";
+    }
+    var backBtn = root.querySelector('.ls-side[data-side="back"]');
+    if (backBtn) backBtn.textContent = st.product === "card" && isBackDesigned() ? "Back" : "Back";
 
-    root.querySelector(".ls-title").textContent = st.product === "card" ? "Design your card" : "Customize your print";
+    root.querySelector(".ls-title").textContent = st.product === "card" ? (st.side === "back" ? "Design the back" : "Design your card") : "Customize your print";
+    syncStickerChrome();
     updateUndoBtns();
     updateWarn();
   }
@@ -1226,11 +1831,11 @@
       var tpl = currentTemplate();
       var i = 0;
       tpl.slots.forEach(function (s) {
-        if (!studio.state.slots[s.id].photoId && photos[i]) {
-          studio.state.slots[s.id].photoId = photos[i].id;
-          studio.state.slots[s.id].zoom = 1;
-          studio.state.slots[s.id].x = 0.5;
-          studio.state.slots[s.id].y = 0.5;
+        if (!design().slots[s.id].photoId && photos[i]) {
+          design().slots[s.id].photoId = photos[i].id;
+          design().slots[s.id].zoom = 1;
+          design().slots[s.id].x = 0.5;
+          design().slots[s.id].y = 0.5;
           i += 1;
           placed = true;
         }
@@ -1274,8 +1879,8 @@
     var silent = opts && opts.silent;
     var tpl = currentTemplate();
     var used = {};
-    Object.keys(studio.state.slots).forEach(function (id) {
-      var pid = studio.state.slots[id].photoId;
+    Object.keys(design().slots).forEach(function (id) {
+      var pid = design().slots[id].photoId;
       if (pid) used[pid] = true;
     });
     var unused = studio.tray.filter(function (p) { return !used[p.id]; });
@@ -1283,13 +1888,13 @@
     var changed = false;
     if (!silent) pushHistory();
     tpl.slots.forEach(function (s) {
-      if (!studio.state.slots[s.id].photoId) {
+      if (!design().slots[s.id].photoId) {
         var p = unused[i++];
         if (p) {
-          studio.state.slots[s.id].photoId = p.id;
-          studio.state.slots[s.id].zoom = 1;
-          studio.state.slots[s.id].x = 0.5;
-          studio.state.slots[s.id].y = 0.5;
+          design().slots[s.id].photoId = p.id;
+          design().slots[s.id].zoom = 1;
+          design().slots[s.id].x = 0.5;
+          design().slots[s.id].y = 0.5;
           changed = true;
         }
       }
@@ -1297,10 +1902,10 @@
     if (!changed) {
       tpl.slots.forEach(function (s, idx) {
         var p = studio.tray[idx];
-        studio.state.slots[s.id].photoId = p ? p.id : null;
-        studio.state.slots[s.id].zoom = 1;
-        studio.state.slots[s.id].x = 0.5;
-        studio.state.slots[s.id].y = 0.5;
+        design().slots[s.id].photoId = p ? p.id : null;
+        design().slots[s.id].zoom = 1;
+        design().slots[s.id].x = 0.5;
+        design().slots[s.id].y = 0.5;
       });
     }
     studio.selected = null;
@@ -1324,7 +1929,7 @@
       color: studio.state.product === "card" ? "#2A2622" : "#ffffff",
       align: "center"
     };
-    studio.state.texts.push(t);
+    design().texts.push(t);
     studio.selected = { kind: "text", id: t.id };
     studio.cropping = null;
     renderChrome();
@@ -1434,20 +2039,20 @@
 
   function placePhotoInSlot(slotId, photoId) {
     pushHistory();
-    studio.state.slots[slotId].photoId = photoId;
-    studio.state.slots[slotId].zoom = 1;
-    studio.state.slots[slotId].x = 0.5;
-    studio.state.slots[slotId].y = 0.5;
-    studio.state.slots[slotId].rotation = 0;
-    studio.state.slots[slotId].flipH = false;
+    design().slots[slotId].photoId = photoId;
+    design().slots[slotId].zoom = 1;
+    design().slots[slotId].x = 0.5;
+    design().slots[slotId].y = 0.5;
+    design().slots[slotId].rotation = 0;
+    design().slots[slotId].flipH = false;
     studio.selected = { kind: "slot", id: slotId };
     studio.cropping = slotId;
     renderChrome();
     redrawPage();
   }
 
-  function layoutMetrics(pw, ph) {
-    var st = studio.state;
+  function layoutMetrics(pw, ph, page) {
+    var st = page || design() || {};
     var border = BORDERS.find(function (b) { return b.id === st.borderId; }) || BORDERS[0];
     var color = border.color === "custom" ? (st.borderColor || "#c4a36a") : border.color;
     var bw = (border.width || 0) * pw;
@@ -1477,19 +2082,23 @@
   }
 
   function redrawPage() {
-    if (!studio.stage || !studio.layer) return;
-    var layer = studio.layer;
+    var preview = inPreviewDraw();
+    var stage = preview ? renderCtx.stage : studio.stage;
+    var layer = preview ? renderCtx.layer : studio.layer;
+    if (!stage || !layer) return;
     layer.destroyChildren();
-    var st = studio.state;
-    var pw = studio.stage.width();
-    var ph = studio.stage.height();
+    var st = preview ? renderCtx.state : studio.state;
+    var pw = stage.width();
+    var ph = stage.height();
     var Konva = global.Konva;
-    var pad = studio.cropping ? Math.max(22, Math.round(Math.min(pw, ph) * 0.1)) : 0;
+    var pad = (!preview && studio.cropping) ? Math.max(22, Math.round(Math.min(pw, ph) * 0.1)) : 0;
     var contentW = Math.max(1, pw - pad * 2);
     var contentH = Math.max(1, ph - pad * 2);
     var layout = layoutMetrics(contentW, contentH);
 
-    if (st.product === "card" && st.side === "back") {
+    var pageData = design();
+    var blankBack = st.product === "card" && st.side === "back" && pageData && pageData.templateId === "blank" && !(pageData.stickers || []).length && !(pageData.texts || []).length;
+    if (blankBack) {
       if (pad) layer.add(new Konva.Rect({ x: 0, y: 0, width: pw, height: ph, fill: "#D9D1C7", listening: false }));
       var backGroup = pad ? new Konva.Group({ x: pad, y: pad }) : layer;
       if (pad) layer.add(backGroup);
@@ -1503,7 +2112,7 @@
       layer.add(new Konva.Rect({ x: 0, y: 0, width: pw, height: ph, fill: "#D9D1C7", listening: false }));
     }
 
-    var bg = BACKGROUNDS.find(function (b) { return b.id === st.backgroundId; }) || BACKGROUNDS[0];
+    var bg = BACKGROUNDS.find(function (b) { return b.id === pageData.backgroundId; }) || BACKGROUNDS[0];
     var page = new Konva.Rect({
       x: 0, y: 0, width: contentW, height: contentH,
       fill: bg.color,
@@ -1563,7 +2172,7 @@
     mount.add(clipGroup);
 
     var tpl = currentTemplate();
-    var cropId = studio.cropping;
+    var cropId = preview ? null : studio.cropping;
     tpl.slots.forEach(function (s) {
       if (s.id !== cropId) drawSlot(clipGroup, s, layout);
     });
@@ -1572,7 +2181,20 @@
       if (cropDef) drawSlot(clipGroup, cropDef, layout);
       drawCropChrome(clipGroup, cropDef, layout, pad);
     }
-    st.texts.forEach(function (t) { drawText(clipGroup, t, layout); });
+    drawBands(clipGroup, pageData, layout);
+    pageData.texts.forEach(function (t) { drawText(clipGroup, t, layout); });
+    var stickerGroup = new Konva.Group({
+      clipFunc: function (ctx) {
+        var rad = layout.radius;
+        ctx.beginPath();
+        if (studio.cropping) ctx.rect(-pad, -pad, pw, ph);
+        else if (typeof ctx.roundRect === "function") ctx.roundRect(0, 0, pageW, pageH, rad);
+        else ctx.rect(0, 0, pageW, pageH);
+        ctx.closePath();
+      }
+    });
+    mount.add(stickerGroup);
+    drawStickers(stickerGroup, layout, mount);
 
     layer.draw();
     updateWarn();
@@ -1581,7 +2203,7 @@
   function drawCardBack(layer, layout) {
     var Konva = global.Konva;
     var pw = layout.pw, ph = layout.ph;
-    var bg = BACKGROUNDS.find(function (b) { return b.id === studio.state.backgroundId; }) || BACKGROUNDS[0];
+    var bg = BACKGROUNDS.find(function (b) { return b.id === design().backgroundId; }) || BACKGROUNDS[0];
     var rect = new Konva.Rect({ x: 0, y: 0, width: pw, height: ph, fill: bg.color, cornerRadius: layout.radius, listening: false });
     layer.add(rect);
     if (bg.pattern) {
@@ -1604,7 +2226,7 @@
 
   function applyLooks(imageNode) {
     if (typeof global.Konva === "undefined" || !global.Konva.Filters) return;
-    var f = studio.state.filters || {};
+    var f = design().filters || {};
     var filters = [];
     if (f.brightness) filters.push(global.Konva.Filters.Brighten);
     if (f.contrast) filters.push(global.Konva.Filters.Contrast);
@@ -1669,12 +2291,27 @@
     return { x: x, y: y, scaleX: scale * (flipH ? -1 : 1), scaleY: scale, drawW: drawW, drawH: drawH, zoom: z };
   }
 
+
+  function drawBands(parent, page, layout) {
+    var Konva = global.Konva;
+    ((page && page.bands) || []).forEach(function (b) {
+      parent.add(new Konva.Rect({
+        x: (b.x || 0) * layout.pw,
+        y: (b.y || 0) * layout.ph,
+        width: (b.w || 1) * layout.pw,
+        height: (b.h || 0.2) * layout.ph,
+        fill: b.fill || "rgba(26,23,20,0.45)",
+        listening: false
+      }));
+    });
+  }
+
   function drawSlot(parent, def, layout) {
     var Konva = global.Konva;
     var r = slotRect(def, layout);
-    var slotState = studio.state.slots[def.id] || { photoId: null, zoom: 1, x: 0.5, y: 0.5, rotation: 0 };
-    var selected = studio.selected && studio.selected.kind === "slot" && studio.selected.id === def.id;
-    var cropping = !!(studio.cropping && studio.cropping === def.id);
+    var slotState = design().slots[def.id] || { photoId: null, zoom: 1, x: 0.5, y: 0.5, rotation: 0 };
+    var selected = !inPreviewDraw() && studio.selected && studio.selected.kind === "slot" && studio.selected.id === def.id;
+    var cropping = !!(!inPreviewDraw() && studio.cropping && studio.cropping === def.id);
     var group = new Konva.Group({
       x: r.x,
       y: r.y,
@@ -1693,7 +2330,7 @@
     }));
 
     if (!slotState.photoId) {
-      var label = r.w < 54 || r.h < 40 ? (r.w >= 22 && r.h >= 18 ? "+" : "") : "Drop a photo here";
+      var label = r.w < 54 || r.h < 40 ? (r.w >= 22 && r.h >= 18 ? "+" : "") : "Add photo";
       var fs = r.w < 54 || r.h < 40 ? Math.max(12, Math.min(18, Math.min(r.w, r.h) * 0.4)) : Math.max(10, Math.min(14, r.w * 0.06));
       group.add(new Konva.Text({
         x: 2,
@@ -1707,7 +2344,8 @@
         listening: false
       }));
     } else {
-      var photo = studio.tray.find(function (p) { return p.id === slotState.photoId; });
+      var tray = (inPreviewDraw() && renderCtx.tray) || studio.tray || [];
+      var photo = tray.find(function (p) { return p.id === slotState.photoId; });
       var img = photo && studio.images[photo.id];
       if (img) {
         var place = coverPlacement(img.naturalWidth, img.naturalHeight, r.w, r.h, slotState.zoom, slotState.x, slotState.y, slotState.rotation, slotState.flipH);
@@ -1877,7 +2515,7 @@
     var y = t.y * ph;
     var w = (t.w || 0.8) * pw;
     var size = Math.max(8, (t.fontSize || 0.04) * ph);
-    var selected = studio.selected && studio.selected.kind === "text" && studio.selected.id === t.id;
+    var selected = !inPreviewDraw() && studio.selected && studio.selected.kind === "text" && studio.selected.id === t.id;
     var node = new Konva.Text({
       x: x,
       y: y,
@@ -1930,12 +2568,24 @@
 
   function collectSoftPhotos() {
     var out = [];
-    if (!studio.state || (studio.state.product === "card" && studio.state.side === "back")) return out;
+    if (!studio.state) return out;
+    var stt = studio.state;
+    if (stt.product === "card") {
+      collectSoftOnPage(out, stt.front, "front");
+      if (isBackDesigned()) collectSoftOnPage(out, stt.back, "back");
+    } else {
+      collectSoftOnPage(out, stt, "front");
+    }
+    return out;
+  }
+
+  function collectSoftOnPage(out, page, side) {
+    if (!page) return;
     var inch = inches();
-    var tpl = currentTemplate();
-    var layout = layoutMetrics(1000, 1000 * (inch.h / inch.w));
+    var tpl = templatesFor(studio.state.product, side).find(function (t) { return t.id === page.templateId; }) || { slots: [] };
+    var layout = layoutMetrics(1000, 1000 * (inch.h / inch.w), page);
     tpl.slots.forEach(function (s) {
-      var st = studio.state.slots[s.id];
+      var st = page.slots[s.id];
       if (!st || !st.photoId) return;
       var photo = studio.tray.find(function (p) { return p.id === st.photoId; });
       if (!photo) return;
@@ -1949,10 +2599,9 @@
       var needH = slotInchH * DPI;
       if (visW < needW - 1 || visH < needH - 1) {
         var dpi = Math.floor(Math.min(visW / slotInchW, visH / slotInchH));
-        out.push({ id: s.id, dpi: dpi, inch: inch });
+        out.push({ id: s.id, side: side, dpi: dpi, inch: inch });
       }
     });
-    return out;
   }
 
   function updateWarn() {
@@ -1984,28 +2633,34 @@
 
   function usedPhotoCount() {
     var ids = {};
-    Object.keys(studio.state.slots).forEach(function (k) {
-      var id = studio.state.slots[k].photoId;
-      if (id) ids[id] = true;
-    });
+    function take(page) {
+      if (!page || !page.slots) return;
+      Object.keys(page.slots).forEach(function (k) {
+        var id = page.slots[k].photoId;
+        if (id) ids[id] = true;
+      });
+    }
+    if (studio.state && studio.state.product === "card") {
+      take(studio.state.front);
+      take(studio.state.back);
+    } else take(design());
     return Object.keys(ids).length;
   }
 
-  function exportFileName() {
+  function exportFileName(side) {
     var inch = inches();
     var kind = studio.state.product === "card" ? "card" : "print";
-    return "luma-" + kind + "-" + inch.w + "x" + inch.h + ".jpg";
+    var base = "luma-" + kind + "-" + inch.w + "x" + inch.h;
+    if (kind === "card" && isBackDesigned()) base += side === "back" ? "_back" : "_front";
+    return base + ".jpg";
   }
 
-  function exportDesign() {
-    studio.fontsReadyAtExport = false;
-    return ensureFontsLoaded().then(function () {
-      studio.fontsReadyAtExport = true;
-      return new Promise(function (resolve, reject) {
-      if (!studio.stage) return reject(new Error("Nothing to export"));
+  function snapshotSide(side, pxOverride) {
+    return new Promise(function (resolve, reject) {
+      if (!global.Konva) return reject(new Error("Nothing to export"));
       var prevSide = studio.state.side;
-      studio.state.side = "front";
-      var px = pagePixels(true);
+      studio.state.side = side || "front";
+      var px = pxOverride || pagePixels(true);
       var Konva = global.Konva;
       var container = document.createElement("div");
       container.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:" + px.w + "px;height:" + px.h + "px;";
@@ -2021,8 +2676,11 @@
       studio.layer = layer;
       studio.selected = null;
       studio.cropping = null;
+      studio._exporting = true;
       redrawPage();
-      requestAnimationFrame(function () {
+      waitForStickerImages().then(function () {
+        if (layer && typeof layer.draw === "function") layer.draw();
+        requestAnimationFrame(function () {
         try {
           stage.toBlob({
             mimeType: "image/jpeg",
@@ -2036,14 +2694,15 @@
               studio.state.side = prevSide;
               stage.destroy();
               container.remove();
-              if (savedStage) redrawPage();
+              studio._exporting = false;
               if (!blob) return reject(new Error("Export failed"));
-              var file = new File([blob], exportFileName(), { type: "image/jpeg" });
+              var file = new File([blob], exportFileName(side || "front"), { type: "image/jpeg" });
               var url = URL.createObjectURL(blob);
               resolve({ file: file, url: url, width: px.w, height: px.h });
             }
           });
         } catch (err) {
+          studio._exporting = false;
           studio.stage = savedStage;
           studio.layer = savedLayer;
           studio.selected = savedSelected;
@@ -2051,11 +2710,58 @@
           studio.state.side = prevSide;
           stage.destroy();
           container.remove();
-          if (savedStage) redrawPage();
           reject(err);
         }
       });
+      }).catch(function (err) {
+        studio._exporting = false;
+        studio.stage = savedStage;
+        studio.layer = savedLayer;
+        studio.selected = savedSelected;
+        studio.cropping = savedCrop;
+        studio.state.side = prevSide;
+        try { stage.destroy(); } catch (e) {}
+        if (container && container.parentNode) container.remove();
+        reject(err);
+      });
     });
+  }
+
+  function exportDesign() {
+    studio.fontsReadyAtExport = false;
+    return ensureFontsLoaded().then(function () {
+      studio.fontsReadyAtExport = true;
+      var prevSide = studio.state && studio.state.side;
+      var prevSel = studio.selected;
+      var prevCrop = studio.cropping;
+      studio.selected = null;
+      studio.cropping = null;
+      return snapshotSide("front").then(function (front) {
+        var result = { file: front.file, url: front.url, width: front.width, height: front.height };
+        if (studio.state && studio.state.product === "card" && isBackDesigned()) {
+          return snapshotSide("back").then(function (back) {
+            result.backFile = back.file;
+            result.backUrl = back.url;
+            result.backWidth = back.width;
+            result.backHeight = back.height;
+            result.doubleSided = true;
+            return result;
+          });
+        }
+        return result;
+      }).then(function (result) {
+        studio.state.side = prevSide;
+        studio.selected = prevSel;
+        studio.cropping = prevCrop;
+        if (studio.stage) redrawPage();
+        return result;
+      }).catch(function (err) {
+        if (studio.state) studio.state.side = prevSide;
+        studio.selected = prevSel;
+        studio.cropping = prevCrop;
+        if (studio.stage) redrawPage();
+        throw err;
+      });
     });
   }
 
@@ -2076,10 +2782,40 @@
     if (dialog) dialog.hidden = true;
   }
 
+  function pageHasEmptySlots(page, product, side) {
+    if (!page) return false;
+    var tpl = templatesFor(product, side).find(function (t) { return t.id === page.templateId; });
+    if (!tpl || !tpl.slots.length) return false;
+    return tpl.slots.some(function (s) { return !page.slots[s.id] || !page.slots[s.id].photoId; });
+  }
+
+  function anyEmptySlots() {
+    var st = studio.state;
+    if (!st) return false;
+    if (st.product !== "card") return pageHasEmptySlots(st, "photo", "front");
+    if (pageHasEmptySlots(st.front, "card", "front")) return true;
+    if (isBackDesigned()) return pageHasEmptySlots(st.back, "card", "back");
+    return false;
+  }
+
+  function attachExportFields(result, out) {
+    result.file = out.file;
+    result.previewUrl = out.url;
+    result.width = out.width;
+    result.height = out.height;
+    if (out.doubleSided) {
+      result.backFile = out.backFile;
+      result.backUrl = out.backUrl;
+      result.backWidth = out.backWidth;
+      result.backHeight = out.backHeight;
+      result.doubleSided = true;
+    }
+    return result;
+  }
+
   function addToCart() {
     if (studio.exporting) return;
-    var empty = currentTemplate().slots.some(function (s) { return !studio.state.slots[s.id].photoId; });
-    if (empty && !confirm("Some photo slots are empty. Add this design to your cart anyway?")) return;
+    if (anyEmptySlots() && !confirm("Some photo slots are empty. Add this design to your cart anyway?")) return;
     if (collectSoftPhotos().length) {
       showLowResConfirm();
       return;
@@ -2099,11 +2835,7 @@
       if (studio.state.product === "photo" && usedPhotoCount() <= 1 && ["bleed", "bordered", "caption", "polaroid"].indexOf(currentTemplate().id) !== -1 && studio.opts.existingLine) {
         designed = false;
       }
-      var result = {
-        file: out.file,
-        previewUrl: out.url,
-        width: out.width,
-        height: out.height,
+      var result = attachExportFields({
         product: studio.state.product,
         sizeKey: studio.state.sizeKey,
         type: studio.state.product === "card" ? "invitations" : (studio.opts.type || "photos"),
@@ -2114,7 +2846,7 @@
         sourcePhotos: studio.tray.slice(),
         state: clone(studio.state),
         acceptedLowRes: !!studio.acceptedLowRes
-      };
+      }, out);
       studio.dirty = false;
       studio.exporting = false;
       btn.disabled = false;
@@ -2128,6 +2860,396 @@
       btn.textContent = "Add to cart";
       alert("Could not prepare the print file. " + (err && err.message ? err.message : "Try again."));
     });
+  }
+
+
+  function designTemplateById(id) {
+    return (global.LUMA_DESIGN_TEMPLATES || []).find(function (t) { return t.id === id; }) || null;
+  }
+
+  function templateMetaLabel(def) {
+    var cat = def.category === "holiday" ? "Holiday card" : (def.category === "celebration" ? "Announcement" : "Photo print");
+    var size = String(def.sizeKey || "").replace(" (Pack of 25)", " pack");
+    return cat + " · " + size;
+  }
+
+  function paintPage(page, style, layoutId, product, side) {
+    if (!page || !style) return page;
+    if (layoutId && layoutId !== page.templateId) {
+      var rebuilt = pageFromTemplate(product, layoutId, side);
+      page.templateId = rebuilt.templateId;
+      page.slots = rebuilt.slots;
+    }
+    if (style.backgroundId) page.backgroundId = style.backgroundId;
+    if (style.borderId) page.borderId = style.borderId;
+    if (style.borderColor) page.borderColor = style.borderColor;
+    if (style.radius != null) page.radius = style.radius;
+    page.bands = style.bands ? clone(style.bands) : [];
+    if (style.texts) {
+      page.texts = style.texts.map(function (t) {
+        return {
+          id: t.id,
+          role: t.role || "text",
+          text: t.text == null ? "" : t.text,
+          x: t.x,
+          y: t.y,
+          w: t.w,
+          fontId: t.fontId,
+          fontSize: t.fontSize,
+          color: t.color,
+          align: t.align || "center",
+          backdrop: t.backdrop
+        };
+      });
+    }
+    page.stickers = (style.stickers || []).map(function (sticker, i) {
+      return {
+        id: uid("stk"),
+        type: sticker.type,
+        x: sticker.x,
+        y: sticker.y,
+        scale: sticker.scale || 0.22,
+        rotation: sticker.rotation || 0,
+        flipH: !!sticker.flipH,
+        tint: sticker.tint,
+        z: sticker.z != null ? sticker.z : i
+      };
+    });
+    return page;
+  }
+
+  function stateFromDesignTemplate(def) {
+    var st = defaultState({
+      product: def.product,
+      sizeKey: def.sizeKey,
+      templateId: def.front && def.front.layoutId
+    });
+    if (def.product === "card") {
+      paintPage(st.front, def.front, def.front && def.front.layoutId, "card", "front");
+      if (def.back) paintPage(st.back, def.back, def.back.layoutId, "card", "back");
+    } else {
+      paintPage(st, def.front, def.front && def.front.layoutId, "photo", "front");
+    }
+    st.designTemplateId = def.id;
+    st.side = "front";
+    return st;
+  }
+
+  function applyDesignTemplate(id) {
+    var def = designTemplateById(id);
+    if (!def || !studio.state) return false;
+    pushHistory();
+    studio.state = stateFromDesignTemplate(def);
+    studio.selected = null;
+    studio.cropping = null;
+    hideTemplatePreview();
+    renderChrome();
+    rebuildStage();
+    if (studio.tray.length) autoFill({ silent: true });
+    if (isPhoneStudio()) setMobileTab("photos");
+    return true;
+  }
+
+  function pagePixelsForSize(sizeKey, maxEdge) {
+    var inch = parseInches(sizeKey);
+    var scale = (maxEdge || 400) / Math.max(inch.w, inch.h);
+    return { w: Math.max(1, Math.round(inch.w * scale)), h: Math.max(1, Math.round(inch.h * scale)), inch: inch };
+  }
+
+  function ensureSamplePhotos() {
+    if (studio._sampleReady) return studio._sampleReady;
+    var urls = global.LUMA_TEMPLATE_SAMPLES || [];
+    studio._sampleReady = Promise.all(urls.map(function (url, i) {
+      return new Promise(function (resolve) {
+        var img = new Image();
+        img.onload = function () {
+          var photo = {
+            id: "sample-" + i,
+            file: null,
+            url: url,
+            name: "Sample " + (i + 1),
+            width: img.naturalWidth,
+            height: img.naturalHeight,
+            sample: true
+          };
+          studio.images[photo.id] = img;
+          resolve(photo);
+        };
+        img.onerror = function () { resolve(null); };
+        img.src = url;
+      });
+    })).then(function (photos) {
+      studio._sampleTray = photos.filter(Boolean);
+      return studio._sampleTray;
+    });
+    return studio._sampleReady;
+  }
+
+  function samplesForTemplate(def, samples) {
+    if (!samples || !samples.length) return [];
+    if (def && def.samples && def.samples.length) {
+      var picked = def.samples.map(function (name) {
+        return samples.find(function (p) { return p.url && p.url.indexOf(name) !== -1; });
+      }).filter(Boolean);
+      if (picked.length) {
+        var rest = samples.filter(function (p) { return picked.indexOf(p) === -1; });
+        return picked.concat(rest);
+      }
+    }
+    return samples;
+  }
+
+  function fillStateWithSamples(st, samples, def) {
+    samples = samplesForTemplate(def, samples);
+    if (!samples || !samples.length) return;
+    function fill(page, product, side) {
+      if (!page) return;
+      var tpl = templatesFor(product, side).find(function (t) { return t.id === page.templateId; });
+      if (!tpl) return;
+      tpl.slots.forEach(function (s, i) {
+        var p = samples[i % samples.length];
+        if (!page.slots[s.id]) page.slots[s.id] = { photoId: null, zoom: 1, x: 0.5, y: 0.5, rotation: 0 };
+        page.slots[s.id].photoId = p.id;
+        page.slots[s.id].zoom = 1;
+        page.slots[s.id].x = 0.5;
+        page.slots[s.id].y = 0.5;
+      });
+    }
+    if (st.product === "card") {
+      fill(st.front, "card", "front");
+      if (st.back) fill(st.back, "card", "back");
+    } else fill(st, "photo", "front");
+  }
+
+  var templatePreviewQueue = Promise.resolve();
+
+  function renderTemplatePreview(id, opts) {
+    opts = opts || {};
+    var key = id + ":" + (opts.side || "front") + ":" + (opts.maxEdge || 400) + ":" + (opts.samples === false ? "e" : "s");
+    studio._tplThumbCache = studio._tplThumbCache || {};
+    if (studio._tplThumbCache[key]) return Promise.resolve(studio._tplThumbCache[key]);
+    templatePreviewQueue = templatePreviewQueue.then(function () {
+      return renderTemplatePreviewNow(id, opts, key);
+    });
+    return templatePreviewQueue;
+  }
+
+  function renderTemplatePreviewNow(id, opts, key) {
+    var def = designTemplateById(id);
+    if (!def) return Promise.reject(new Error("Unknown template"));
+    return ensureFontsLoaded().then(function () {
+      return opts.samples === false ? [] : ensureSamplePhotos();
+    }).then(function (samples) {
+      return new Promise(function (resolve, reject) {
+        if (!global.Konva) return reject(new Error("Nothing to export"));
+        var st = stateFromDesignTemplate(def);
+        if (opts.samples !== false) fillStateWithSamples(st, samples, def);
+        st.side = opts.side || "front";
+        var px = pagePixelsForSize(def.sizeKey, opts.maxEdge || 400);
+        var Konva = global.Konva;
+        var container = document.createElement("div");
+        container.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:" + px.w + "px;height:" + px.h + "px;";
+        document.body.appendChild(container);
+        var stage = new Konva.Stage({ container: container, width: px.w, height: px.h });
+        var layer = new Konva.Layer();
+        stage.add(layer);
+        var prevCtx = renderCtx;
+        var prevExporting = studio._exporting;
+        renderCtx = {
+          state: st,
+          side: st.side,
+          stage: stage,
+          layer: layer,
+          tray: opts.samples === false ? [] : (samples || []).slice()
+        };
+        studio._exporting = true;
+        function cleanup(err) {
+          renderCtx = prevCtx;
+          studio._exporting = prevExporting;
+          try { stage.destroy(); } catch (e) {}
+          if (container && container.parentNode) container.remove();
+          if (err) reject(err);
+        }
+        function drawPreview() {
+          renderCtx.drawing = true;
+          try { redrawPage(); }
+          finally { renderCtx.drawing = false; }
+        }
+        try { drawPreview(); } catch (err) {
+          cleanup(err);
+          return;
+        }
+        waitForStickerImages().then(function () {
+          try { drawPreview(); } catch (err) { cleanup(err); return; }
+          if (layer && typeof layer.draw === "function") layer.draw();
+          requestAnimationFrame(function () {
+            try {
+              stage.toBlob({
+                mimeType: "image/jpeg",
+                quality: 0.92,
+                pixelRatio: 1,
+                callback: function (blob) {
+                  cleanup();
+                  if (!blob) return reject(new Error("Preview failed"));
+                  var url = URL.createObjectURL(blob);
+                  var reader = new FileReader();
+                  reader.onload = function () {
+                    var result = { url: url, dataUrl: reader.result, width: px.w, height: px.h, blob: blob };
+                    studio._tplThumbCache[key] = result;
+                    resolve(result);
+                  };
+                  reader.onerror = function () {
+                    resolve({ url: url, dataUrl: "", width: px.w, height: px.h, blob: blob });
+                  };
+                  reader.readAsDataURL(blob);
+                }
+              });
+            } catch (err) {
+              cleanup(err);
+            }
+          });
+        }).catch(cleanup);
+      });
+    });
+  }
+
+  function bindTemplateDom(root) {
+    root.querySelector("#ls-tpl-filters").addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-tpl-filter]");
+      if (!btn) return;
+      studio.tplFilter = btn.getAttribute("data-tpl-filter");
+      studio._tplGridBuilt = false;
+      syncTemplateChrome();
+    });
+    root.querySelector("#ls-tpl-grid").addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-design-template]");
+      if (!btn) return;
+      openTemplatePreview(btn.getAttribute("data-design-template"));
+    });
+    root.querySelector("#ls-tpl-preview-close").addEventListener("click", hideTemplatePreview);
+    root.querySelector("#ls-tpl-preview").addEventListener("click", function (e) {
+      if (e.target && e.target.id === "ls-tpl-preview") hideTemplatePreview();
+    });
+    root.querySelector("#ls-tpl-use").addEventListener("click", function () {
+      if (studio.tplPreviewId) applyDesignTemplate(studio.tplPreviewId);
+    });
+    root.querySelector("#ls-tpl-preview-sides").addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-preview-side]");
+      if (!btn || !studio.tplPreviewId) return;
+      showPreviewSide(btn.getAttribute("data-preview-side"));
+    });
+  }
+
+  function syncTemplateChrome() {
+    var root = studio.root;
+    if (!root) return;
+    var filters = root.querySelector("#ls-tpl-filters");
+    var grid = root.querySelector("#ls-tpl-grid");
+    if (!filters || !grid) return;
+    var groups = global.LUMA_TEMPLATE_GROUPS || [
+      { id: "all", label: "All" },
+      { id: "holiday", label: "Holiday" },
+      { id: "prints", label: "Prints" },
+      { id: "celebration", label: "Celebration" }
+    ];
+    var filter = studio.tplFilter || "all";
+    if (!studio._tplFiltersBuilt) {
+      filters.innerHTML = "";
+      groups.forEach(function (g) {
+        filters.appendChild(el("button", {
+          type: "button",
+          "data-tpl-filter": g.id,
+          text: g.label,
+          "aria-selected": "false"
+        }));
+      });
+      studio._tplFiltersBuilt = true;
+    }
+    filters.querySelectorAll("[data-tpl-filter]").forEach(function (b) {
+      var on = b.getAttribute("data-tpl-filter") === filter;
+      b.classList.toggle("is-on", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    if (studio._tplGridBuilt && studio._tplGridFilter === filter) {
+      grid.querySelectorAll("[data-design-template]").forEach(function (b) {
+        b.classList.toggle("is-on", !!(studio.state && studio.state.designTemplateId === b.getAttribute("data-design-template")));
+      });
+      return;
+    }
+    grid.innerHTML = "";
+    var list = (global.LUMA_DESIGN_TEMPLATES || []).filter(function (t) {
+      return filter === "all" || t.category === filter;
+    });
+    list.forEach(function (t) {
+      var bg = BACKGROUNDS.find(function (b) { return b.id === (t.front && t.front.backgroundId); });
+      var card = el("button", {
+        type: "button",
+        class: "ls-tpl-card" + (studio.state && studio.state.designTemplateId === t.id ? " is-on" : ""),
+        "data-design-template": t.id,
+        "aria-label": t.name
+      });
+      var thumb = el("span", { class: "ls-tpl-thumb" });
+      thumb.style.background = (bg && bg.color) || "#FAF7F2";
+      var img = el("img", { alt: "" });
+      img.hidden = true;
+      thumb.appendChild(img);
+      card.appendChild(thumb);
+      card.appendChild(el("span", { class: "ls-tpl-name", text: t.name }));
+      card.appendChild(el("span", { class: "ls-tpl-meta", text: templateMetaLabel(t) }));
+      grid.appendChild(card);
+      renderTemplatePreview(t.id, { side: "front", maxEdge: 360 }).then(function (out) {
+        if (!out || !img.isConnected) return;
+        img.src = out.dataUrl || out.url;
+        img.hidden = false;
+      }).catch(function () { /* leave color block */ });
+    });
+    studio._tplGridBuilt = true;
+    studio._tplGridFilter = filter;
+  }
+
+  function openTemplatePreview(id) {
+    var def = designTemplateById(id);
+    var root = studio.root;
+    if (!def || !root) return;
+    studio.tplPreviewId = id;
+    studio.tplPreviewSide = "front";
+    root.querySelector("#ls-tpl-preview-title").textContent = def.name;
+    root.querySelector("#ls-tpl-preview-desc").textContent = def.description || "";
+    root.querySelector("#ls-tpl-preview-meta").textContent = templateMetaLabel(def);
+    var sides = root.querySelector("#ls-tpl-preview-sides");
+    sides.hidden = !(def.product === "card" && def.back);
+    sides.querySelectorAll("[data-preview-side]").forEach(function (b) {
+      b.classList.toggle("is-on", b.getAttribute("data-preview-side") === "front");
+    });
+    var img = root.querySelector("#ls-tpl-preview-img");
+    img.removeAttribute("src");
+    img.alt = def.name + " preview";
+    root.querySelector("#ls-tpl-preview").hidden = false;
+    showPreviewSide("front");
+  }
+
+  function showPreviewSide(side) {
+    var def = designTemplateById(studio.tplPreviewId);
+    var root = studio.root;
+    if (!def || !root) return;
+    studio.tplPreviewSide = side || "front";
+    root.querySelectorAll("#ls-tpl-preview-sides [data-preview-side]").forEach(function (b) {
+      b.classList.toggle("is-on", b.getAttribute("data-preview-side") === studio.tplPreviewSide);
+    });
+    var img = root.querySelector("#ls-tpl-preview-img");
+    renderTemplatePreview(def.id, { side: studio.tplPreviewSide, maxEdge: 900 }).then(function (out) {
+      if (!out || studio.tplPreviewId !== def.id) return;
+      img.src = out.dataUrl || out.url;
+    }).catch(function () {});
+  }
+
+  function hideTemplatePreview() {
+    var root = studio.root;
+    studio.tplPreviewId = null;
+    if (root) {
+      var box = root.querySelector("#ls-tpl-preview");
+      if (box) box.hidden = true;
+    }
   }
 
   function openStudio(opts) {
@@ -2147,6 +3269,7 @@
     studio.cropping = null;
     studio.acceptedLowRes = false;
     studio.mobileTab = "layout";
+    studio.tplFilter = studio.tplFilter || "all";
     studio.dirty = false;
     studio.exporting = false;
     var product = opts.product || "photo";
@@ -2160,16 +3283,18 @@
     studio.open = true;
     studio.root.hidden = false;
     document.body.classList.add("ls-open");
-    setMobileTab("layout", { force: true, skipEnter: true });
+    var fresh = !opts.state && !(opts.photos && opts.photos.length);
+    setMobileTab(fresh ? "templates" : "layout", { force: true, skipEnter: true });
     renderChrome();
     rebuildStage();
+    syncTemplateChrome();
     scheduleStudioLayout();
     ensureFontsLoaded().then(function () {
       if (studio.open && studio.stage) redrawPage();
     });
 
     if (opts.state) {
-      studio.state = clone(opts.state);
+      studio.state = normalizeState(clone(opts.state));
       if (opts.sizeKey) studio.state.sizeKey = opts.sizeKey;
       studio.state.side = "front";
       renderChrome();
@@ -2188,11 +3313,7 @@
           if (studio.state.product === "photo" && usedPhotoCount() <= 1 && ["bleed", "bordered", "caption", "polaroid"].indexOf(currentTemplate().id) !== -1 && studio.opts && studio.opts.existingLine) {
             designed = false;
           }
-          var result = {
-            file: out.file,
-            previewUrl: out.url,
-            width: out.width,
-            height: out.height,
+          var result = attachExportFields({
             product: studio.state.product,
             sizeKey: studio.state.sizeKey,
             type: studio.state.product === "card" ? "invitations" : ((studio.opts && studio.opts.type) || "photos"),
@@ -2203,7 +3324,7 @@
             sourcePhotos: studio.tray.slice(),
             state: clone(studio.state),
             acceptedLowRes: !!studio.acceptedLowRes
-          };
+          }, out);
           var onDone = studio.opts && studio.opts.onDone;
           closeStudio(true);
           if (typeof onDone === "function") onDone(result);
@@ -2219,7 +3340,7 @@
         if (opts.state) {
           renderChrome();
           rebuildStage();
-        } else if (studio.tray.length && currentTemplate().slots[0] && !studio.state.slots[currentTemplate().slots[0].id].photoId) {
+        } else if (studio.tray.length && currentTemplate().slots[0] && !design().slots[currentTemplate().slots[0].id].photoId) {
           autoFill({ silent: true });
         } else {
           renderTray();
@@ -2244,7 +3365,25 @@
     fonts: function () { return FONTS.slice(); },
     templatesFor: templatesFor,
     ensureFontsLoaded: ensureFontsLoaded,
-    getState: function () { return studio.state ? clone(studio.state) : null; },
+    getState: function () {
+      if (!studio.state) return null;
+      var st = clone(studio.state);
+      if (st.product === "card") {
+        var page = st.side === "back" ? st.back : st.front;
+        if (page) {
+          st.templateId = page.templateId;
+          st.backgroundId = page.backgroundId;
+          st.borderId = page.borderId;
+          st.borderColor = page.borderColor;
+          st.radius = page.radius;
+          st.slots = page.slots;
+          st.texts = page.texts;
+          st.filters = page.filters;
+          st.stickers = page.stickers;
+        }
+      }
+      return st;
+    },
     currentTemplate: function () { return studio.state ? currentTemplate() : null; },
     exportDesign: exportDesign,
     fontsReadyAtExport: function () { return !!studio.fontsReadyAtExport; },
@@ -2253,6 +3392,36 @@
     softPhotos: function () { return collectSoftPhotos(); },
     twoPhotoLayoutFor: twoPhotoIdForSize,
     mobileTab: function () { return studio.mobileTab || "layout"; },
-    setMobileTab: setMobileTab
+    setMobileTab: setMobileTab,
+    changeSide: changeSide,
+    isBackDesigned: function () { return isBackDesigned(); },
+    isDoubleSided: function () { return isBackDesigned(); },
+    addSticker: addSticker,
+    stickers: function () { return stickerList().map(function (s) { return { id: s.id, group: s.group, name: s.name }; }); },
+    designTemplates: function () {
+      return (global.LUMA_DESIGN_TEMPLATES || []).map(function (t) {
+        var front = t.front || {};
+        var slots = 0;
+        try {
+          var layout = templatesFor(t.product, "front").find(function (l) { return l.id === front.layoutId; });
+          slots = layout ? layout.slots.length : 0;
+        } catch (e) { slots = 0; }
+        return {
+          id: t.id,
+          name: t.name,
+          category: t.category,
+          product: t.product,
+          sizeKey: t.sizeKey,
+          description: t.description,
+          photoCount: slots,
+          hasBack: !!(t.product === "card" && t.back)
+        };
+      });
+    },
+    applyDesignTemplate: applyDesignTemplate,
+    renderTemplatePreview: renderTemplatePreview,
+    templateSampleUrls: function () { return (global.LUMA_TEMPLATE_SAMPLES || []).slice(); },
+    openTemplatePreview: openTemplatePreview,
+    hideTemplatePreview: hideTemplatePreview
   };
 })(window);
