@@ -65,6 +65,11 @@ test.after(async () => {
   if (staticServer) staticServer.kill();
 });
 
+
+async function waitForStudio(page) {
+  await page.waitForFunction(() => window.LumaStudio && document.querySelector('#luma-studio') && !document.querySelector('#luma-studio').hidden, { timeout: 45000 });
+}
+
 async function pageAt(width, height, url) {
   const page = await browser.newPage();
   page.on('pageerror', err => { page.__errors = (page.__errors || []).concat(String(err)); });
@@ -740,17 +745,21 @@ test('the design studio opens from Customize and from Design your own card', { t
     card: !!document.querySelector('#open-studio-card'),
     photo: !!document.querySelector('#open-studio-photo'),
     konva: typeof Konva !== 'undefined',
-    studio: typeof LumaStudio !== 'undefined'
+    studio: typeof LumaStudio !== 'undefined',
+    eagerScripts: [...document.scripts].some(s => /konva|studio-stickers|studio-templates|design-studio/.test(s.getAttribute('src') || ''))
   }));
   assert.equal(launch.card, true);
   assert.equal(launch.photo, true);
-  assert.equal(launch.konva, true);
-  assert.equal(launch.studio, true);
+  assert.equal(launch.konva, false, 'studio scripts must not load until the tools are opened');
+  assert.equal(launch.studio, false, 'studio scripts must not load until the tools are opened');
+  assert.equal(launch.eagerScripts, false);
   await (await desktop.$('#files')).uploadFile(photoPath);
   await desktop.waitForSelector('.customize-btn');
   await desktop.click('.customize-btn');
+  await waitForStudio(desktop);
   await desktop.waitForSelector('#luma-studio:not([hidden])');
   await desktop.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
+  await desktop.waitForFunction(() => document.querySelectorAll('.ls-tray-item').length >= 1, { timeout: 30000 });
   const openPhoto = await desktop.evaluate(() => ({
     title: document.querySelector('.ls-title').textContent,
     tray: document.querySelectorAll('.ls-tray-item').length,
@@ -790,6 +799,7 @@ test('the design studio opens from Customize and from Design your own card', { t
   const mobile = await pageAt(390, 844, `http://127.0.0.1:${PORT}/order.html`);
   await mobile.waitForSelector('#open-studio-card');
   await mobile.click('#open-studio-card');
+  await waitForStudio(mobile);
   await mobile.waitForSelector('#luma-studio:not([hidden])');
   const mobileUi = await mobile.evaluate(() => {
     const tools = document.querySelector('.ls-tools');
@@ -813,6 +823,7 @@ test('a low-resolution photo shows a sharpness warning in the studio', { timeout
   await (await page.$('#files')).uploadFile(pngPath);
   await page.waitForSelector('.customize-btn');
   await page.click('.customize-btn');
+  await waitForStudio(page);
   await page.waitForSelector('#luma-studio:not([hidden])');
   await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas') && document.querySelectorAll('.ls-tray-item').length);
   await page.waitForFunction(() => {
@@ -855,6 +866,7 @@ test('a ten-photo layout can auto-fill every slot on a print and a card', { time
   await (await page.$('#files')).uploadFile(...paths);
   await page.waitForSelector('.customize-btn');
   await page.click('.customize-btn');
+  await waitForStudio(page);
   await page.waitForSelector('#luma-studio:not([hidden])');
   await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
   const clicked = await page.evaluate(() => {
@@ -889,6 +901,7 @@ test('a ten-photo layout can auto-fill every slot on a print and a card', { time
   await page.waitForSelector('#luma-studio[hidden]');
 
   await page.click('#open-studio-card');
+  await waitForStudio(page);
   await page.waitForSelector('#luma-studio:not([hidden])');
   await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
   const cardClicked = await page.evaluate(() => {
@@ -922,6 +935,7 @@ test('a ten-photo layout can auto-fill every slot on a print and a card', { time
 test('the font picker shows typefaces and export waits until fonts are loaded', { timeout: 180000 }, async () => {
   const page = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/order.html`);
   await page.click('#open-studio-card');
+  await waitForStudio(page);
   await page.waitForSelector('#luma-studio:not([hidden])');
   await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
   await page.click('#ls-add-text');
@@ -990,6 +1004,7 @@ test('crop mode opens on a photo with a visible frame, zoom, and fit/fill contro
   await (await page.$('#files')).uploadFile(photoPath);
   await page.waitForSelector('.customize-btn');
   await page.click('.customize-btn');
+  await waitForStudio(page);
   await page.waitForSelector('#luma-studio:not([hidden])');
   await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
   await page.waitForFunction(() => window.LumaStudio && LumaStudio.inCropMode && LumaStudio.inCropMode());
@@ -1091,6 +1106,7 @@ test('a low-res photo can still be added to the cart after confirming Order anyw
   await (await page.$('#files')).uploadFile(pngPath);
   await page.waitForSelector('.customize-btn');
   await page.click('.customize-btn');
+  await waitForStudio(page);
   await page.waitForSelector('#luma-studio:not([hidden])');
   await page.waitForFunction(() => {
     const w = document.querySelector('.ls-warn');
@@ -1154,6 +1170,7 @@ test('two-photo layouts auto-orient to the print, auto-fill, and support crop mo
   await (await page.$('#files')).uploadFile(a, b);
   await page.waitForSelector('.customize-btn');
   await page.click('.customize-btn');
+  await waitForStudio(page);
   await page.waitForSelector('#luma-studio:not([hidden])');
   await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
   const orient = await page.evaluate(() => ({
@@ -1328,6 +1345,7 @@ test('the phone studio uses a bottom tab bar and keeps Add to cart on screen', {
   await (await page.$('#files')).uploadFile(photoPath);
   await page.waitForSelector('.customize-btn');
   await page.click('.customize-btn');
+  await waitForStudio(page);
   await page.waitForSelector('#luma-studio:not([hidden])');
   await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
   await delay(300);
@@ -1398,6 +1416,7 @@ test('the phone studio uses a bottom tab bar and keeps Add to cart on screen', {
   await (await desktop.$('#files')).uploadFile(photoPath);
   await desktop.waitForSelector('.customize-btn');
   await desktop.click('.customize-btn');
+  await waitForStudio(desktop);
   await desktop.waitForSelector('#luma-studio:not([hidden])');
   await desktop.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
   await delay(200);
@@ -1433,6 +1452,7 @@ test('holiday cards can be designed on the back and export two print files', { t
   page.on('dialog', d => d.accept());
   await page.waitForSelector('#open-studio-card');
   await page.click('#open-studio-card');
+  await waitForStudio(page);
   await page.waitForSelector('#luma-studio:not([hidden])');
   await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
   const nav = await page.evaluate(() => {
@@ -1529,6 +1549,7 @@ test('holiday cards can be designed on the back and export two print files', { t
   phone.on('dialog', d => d.dismiss());
   await phone.waitForSelector('#open-studio-card');
   await phone.click('#open-studio-card');
+  await waitForStudio(phone);
   await phone.waitForSelector('#luma-studio:not([hidden])');
   await phone.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
   await delay(300);
@@ -1572,6 +1593,7 @@ test('stickers can be added, moved, undone, and exported at print resolution', {
   const desktop = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/order.html`);
   desktop.on('dialog', d => d.dismiss());
   await desktop.click('#open-studio-card');
+  await waitForStudio(desktop);
   await desktop.waitForSelector('#luma-studio:not([hidden])');
   await desktop.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
   const catalog = await desktop.evaluate(() => LumaStudio.stickers());
@@ -1672,6 +1694,7 @@ test('stickers can be added, moved, undone, and exported at print resolution', {
   const phone = await pageAt(390, 844, `http://127.0.0.1:${PORT}/order.html`);
   phone.on('dialog', d => d.dismiss());
   await phone.click('#open-studio-card');
+  await waitForStudio(phone);
   await phone.waitForSelector('#luma-studio:not([hidden])');
   await phone.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
   await delay(200);
@@ -1715,6 +1738,7 @@ test('a design template loads, accepts photos and text edits, and exports', { ti
   const desktop = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/order.html`);
   desktop.on('dialog', d => d.dismiss());
   await desktop.click('#open-studio-card');
+  await waitForStudio(desktop);
   await desktop.waitForSelector('#luma-studio:not([hidden])');
   await desktop.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
   const catalog = await desktop.evaluate(() => LumaStudio.designTemplates());
@@ -1831,6 +1855,7 @@ test('a design template loads, accepts photos and text edits, and exports', { ti
   const phone = await pageAt(390, 844, `http://127.0.0.1:${PORT}/order.html`);
   phone.on('dialog', d => d.dismiss());
   await phone.click('#open-studio-card');
+  await waitForStudio(phone);
   await phone.waitForSelector('#luma-studio:not([hidden])');
   await phone.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
   await delay(200);
@@ -1858,3 +1883,165 @@ test('a design template loads, accepts photos and text edits, and exports', { ti
   await phone.screenshot({ path: '/workspace/editor-shots/phone-templates.png', fullPage: false });
   await phone.close();
 });
+
+
+function writeLargeJpeg(file, w, h, seed) {
+  const { spawnSync } = require('child_process');
+  const r = spawnSync('python3', ['-c',
+    'from PIL import Image; import sys\n'
+    + 'w,h,s=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3])\n'
+    + "im=Image.new('RGB',(w,h))\n"
+    + 'pix=im.load()\n'
+    + 'for y in range(0,h,8):\n'
+    + '  for x in range(0,w,8):\n'
+    + '    c=((x*17+s)%256,(y*11+s*3)%256,((x+y+s)*5)%256)\n'
+    + '    for dy in range(8):\n'
+    + '      if y+dy>=h: break\n'
+    + '      for dx in range(8):\n'
+    + '        if x+dx>=w: break\n'
+    + '        pix[x+dx,y+dy]=c\n'
+    + "im.save(sys.argv[4],'JPEG',quality=85)\n",
+    String(w), String(h), String(seed), file], { encoding: 'utf8' });
+  if (r.status !== 0) throw new Error('jpeg write failed: ' + (r.stderr || r.stdout));
+}
+
+function memInfo() {
+  const m = performance.memory || {}
+  const canvases = [...document.querySelectorAll('canvas')]
+  const pixels = canvases.reduce((n, c) => n + (c.width * c.height), 0)
+  return {
+    used: m.usedJSHeapSize || 0,
+    total: m.totalJSHeapSize || 0,
+    limit: m.jsHeapSizeLimit || 0,
+    canvases: canvases.length,
+    canvasPixels: pixels
+  }
+}
+
+test('the order form stays usable without loading the design studio', { timeout: 120000 }, async () => {
+  const page = await pageAt(390, 844, `http://127.0.0.1:${PORT}/order.html`)
+  const info = await page.evaluate(() => ({
+    studio: typeof LumaStudio !== 'undefined',
+    konva: typeof Konva !== 'undefined',
+    upload: !!document.querySelector('#files'),
+    pay: !!document.querySelector('#pay')
+  }))
+  assert.equal(info.studio, false)
+  assert.equal(info.konva, false)
+  assert.equal(info.upload, true)
+  assert.equal(info.pay, true)
+  await page.close()
+})
+
+test('template gallery uses static thumbnails and does not spawn a Konva stage per template', { timeout: 180000 }, async () => {
+  const page = await pageAt(390, 844, `http://127.0.0.1:${PORT}/order.html`)
+  await page.waitForSelector('#open-studio-card')
+  await page.click('#open-studio-card')
+  await waitForStudio(page)
+  await page.waitForSelector('#ls-tpl-grid img')
+  const info = await page.evaluate(() => {
+    const imgs = [...document.querySelectorAll('#ls-tpl-grid img')]
+    const thumbs = imgs.map(i => i.getAttribute('src') || '')
+    const stages = (window.Konva && Konva.stages) ? Konva.stages.length : 0
+    const crash = document.querySelector('#ls-crash')
+    return {
+      count: imgs.length,
+      allStatic: thumbs.every(s => /img\/template-thumbs\/.+-front\.jpg/.test(s)),
+      thumbs,
+      stages,
+      pixelRatio: LumaStudio.memoryCaps().pixelRatio,
+      cap: LumaStudio.memoryCaps(),
+      crashBanner: !!crash
+    }
+  })
+  assert.equal(info.count, 22)
+  assert.equal(info.allStatic, true, 'gallery should use pre-rendered thumbs, got ' + info.thumbs.slice(0, 3).join(','))
+  assert.ok(info.stages <= 2, 'too many Konva stages: ' + info.stages)
+  assert.ok(info.pixelRatio <= 2)
+  assert.equal(info.cap.workMaxEdge, 2048)
+  assert.equal(info.cap.maxLongEdge, 4096)
+  assert.ok(info.cap.maxCanvasPixels <= 16000000)
+  assert.equal(info.crashBanner, true)
+  await page.click('#ls-tpl-grid [data-design-template="classic-christmas"]')
+  await page.waitForSelector('#ls-tpl-preview:not([hidden])')
+  const previewSrc = await page.$eval('#ls-tpl-preview-img', el => el.getAttribute('src'))
+  assert.match(previewSrc, /img\/template-thumbs\/classic-christmas-front-lg\.jpg/)
+  await page.close()
+})
+
+test('large phone-studio photos are downscaled for editing and export stays within iOS canvas limits', { timeout: 240000 }, async () => {
+  const files = []
+  for (let i = 0; i < 8; i++) {
+    const f = path.join(dir, `large-${i}.jpg`)
+    writeLargeJpeg(f, 4000, 3000, 40 + i * 17)
+    files.push(f)
+  }
+  const page = await pageAt(390, 844, `http://127.0.0.1:${PORT}/order.html`)
+  await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 3 })
+  const client = await page.target().createCDPSession()
+  await client.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+  await page.waitForSelector('#open-studio-card')
+  const beforeOpen = await page.evaluate(memInfo)
+  await page.click('#open-studio-card')
+  await waitForStudio(page)
+  await page.waitForSelector('#ls-tpl-grid img')
+  const afterOpen = await page.evaluate(memInfo)
+  await page.click('#ls-tpl-grid [data-design-template="family-collage"]')
+  await page.waitForSelector('#ls-tpl-preview:not([hidden])')
+  await page.click('#ls-tpl-use')
+  await page.waitForFunction(() => LumaStudio.getState() && LumaStudio.getState().designTemplateId === 'family-collage')
+  const fileInput = await page.$('#ls-file')
+  assert.ok(fileInput, 'photo input missing')
+  await fileInput.uploadFile(...files)
+  await page.waitForFunction(() => (window.LumaStudio && LumaStudio.getState() && document.querySelectorAll('.ls-tray-item').length >= 8) || (window.LumaStudio && (LumaStudio.getState() || {}).product), { timeout: 60000 })
+  await page.waitForFunction(() => {
+    const tray = document.querySelectorAll('.ls-tray-item').length
+    return tray >= 5
+  }, { timeout: 60000 }).catch(() => {})
+  const afterPhotos = await page.evaluate(() => {
+    const st = LumaStudio.getState()
+    const tray = document.querySelectorAll('.ls-tray-item').length
+    const ids = Object.keys((st && st.slots) || {})
+    const sizes = ids.map(id => {
+      const pid = st.slots[id] && st.slots[id].photoId
+      return pid ? LumaStudio.workingImageSize(pid) : null
+    }).filter(Boolean)
+    return { tray, sizes, caps: LumaStudio.memoryCaps(), exportPx: LumaStudio.exportPixelSize(), mem: (performance.memory ? { used: performance.memory.usedJSHeapSize, limit: performance.memory.jsHeapSizeLimit } : {}), canvases: [...document.querySelectorAll('canvas')].map(c => ({ w: c.width, h: c.height, px: c.width * c.height })) }
+  })
+  assert.ok(afterPhotos.sizes.length >= 1, 'expected working images, tray=' + afterPhotos.tray)
+  for (const s of afterPhotos.sizes) {
+    assert.ok(Math.max(s.width, s.height) <= 2048, 'working image too large ' + JSON.stringify(s))
+  }
+  const exportPx = afterPhotos.exportPx
+  assert.ok(exportPx.w * exportPx.h <= 16000000, 'export canvas too large ' + JSON.stringify(exportPx))
+  assert.ok(Math.max(exportPx.w, exportPx.h) <= 4096)
+  const biggestCanvas = afterPhotos.canvases.reduce((m, c) => Math.max(m, c.px), 0)
+  assert.ok(biggestCanvas <= 16000000, 'live canvas too large ' + biggestCanvas)
+
+  // switch tools and sides without crashing
+  for (const tab of ['photos', 'stickers', 'layout', 'crop', 'text']) {
+    const btn = await page.$(`#ls-tabbar [data-tab="${tab}"]`)
+    if (btn) await btn.click()
+  }
+  await page.click('.ls-side[data-side="back"]')
+  await page.waitForFunction(() => LumaStudio.getState().side === 'back')
+  await page.click('.ls-side[data-side="front"]')
+  const errors = page.__errors || []
+  assert.equal(errors.length, 0, 'page errors: ' + errors.join(' | '))
+  const stillOpen = await page.evaluate(() => LumaStudio.isOpen() && !document.querySelector('#luma-studio').hidden)
+  assert.equal(stillOpen, true)
+  const crashHidden = await page.evaluate(() => document.querySelector('#ls-crash').hidden)
+  assert.equal(crashHidden, true)
+
+  const out = await page.evaluate(async () => {
+    const r = await LumaStudio.exportDesign()
+    return { w: r.width, h: r.height, hasFile: !!(r.file && r.file.size), pixels: r.width * r.height }
+  })
+  assert.equal(out.hasFile, true)
+  assert.ok(out.pixels <= 16000000, 'exported pixels ' + out.pixels)
+  const afterExport = await page.evaluate(memInfo)
+  const report = { beforeOpen, afterOpen, afterPhotos: afterPhotos.mem, afterExport, export: out, working: afterPhotos.sizes }
+  fs.writeFileSync('/workspace/editor-shots/ios-memory-after.json', JSON.stringify(report, null, 2))
+  await page.screenshot({ path: '/workspace/editor-shots/phone-studio-stress.png', fullPage: false })
+  await page.close()
+})

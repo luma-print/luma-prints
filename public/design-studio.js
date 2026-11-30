@@ -3,7 +3,10 @@
   "use strict";
 
   var DPI = 300;
-  var MAX_LONG_EDGE = 5400;
+  var MAX_LONG_EDGE = 4096;
+  var MAX_CANVAS_PIXELS = 16000000;
+  var WORK_MAX_EDGE = 2048;
+  var PIXEL_RATIO_CAP = 2;
   var UNDO_LIMIT = 50;
   var YEAR = "2026";
 
@@ -345,6 +348,134 @@
 
   function clone(obj) {
     return JSON.parse(JSON.stringify(obj));
+  }
+
+  function cappedPixelRatio() {
+    var dpr = (typeof global !== "undefined" && global.devicePixelRatio) || 1;
+    return Math.max(1, Math.min(dpr, PIXEL_RATIO_CAP));
+  }
+
+  function applyPixelRatio() {
+    if (global.Konva) global.Konva.pixelRatio = cappedPixelRatio();
+  }
+
+  function freeCanvases(root) {
+    if (!root || !root.querySelectorAll) return;
+    var list = root.querySelectorAll("canvas");
+    for (var i = 0; i < list.length; i++) {
+      try { list[i].width = 0; list[i].height = 0; } catch (e) {}
+    }
+  }
+
+  function destroyKonvaStage(stage) {
+    var container = null;
+    try { if (stage && typeof stage.container === "function") container = stage.container(); } catch (e) {}
+    try { if (stage) stage.destroy(); } catch (e) {}
+    freeCanvases(container);
+  }
+
+  function capExportSize(w, h) {
+    w = Math.max(1, Math.round(w));
+    h = Math.max(1, Math.round(h));
+    var long = Math.max(w, h);
+    if (long > MAX_LONG_EDGE) {
+      var s = MAX_LONG_EDGE / long;
+      w = Math.max(1, Math.round(w * s));
+      h = Math.max(1, Math.round(h * s));
+    }
+    if (w * h > MAX_CANVAS_PIXELS) {
+      var s2 = Math.sqrt(MAX_CANVAS_PIXELS / (w * h));
+      w = Math.max(1, Math.floor(w * s2));
+      h = Math.max(1, Math.floor(h * s2));
+    }
+    return { w: w, h: h };
+  }
+
+  function showStudioCrash(err) {
+    try {
+      if (typeof console !== "undefined" && console.error) console.error(err);
+      if (studio && studio.root) {
+        var banner = studio.root.querySelector("#ls-crash");
+        if (banner) {
+          banner.hidden = false;
+          banner.textContent = "Something went wrong in the design studio, but your cart is still here. Close this and try again, or upload photos without the studio.";
+        }
+      }
+    } catch (e) {}
+  }
+
+  function hideStudioCrash() {
+    var banner = studio.root && studio.root.querySelector("#ls-crash");
+    if (banner) banner.hidden = true;
+  }
+
+  function templateThumbUrl(id, side, large) {
+    var s = side === "back" ? "back" : "front";
+    return "img/template-thumbs/" + id + "-" + s + (large ? "-lg" : "") + ".jpg";
+  }
+
+  function loadImageFromSrc(src) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error("Could not read photo")); };
+      img.src = src;
+    });
+  }
+
+  function canvasToImage(canvas, quality) {
+    return new Promise(function (resolve, reject) {
+      var w = canvas.width, h = canvas.height;
+      if (!canvas.toBlob) {
+        try { canvas.width = 0; canvas.height = 0; } catch (e) {}
+        return reject(new Error("Could not process photo"));
+      }
+      canvas.toBlob(function (blob) {
+        try { canvas.width = 0; canvas.height = 0; } catch (e) {}
+        if (!blob) return reject(new Error("Could not process photo"));
+        var url = URL.createObjectURL(blob);
+        var img = new Image();
+        img.onload = function () { resolve({ img: img, url: url, width: w, height: h }); };
+        img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("Could not process photo")); };
+        img.src = url;
+      }, "image/jpeg", quality || 0.9);
+    });
+  }
+
+  function downscaleIfNeeded(img, maxEdge) {
+    var w = img.naturalWidth || 0, h = img.naturalHeight || 0;
+    if (!w || !h) return Promise.resolve({ img: img, width: w, height: h, scaled: false });
+    if (Math.max(w, h) <= maxEdge) return Promise.resolve({ img: img, width: w, height: h, scaled: false });
+    var s = maxEdge / Math.max(w, h);
+    var c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(w * s));
+    c.height = Math.max(1, Math.round(h * s));
+    var ctx = c.getContext("2d", { alpha: false });
+    if (!ctx) return Promise.resolve({ img: img, width: w, height: h, scaled: false });
+    ctx.imageSmoothingEnabled = true;
+    if (ctx.imageSmoothingQuality) ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    return canvasToImage(c, 0.9).then(function (out) {
+      try { img.src = ""; } catch (e) {}
+      return { img: out.img, width: out.width, height: out.height, url: out.url, scaled: true };
+    });
+  }
+
+  function installStudioErrorGuard() {
+    if (studio._guardInstalled) return;
+    studio._guardInstalled = true;
+    global.addEventListener("error", function (ev) {
+      if (!studio.open) return;
+      var src = (ev && ev.filename) || "";
+      var msg = ev && ev.message ? String(ev.message) : "";
+      if (/ResizeObserver|Script error/i.test(msg)) return;
+      if (src && src.indexOf("design-studio") === -1 && src.indexOf("konva") === -1 && src.indexOf("studio-") === -1) return;
+      showStudioCrash(ev && ev.error ? ev.error : ev);
+    });
+    global.addEventListener("unhandledrejection", function (ev) {
+      if (!studio.open) return;
+      showStudioCrash(ev && ev.reason ? ev.reason : ev);
+    });
   }
 
   function uid(prefix) {
@@ -836,6 +967,7 @@
   function studioMarkup() {
     return (
       '<div class="ls-shell">' +
+        '<p class="ls-crash" id="ls-crash" hidden role="alert"></p>' +
         '<header class="ls-top">' +
           '<button type="button" class="ls-icon ls-close" aria-label="Close">&times;</button>' +
           '<div class="ls-title-block">' +
@@ -1332,8 +1464,10 @@
 
   function closeStudio(fromDone) {
     hideLowResConfirm();
+    hideStudioCrash();
     studio.cropping = null;
     studio.open = false;
+    destroyStage();
     if (studio.root) studio.root.hidden = true;
     document.body.classList.remove("ls-open");
     var cancel = studio.opts && studio.opts.onCancel;
@@ -1821,10 +1955,20 @@
     });
   }
 
+  function mapInSeries(list, fn) {
+    var out = [];
+    return list.reduce(function (chain, item) {
+      return chain.then(function () { return fn(item); }).then(function (value) {
+        out.push(value);
+        return out;
+      });
+    }, Promise.resolve());
+  }
+
   function addFiles(fileList) {
     var files = Array.prototype.slice.call(fileList || []).filter(function (f) { return /^image\//.test(f.type) && f.type !== "image/svg+xml"; });
     if (!files.length) return;
-    Promise.all(files.map(loadPhotoFile)).then(function (photos) {
+    mapInSeries(files, loadPhotoFile).then(function (photos) {
       photos.forEach(function (p) { studio.tray.push(p); });
       renderTray();
       var placed = false;
@@ -1847,32 +1991,115 @@
     });
   }
 
+  function storeWorkingPhoto(photo, work, sourceImg) {
+    studio.images[photo.id] = work.img;
+    if (work.scaled && work.url) photo.workUrl = work.url;
+    if (work.scaled && sourceImg) {
+      try { sourceImg.src = ""; } catch (e) {}
+    }
+    return photo;
+  }
+
+  function bitmapToWorking(bmp, maxEdge) {
+    var w = bmp.width, h = bmp.height;
+    var long = Math.max(w, h) || 1;
+    var dw = w, dh = h, scaled = false;
+    if (long > maxEdge) {
+      var s = maxEdge / long;
+      dw = Math.max(1, Math.round(w * s));
+      dh = Math.max(1, Math.round(h * s));
+      scaled = true;
+    }
+    var c = document.createElement("canvas");
+    c.width = dw;
+    c.height = dh;
+    var ctx = c.getContext("2d", { alpha: false });
+    if (ctx) {
+      ctx.imageSmoothingEnabled = true;
+      if (ctx.imageSmoothingQuality) ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(bmp, 0, 0, dw, dh);
+    }
+    try { if (bmp && bmp.close) bmp.close(); } catch (e) {}
+    return canvasToImage(c, 0.9).then(function (out) {
+      return { img: out.img, width: out.width, height: out.height, url: out.url, scaled: scaled, origW: w, origH: h };
+    });
+  }
+
+  function loadWorkingFromBlob(blob, maxEdge) {
+    if (typeof createImageBitmap === "function") {
+      return createImageBitmap(blob).then(function (bmp) {
+        return bitmapToWorking(bmp, maxEdge);
+      });
+    }
+    var url = URL.createObjectURL(blob);
+    return loadImageFromSrc(url).then(function (full) {
+      var origW = full.naturalWidth, origH = full.naturalHeight;
+      return downscaleIfNeeded(full, maxEdge).then(function (work) {
+        work.origW = origW;
+        work.origH = origH;
+        if (work.scaled) {
+          try { URL.revokeObjectURL(url); } catch (e) {}
+        } else {
+          work.url = work.url || url;
+        }
+        return work;
+      });
+    }).catch(function (err) {
+      try { URL.revokeObjectURL(url); } catch (e) {}
+      throw err;
+    });
+  }
+
   function loadPhotoFile(file) {
-    return new Promise(function (resolve, reject) {
-      var url = URL.createObjectURL(file);
-      var img = new Image();
-      img.onload = function () {
-        var photo = { id: uid("photo"), file: file, url: url, name: file.name, width: img.naturalWidth, height: img.naturalHeight };
-        studio.images[photo.id] = img;
-        resolve(photo);
+    return loadWorkingFromBlob(file, WORK_MAX_EDGE).then(function (work) {
+      var photo = {
+        id: uid("photo"),
+        file: file,
+        url: work.url,
+        name: file.name || "Photo",
+        width: work.origW,
+        height: work.origH,
+        workUrl: work.url
       };
-      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("Could not read photo")); };
-      img.src = url;
+      studio.images[photo.id] = work.img;
+      return photo;
     });
   }
 
   function loadPhotoFromUrl(entry) {
-    return new Promise(function (resolve) {
-      if (entry.file) return loadPhotoFile(entry.file).then(resolve);
-      var img = new Image();
-      img.onload = function () {
-        var photo = { id: entry.id || uid("photo"), file: entry.file || null, url: entry.url, name: entry.name || "Photo", width: img.naturalWidth, height: img.naturalHeight };
-        studio.images[photo.id] = img;
-        resolve(photo);
+    if (entry && entry.file) return loadPhotoFile(entry.file).catch(function () { return null; });
+    if (!entry || !entry.url) return Promise.resolve(null);
+    if (typeof createImageBitmap === "function") {
+      return fetch(entry.url).then(function (r) { return r.blob(); }).then(function (blob) {
+        return loadWorkingFromBlob(blob, WORK_MAX_EDGE);
+      }).then(function (work) {
+        var photo = {
+          id: entry.id || uid("photo"),
+          file: entry.file || null,
+          url: work.url || entry.url,
+          name: entry.name || "Photo",
+          width: work.origW,
+          height: work.origH,
+          workUrl: work.url
+        };
+        studio.images[photo.id] = work.img;
+        return photo;
+      }).catch(function () { return null; });
+    }
+    return loadImageFromSrc(entry.url).then(function (full) {
+      var photo = {
+        id: entry.id || uid("photo"),
+        file: entry.file || null,
+        url: entry.url,
+        name: entry.name || "Photo",
+        width: full.naturalWidth,
+        height: full.naturalHeight
       };
-      img.onerror = function () { resolve(null); };
-      img.src = entry.url;
-    });
+      return downscaleIfNeeded(full, WORK_MAX_EDGE).then(function (work) {
+        if (work.scaled && work.url) photo.workUrl = work.url;
+        return storeWorkingPhoto(photo, work, work.scaled ? full : null);
+      });
+    }).catch(function () { return null; });
   }
 
   function autoFill(opts) {
@@ -1939,15 +2166,8 @@
   function pagePixels(exporting) {
     var inch = inches();
     if (exporting) {
-      var w = Math.round(inch.w * DPI);
-      var h = Math.round(inch.h * DPI);
-      var long = Math.max(w, h);
-      if (long > MAX_LONG_EDGE) {
-        var s = MAX_LONG_EDGE / long;
-        w = Math.round(w * s);
-        h = Math.round(h * s);
-      }
-      return { w: w, h: h, inch: inch };
+      var sized = capExportSize(inch.w * DPI, inch.h * DPI);
+      return { w: sized.w, h: sized.h, inch: inch };
     }
     var host = studio.root.querySelector("#ls-stage-host");
     var wrap = studio.root.querySelector(".ls-stage-wrap");
@@ -1959,12 +2179,15 @@
 
   function destroyStage() {
     if (studio.stage) {
-      studio.stage.destroy();
+      destroyKonvaStage(studio.stage);
       studio.stage = null;
       studio.layer = null;
     }
     var host = studio.root && studio.root.querySelector("#ls-stage-host");
-    if (host) host.innerHTML = "";
+    if (host) {
+      freeCanvases(host);
+      host.innerHTML = "";
+    }
   }
 
   function rebuildStage() {
@@ -1973,6 +2196,7 @@
       studio.root.querySelector("#ls-stage-host").textContent = "The design canvas could not load. Refresh and try again.";
       return;
     }
+    applyPixelRatio();
     var px = pagePixels(false);
     var host = studio.root.querySelector("#ls-stage-host");
     host.style.width = px.w + "px";
@@ -2655,12 +2879,83 @@
     return base + ".jpg";
   }
 
+  function usedPhotos() {
+    var ids = {};
+    function take(page) {
+      if (!page || !page.slots) return;
+      Object.keys(page.slots).forEach(function (k) {
+        var id = page.slots[k].photoId;
+        if (id) ids[id] = true;
+      });
+    }
+    if (studio.state && studio.state.product === "card") {
+      take(studio.state.front);
+      take(studio.state.back);
+    } else take(design());
+    return studio.tray.filter(function (p) { return ids[p.id]; });
+  }
+
+  function exportNeedForPhoto(photo, px) {
+    var need = Math.max(px.w, px.h);
+    function scan(page, side) {
+      if (!page) return;
+      var tpl = templatesFor(studio.state.product, side).find(function (t) { return t.id === page.templateId; }) || { slots: [] };
+      var layout = layoutMetrics(px.w, px.h, page);
+      tpl.slots.forEach(function (s) {
+        var st = page.slots[s.id];
+        if (!st || st.photoId !== photo.id) return;
+        var r = slotRect(s, layout);
+        var z = Math.max(1, st.zoom || 1);
+        need = Math.max(need, Math.max(r.w, r.h) * z * 1.25);
+      });
+    }
+    if (studio.state && studio.state.product === "card") {
+      scan(studio.state.front, "front");
+      if (isBackDesigned()) scan(studio.state.back, "back");
+    } else scan(design(), "front");
+    return Math.min(Math.max(photo.width, photo.height, 1), Math.max(64, Math.round(need)), MAX_LONG_EDGE);
+  }
+
+  function prepareExportImages(px) {
+    var restores = [];
+    var chain = Promise.resolve();
+    usedPhotos().forEach(function (photo) {
+      chain = chain.then(function () {
+        var img = studio.images[photo.id];
+        var need = exportNeedForPhoto(photo, px);
+        if (img && Math.max(img.naturalWidth || 0, img.naturalHeight || 0) >= need * 0.95) return;
+        var source = photo.file || photo.url;
+        if (!source) return;
+        var load = photo.file && typeof createImageBitmap === "function"
+          ? createImageBitmap(photo.file).then(function (bmp) { return bitmapToWorking(bmp, need); })
+          : loadImageFromSrc(typeof source === "string" ? source : URL.createObjectURL(source)).then(function (full) {
+              return downscaleIfNeeded(full, need);
+            });
+        return load.then(function (work) {
+          var prev = studio.images[photo.id];
+          studio.images[photo.id] = work.img;
+          restores.push(function () {
+            studio.images[photo.id] = prev;
+            try { if (work.url) URL.revokeObjectURL(work.url); } catch (e) {}
+            try { work.img.src = ""; } catch (e) {}
+          });
+        }).catch(function () {});
+      });
+    });
+    return chain.then(function () {
+      return function restoreExportImages() {
+        restores.forEach(function (fn) { try { fn(); } catch (e) {} });
+      };
+    });
+  }
+
   function snapshotSide(side, pxOverride) {
     return new Promise(function (resolve, reject) {
       if (!global.Konva) return reject(new Error("Nothing to export"));
       var prevSide = studio.state.side;
       studio.state.side = side || "front";
       var px = pxOverride || pagePixels(true);
+      applyPixelRatio();
       var Konva = global.Konva;
       var container = document.createElement("div");
       container.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:" + px.w + "px;height:" + px.h + "px;";
@@ -2677,52 +2972,43 @@
       studio.selected = null;
       studio.cropping = null;
       studio._exporting = true;
-      redrawPage();
-      waitForStickerImages().then(function () {
-        if (layer && typeof layer.draw === "function") layer.draw();
-        requestAnimationFrame(function () {
-        try {
-          stage.toBlob({
-            mimeType: "image/jpeg",
-            quality: 0.95,
-            pixelRatio: 1,
-            callback: function (blob) {
-              studio.stage = savedStage;
-              studio.layer = savedLayer;
-              studio.selected = savedSelected;
-              studio.cropping = savedCrop;
-              studio.state.side = prevSide;
-              stage.destroy();
-              container.remove();
-              studio._exporting = false;
-              if (!blob) return reject(new Error("Export failed"));
-              var file = new File([blob], exportFileName(side || "front"), { type: "image/jpeg" });
-              var url = URL.createObjectURL(blob);
-              resolve({ file: file, url: url, width: px.w, height: px.h });
-            }
-          });
-        } catch (err) {
-          studio._exporting = false;
-          studio.stage = savedStage;
-          studio.layer = savedLayer;
-          studio.selected = savedSelected;
-          studio.cropping = savedCrop;
-          studio.state.side = prevSide;
-          stage.destroy();
-          container.remove();
-          reject(err);
-        }
-      });
-      }).catch(function (err) {
-        studio._exporting = false;
+      var restoreImages = function () {};
+      function finishSnap(err, blob) {
         studio.stage = savedStage;
         studio.layer = savedLayer;
         studio.selected = savedSelected;
         studio.cropping = savedCrop;
         studio.state.side = prevSide;
-        try { stage.destroy(); } catch (e) {}
+        try { restoreImages(); } catch (e) {}
+        destroyKonvaStage(stage);
         if (container && container.parentNode) container.remove();
-        reject(err);
+        studio._exporting = false;
+        if (err) return reject(err);
+        if (!blob) return reject(new Error("Export failed"));
+        var file = new File([blob], exportFileName(side || "front"), { type: "image/jpeg" });
+        var url = URL.createObjectURL(blob);
+        resolve({ file: file, url: url, width: px.w, height: px.h });
+      }
+      prepareExportImages(px).then(function (restore) {
+        restoreImages = restore || function () {};
+        redrawPage();
+        return waitForStickerImages();
+      }).then(function () {
+        if (layer && typeof layer.draw === "function") layer.draw();
+        requestAnimationFrame(function () {
+          try {
+            stage.toBlob({
+              mimeType: "image/jpeg",
+              quality: 0.92,
+              pixelRatio: 1,
+              callback: function (blob) { finishSnap(null, blob); }
+            });
+          } catch (err) {
+            finishSnap(err);
+          }
+        });
+      }).catch(function (err) {
+        finishSnap(err);
       });
     });
   }
@@ -2858,7 +3144,14 @@
       studio.exporting = false;
       btn.disabled = false;
       btn.textContent = "Add to cart";
-      alert("Could not prepare the print file. " + (err && err.message ? err.message : "Try again."));
+      showStudioCrash(err);
+      var banner = studio.root && studio.root.querySelector("#ls-crash");
+      if (banner) {
+        banner.hidden = false;
+        banner.textContent = "Could not prepare the print file. " + (err && err.message ? err.message : "Try again.") + " Your cart is still here.";
+      } else {
+        alert("Could not prepare the print file. " + (err && err.message ? err.message : "Try again."));
+      }
     });
   }
 
@@ -3046,6 +3339,7 @@
         if (opts.samples !== false) fillStateWithSamples(st, samples, def);
         st.side = opts.side || "front";
         var px = pagePixelsForSize(def.sizeKey, opts.maxEdge || 400);
+        applyPixelRatio();
         var Konva = global.Konva;
         var container = document.createElement("div");
         container.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:" + px.w + "px;height:" + px.h + "px;";
@@ -3066,7 +3360,7 @@
         function cleanup(err) {
           renderCtx = prevCtx;
           studio._exporting = prevExporting;
-          try { stage.destroy(); } catch (e) {}
+          try { destroyKonvaStage(stage); } catch (e) {}
           if (container && container.parentNode) container.remove();
           if (err) reject(err);
         }
@@ -3190,18 +3484,12 @@
       });
       var thumb = el("span", { class: "ls-tpl-thumb" });
       thumb.style.background = (bg && bg.color) || "#FAF7F2";
-      var img = el("img", { alt: "" });
-      img.hidden = true;
+      var img = el("img", { alt: "", src: templateThumbUrl(t.id, "front", false), loading: "lazy", decoding: "async" });
       thumb.appendChild(img);
       card.appendChild(thumb);
       card.appendChild(el("span", { class: "ls-tpl-name", text: t.name }));
       card.appendChild(el("span", { class: "ls-tpl-meta", text: templateMetaLabel(t) }));
       grid.appendChild(card);
-      renderTemplatePreview(t.id, { side: "front", maxEdge: 360 }).then(function (out) {
-        if (!out || !img.isConnected) return;
-        img.src = out.dataUrl || out.url;
-        img.hidden = false;
-      }).catch(function () { /* leave color block */ });
     });
     studio._tplGridBuilt = true;
     studio._tplGridFilter = filter;
@@ -3237,10 +3525,7 @@
       b.classList.toggle("is-on", b.getAttribute("data-preview-side") === studio.tplPreviewSide);
     });
     var img = root.querySelector("#ls-tpl-preview-img");
-    renderTemplatePreview(def.id, { side: studio.tplPreviewSide, maxEdge: 900 }).then(function (out) {
-      if (!out || studio.tplPreviewId !== def.id) return;
-      img.src = out.dataUrl || out.url;
-    }).catch(function () {});
+    img.src = templateThumbUrl(def.id, studio.tplPreviewSide, true);
   }
 
   function hideTemplatePreview() {
@@ -3255,11 +3540,16 @@
   function openStudio(opts) {
     opts = opts || {};
     if (typeof global.Konva === "undefined") {
+      showStudioCrash(new Error("The design studio could not load."));
       alert("The design studio could not load. Refresh the page and try again.");
       return;
     }
+    try {
+    applyPixelRatio();
     injectFontStylesheet();
     ensureDom();
+    installStudioErrorGuard();
+    hideStudioCrash();
     studio.opts = opts;
     studio.tray = [];
     studio.images = {};
@@ -3335,7 +3625,7 @@
       }
     }
     if (incoming.length) {
-      Promise.all(incoming.map(loadPhotoFromUrl)).then(function (photos) {
+      mapInSeries(incoming, loadPhotoFromUrl).then(function (photos) {
         photos.filter(Boolean).forEach(function (p) { studio.tray.push(p); });
         if (opts.state) {
           renderChrome();
@@ -3351,6 +3641,9 @@
       });
     } else {
       afterPhotos();
+    }
+    } catch (err) {
+      showStudioCrash(err);
     }
   }
 
@@ -3422,6 +3715,23 @@
     renderTemplatePreview: renderTemplatePreview,
     templateSampleUrls: function () { return (global.LUMA_TEMPLATE_SAMPLES || []).slice(); },
     openTemplatePreview: openTemplatePreview,
-    hideTemplatePreview: hideTemplatePreview
+    hideTemplatePreview: hideTemplatePreview,
+    templateThumbUrl: templateThumbUrl,
+    memoryCaps: function () {
+      return {
+        workMaxEdge: WORK_MAX_EDGE,
+        maxLongEdge: MAX_LONG_EDGE,
+        maxCanvasPixels: MAX_CANVAS_PIXELS,
+        pixelRatio: cappedPixelRatio(),
+        pixelRatioCap: PIXEL_RATIO_CAP
+      };
+    },
+    workingImageSize: function (id) {
+      var img = studio.images[id];
+      if (!img) return null;
+      return { width: img.naturalWidth, height: img.naturalHeight };
+    },
+    exportPixelSize: function () { return pagePixels(true); },
+    showCrashMessage: showStudioCrash
   };
 })(window);

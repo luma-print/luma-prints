@@ -1,0 +1,144 @@
+[
+  {
+    "id": "classic-christmas",
+    "front": "img/template-thumbs/classic-christmas-front.jpg",
+    "frontLg": "img/template-thumbs/classic-christmas-front-lg.jpg",
+    "back": "img/template-thumbs/classic-christmas-back.jpg",
+    "backLg": "img/template-thumbs/classic-christmas-back-lg.jpg"
+  },
+  {
+    "id": "modern-minimal",
+    "front": "img/template-thumbs/modern-minimal-front.jpg",
+    "frontLg": "img/template-thumbs/modern-minimal-front-lg.jpg",
+    "back": "img/template-thumbs/modern-minimal-back.jpg",
+    "backLg": "img/template-thumbs/modern-minimal-back-lg.jpg"
+  },
+  {
+    "id": "gold-elegant",
+    "front": "img/template-thumbs/gold-elegant-front.jpg",
+    "frontLg": "img/template-thumbs/gold-elegant-front-lg.jpg",
+    "back": "img/template-thumbs/gold-elegant-back.jpg",
+    "backLg": "img/template-thumbs/gold-elegant-back-lg.jpg"
+  },
+  {
+    "id": "kraft-rustic",
+    "front": "img/template-thumbs/kraft-rustic-front.jpg",
+    "frontLg": "img/template-thumbs/kraft-rustic-front-lg.jpg",
+    "back": "img/template-thumbs/kraft-rustic-back.jpg",
+    "backLg": "img/template-thumbs/kraft-rustic-back-lg.jpg"
+  },
+  {
+    "id": "navy-winter",
+    "front": "img/template-thumbs/navy-winter-front.jpg",
+    "frontLg": "img/template-thumbs/navy-winter-front-lg.jpg",
+    "back": "img/template-thumbs/navy-winter-back.jpg",
+    "backLg": "img/template-thumbs/navy-winter-back-lg.jpg"
+  },
+  {
+    "id": "feliz-navidad",
+    "front": "img/template-thumbs/feliz-navidad-front.jpg",
+    "frontLg": "img/template-thumbs/feliz-navidad-front-lg.jpg",
+    "back": "img/template-thumbs/feliz-navidad-back.jpg",
+    "backLg": "img/template-thumbs/feliz-navidad-back-lg.jpg"
+  },
+  {
+    "id": "family-collage",
+    "front": "img/template-thumbs/family-collage-front.jpg",
+    "frontLg": "img/template-thumbs/family-collage-front-lg.jpg",
+    "back": "img/template-thumbs/family-collage-back.jpg",
+    "backLg": "img/template-thumbs/family-collage-back-lg.jpg"
+  },
+  {
+    "id": "new-year-2027",
+    "front": "img/template-thumbs/new-year-2027-front.jpg",
+    "frontLg": "img/template-thumbs/new-year-2027-front-lg.jpg",
+    "back": "img/template-thumbs/new-year-2027-back.jpg",
+    "backLg": "img/template-thumbs/new-year-2027-back-lg.jpg"
+  },
+  {
+    "id": "seasons-greetings",
+    "front": "img/template-thumbs/seasons-greetings-front.jpg",
+    "frontLg": "img/template-thumbs/seasons-greetings-front-lg.jpg",
+    "back": "img/template-thumbs/seasons-greetings-back.jpg",
+    "backLg": "img/template-thumbs/seasons-greetings-back-lg.jpg"
+  },
+  {
+    "id": "kids-playful",
+    "front": "img/template-thumbs/kids-playful-front.jpg",
+    "frontLg": "img/template-thumbs/kids-playful-front-lg.jpg",
+    "back": "img/template-thumbs/kids-playful-back.jpg",
+    "backLg": "img/template-thumbs/kids-playful-back-lg.jpg"
+  },
+  {
+    "id": "photo-overlay",
+    "front": "img/template-thumbs/photo-overlay-front.jpg",
+    "frontLg": "img/template-thumbs/photo-overlay-front-lg.jpg",
+    "back": "img/template-thumbs/photo-overlay-back.jpg",
+    "backLg": "img/template-thumbs/photo-overlay-back-lg.jpg"
+  },
+  {
+    "id": "peace-and-joy",
+    "front": "img/template-thumbs/peace-and-joy-front.jpg",
+    "frontLg": "img/template-thumbs/peace-and-joy-front-lg.jpg",
+    "back": "img/template-thumbs/peace-and-joy-back.jpg",
+    "backLg": "img/template-thumbs/peace-and-joy-back-lg.jpg"
+  },
+  {
+    "id": "polaroid-memory",
+    "front": "img/template-thumbs/polaroid-memory-front.jpg",
+    "frontLg": "img/template-thumbs/polaroid-memory-front-lg.jpg"
+  },
+  {
+    "id": "collage-caption",
+    "front": "img/template-thumbs/collage-caption-front.jpg",
+    "frontLg": "img/template-thumbs/collage-caption-front-lg.jpg"
+  },
+  {
+    "id": "baby-milestone",
+    "front": "img/template-thumbs/baby-milestone-front.jpg",
+    "frontLg": "img/template-thumbs/baby-milestone-front-lg.jpg"
+  },
+  {
+    "id": "pet-portrait",
+    "front": "img/template-thumbs/pet-portrait-front.jpg",
+    "frontLg": "img/template-thumbs/pet-portrait-front-lg.jpg"
+  },
+  {
+    "id": "travel-story",
+    "front": "img/template-thumbs/travel-story-front.jpg",
+    "frontLg": "img/template-thumbs/travel-story-front-lg.jpg"
+  },
+  {
+    "id": "year-in-review",
+    "front": "img/template-thumbs/year-in-review-front.jpg",
+    "frontLg": "img/template-thumbs/year-in-review-front-lg.jpg"
+  },
+  {
+    "id": "birthday-bash",
+    "front": "img/template-thumbs/birthday-bash-front.jpg",
+    "frontLg": "img/template-thumbs/birthday-bash-front-lg.jpg",
+    "back": "img/template-thumbs/birthday-bash-back.jpg",
+    "backLg": "img/template-thumbs/birthday-bash-back-lg.jpg"
+  },
+  {
+    "id": "graduation-2027",
+    "front": "img/template-thumbs/graduation-2027-front.jpg",
+    "frontLg": "img/template-thumbs/graduation-2027-front-lg.jpg",
+    "back": "img/template-thumbs/graduation-2027-back.jpg",
+    "backLg": "img/template-thumbs/graduation-2027-back-lg.jpg"
+  },
+  {
+    "id": "thank-you",
+    "front": "img/template-thumbs/thank-you-front.jpg",
+    "frontLg": "img/template-thumbs/thank-you-front-lg.jpg",
+    "back": "img/template-thumbs/thank-you-back.jpg",
+    "backLg": "img/template-thumbs/thank-you-back-lg.jpg"
+  },
+  {
+    "id": "save-the-date",
+    "front": "img/template-thumbs/save-the-date-front.jpg",
+    "frontLg": "img/template-thumbs/save-the-date-front-lg.jpg",
+    "back": "img/template-thumbs/save-the-date-back.jpg",
+    "backLg": "img/template-thumbs/save-the-date-back-lg.jpg"
+  }
+]
