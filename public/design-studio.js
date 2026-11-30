@@ -443,36 +443,30 @@
   }
 
   var STICKER_GROUP = "holiday";
+  var STICKER_GROUPS = (global.LUMA_STICKER_GROUPS || []).slice();
+  var STICKER_DATA = (global.LUMA_STICKER_DATA || []).slice();
 
+  function stickerPalette(c) {
+    return { P: c, PD: shade(c, -32), PL: shade(c, 40), PM: shade(c, -14) };
+  }
+  function stickerSvg(template, c) {
+    var pal = stickerPalette(c || "#1F4E3D");
+    return String(template).replace(/\{\{\s*(P|PD|PL|PM)\s*\}\}/g, function (_, k) { return pal[k]; });
+  }
   function stickerList() {
-    return [
-      { id: "snowflake", group: "holiday", name: "Snowflake", tintable: true, tint: "#5B8FA8", viewBox: "0 0 100 100", svg: function (c) { return '<g fill="none" stroke="'+c+'" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(50 50)">'+[0,60,120,180,240,300].map(function (a) { return '<g transform="rotate('+a+')"><path stroke-width="5" d="M0 0 L0 -42"/><path stroke-width="4" d="M-11 -22 L0 -14 L11 -22"/><path stroke-width="3.5" d="M-8 -34 L0 -28 L8 -34"/></g>'; }).join("")+'</g></g><circle cx="50" cy="50" r="6" fill="'+c+'"/>'; }, draw: function (g, s, c) { var K = global.Konva, wrap = iconWrap(g, s); for (var i = 0; i < 6; i++) { var arm = new K.Group({ x: 50, y: 50, rotation: i * 60 }); arm.add(new K.Line({ points: [0, 0, 0, -42], stroke: c, strokeWidth: 5, lineCap: "round", listening: false })); arm.add(new K.Line({ points: [-11, -22, 0, -14, 11, -22], stroke: c, strokeWidth: 4, lineCap: "round", lineJoin: "round", listening: false })); arm.add(new K.Line({ points: [-8, -34, 0, -28, 8, -34], stroke: c, strokeWidth: 3.5, lineCap: "round", listening: false })); wrap.add(arm); } wrap.add(new K.Circle({ x: 50, y: 50, radius: 6, fill: c, listening: false })); } },
-      { id: "ornament", group: "holiday", name: "Ornament", tintable: true, tint: "#B23A48", viewBox: "0 0 100 100", svg: function (c) { return '<path d="M46 18 h8 v8 h-8z" fill="#C4A36A"/><path d="M50 10 a6 6 0 0 1 0 8" fill="none" stroke="#C4A36A" stroke-width="3"/><circle cx="50" cy="60" r="30" fill="'+c+'"/><circle cx="40" cy="48" r="8" fill="#fff" opacity=".28"/><path d="M42 18 h16 v10 h-16z" fill="#C4A36A"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Path({ data: "M50 10 A6 6 0 0 1 50 18", stroke: "#C4A36A", strokeWidth: 3, fill: "transparent", listening: false })); w.add(new K.Rect({ x: 42, y: 16, width: 16, height: 10, fill: "#C4A36A", cornerRadius: 1, listening: false })); w.add(new K.Circle({ x: 50, y: 60, radius: 30, fill: c, listening: false })); w.add(new K.Circle({ x: 40, y: 48, radius: 8, fill: "rgba(255,255,255,.28)", listening: false })); } },
-      { id: "tree", group: "holiday", name: "Tree", tintable: true, tint: "#1F4E3D", viewBox: "0 0 100 100", svg: function (c) { return '<rect x="44" y="78" width="12" height="14" fill="#6B4A2B"/><path d="M50 8 L78 40 H62 L80 62 H20 L38 40 H22 Z" fill="'+c+'"/><path d="M50 8 L56 16 L50 14 L44 16 Z" fill="#C4A36A"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Rect({ x: 44, y: 78, width: 12, height: 14, fill: "#6B4A2B", listening: false })); w.add(new K.Line({ points: [50, 8, 78, 40, 62, 40, 80, 62, 20, 62, 38, 40, 22, 40], closed: true, fill: c, listening: false })); w.add(new K.Line({ points: [50, 8, 56, 16, 50, 14, 44, 16], closed: true, fill: "#C4A36A", listening: false })); } },
-      { id: "gift", group: "holiday", name: "Gift", tintable: true, tint: "#8A3B2A", viewBox: "0 0 100 100", svg: function (c) { return '<rect x="18" y="38" width="64" height="48" rx="3" fill="'+c+'"/><rect x="18" y="28" width="64" height="16" rx="2" fill="'+shade(c, -20)+'"/><rect x="46" y="28" width="8" height="58" fill="#C4A36A"/><rect x="18" y="48" width="64" height="8" fill="#C4A36A"/><path d="M50 28 C50 18 38 16 38 24 C38 30 50 30 50 28 C50 18 62 16 62 24 C62 30 50 30 50 28" fill="#C4A36A"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Rect({ x: 18, y: 38, width: 64, height: 48, cornerRadius: 3, fill: c, listening: false })); w.add(new K.Rect({ x: 18, y: 28, width: 64, height: 16, cornerRadius: 2, fill: shade(c, -20), listening: false })); w.add(new K.Rect({ x: 46, y: 28, width: 8, height: 58, fill: "#C4A36A", listening: false })); w.add(new K.Rect({ x: 18, y: 48, width: 64, height: 8, fill: "#C4A36A", listening: false })); w.add(new K.Path({ data: "M50 28 C50 18 38 16 38 24 C38 30 50 30 50 28 C50 18 62 16 62 24 C62 30 50 30 50 28", fill: "#C4A36A", listening: false })); } },
-      { id: "star", group: "holiday", name: "Star", tintable: true, tint: "#C4A36A", viewBox: "0 0 100 100", svg: function (c) { return '<polygon fill="'+c+'" points="50,8 61,38 94,38 67,58 77,90 50,72 23,90 33,58 6,38 39,38"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Star({ x: 50, y: 52, numPoints: 5, innerRadius: 16, outerRadius: 42, fill: c, listening: false })); } },
-      { id: "holly", group: "holiday", name: "Holly", tintable: true, tint: "#1F4E3D", viewBox: "0 0 100 100", svg: function (c) { return '<ellipse cx="36" cy="58" rx="28" ry="16" transform="rotate(-32 36 58)" fill="'+c+'"/><ellipse cx="68" cy="58" rx="28" ry="16" transform="rotate(32 68 58)" fill="'+shade(c, -15)+'"/><circle cx="44" cy="36" r="8" fill="#B23A48"/><circle cx="56" cy="34" r="8" fill="#9A2E3C"/><circle cx="50" cy="44" r="8" fill="#B23A48"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Ellipse({ x: 36, y: 58, radiusX: 28, radiusY: 16, rotation: -32, fill: c, listening: false })); w.add(new K.Ellipse({ x: 68, y: 58, radiusX: 28, radiusY: 16, rotation: 32, fill: shade(c, -15), listening: false })); w.add(new K.Circle({ x: 44, y: 36, radius: 8, fill: "#B23A48", listening: false })); w.add(new K.Circle({ x: 56, y: 34, radius: 8, fill: "#9A2E3C", listening: false })); w.add(new K.Circle({ x: 50, y: 44, radius: 8, fill: "#B23A48", listening: false })); } },
-      { id: "candy-cane", group: "holiday", name: "Candy cane", tintable: true, tint: "#B23A48", viewBox: "0 0 100 100", svg: function (c) { return '<path d="M62 18 C78 18 84 32 84 40 C84 50 74 54 66 54 C58 54 54 46 54 40 H66 C66 44 68 46 72 46 C76 46 78 44 78 40 C78 34 74 28 62 28 C42 28 36 46 36 62 V88 H48 V62 C48 48 52 36 62 18" fill="'+c+'"/><path d="M62 18 C70 22 74 30 74 38" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M54 48 L46 72" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M48 78 L46 88" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Path({ data: "M62 22 C78 22 86 34 86 42 C86 52 76 56 68 56 C60 56 56 48 56 42 H68 C68 46 70 48 74 48 C78 48 80 46 80 42 C80 36 76 30 64 30 C46 30 38 48 38 64 V90 H50 V64 C50 50 54 34 62 22 Z", fill: c, listening: false })); w.add(new K.Line({ points: [66, 24, 76, 36], stroke: "#fff", strokeWidth: 5, lineCap: "round", listening: false })); w.add(new K.Line({ points: [54, 50, 46, 72], stroke: "#fff", strokeWidth: 5, lineCap: "round", listening: false })); w.add(new K.Line({ points: [48, 80, 46, 90], stroke: "#fff", strokeWidth: 5, lineCap: "round", listening: false })); } },
-      { id: "santa-hat", group: "holiday", name: "Santa hat", tintable: true, tint: "#B23A48", viewBox: "0 0 100 100", svg: function (c) { return '<path d="M22 70 L50 12 L82 70 Z" fill="'+c+'"/><ellipse cx="50" cy="72" rx="36" ry="14" fill="#F4EFE8"/><circle cx="50" cy="14" r="10" fill="#F4EFE8"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Line({ points: [22, 70, 50, 12, 82, 70], closed: true, fill: c, listening: false })); w.add(new K.Ellipse({ x: 50, y: 72, radiusX: 36, radiusY: 14, fill: "#F4EFE8", listening: false })); w.add(new K.Circle({ x: 50, y: 14, radius: 10, fill: "#F4EFE8", listening: false })); } },
-      { id: "merry-christmas", group: "holiday", name: "Merry Christmas", tintable: true, tint: "#1F4E3D", viewBox: "0 0 160 56", badge: { text: "Merry Christmas", font: "Georgia, 'Times New Roman', serif", italic: true }, svg: function (c) { return badgeSvg("Merry Christmas", c, 160, 56, true); } },
-      { id: "happy-new-year", group: "holiday", name: "Happy New Year", tintable: true, tint: "#1F4E3D", viewBox: "0 0 160 56", badge: { text: "Happy New Year", font: "Georgia, 'Times New Roman', serif", italic: true }, svg: function (c) { return badgeSvg("Happy New Year", c, 160, 56, true); } },
-      { id: "feliz-navidad", group: "holiday", name: "Feliz Navidad", tintable: true, tint: "#8A3B2A", viewBox: "0 0 160 56", badge: { text: "Feliz Navidad", font: "Georgia, 'Times New Roman', serif", italic: true }, svg: function (c) { return badgeSvg("Feliz Navidad", c, 160, 56, true); } },
-      { id: "heart", group: "celebration", name: "Heart", tintable: true, tint: "#B23A48", viewBox: "0 0 100 100", svg: function (c) { return '<path fill="'+c+'" d="M50 86 C18 64 10 40 28 24 C38 16 50 22 50 34 C50 22 62 16 72 24 C90 40 82 64 50 86 Z"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Path({ data: "M50 86 C18 64 10 40 28 24 C38 16 50 22 50 34 C50 22 62 16 72 24 C90 40 82 64 50 86 Z", fill: c, listening: false })); } },
-      { id: "balloon", group: "celebration", name: "Balloon", tintable: true, tint: "#3D6B99", viewBox: "0 0 100 100", svg: function (c) { return '<ellipse cx="50" cy="42" rx="24" ry="30" fill="'+c+'"/><path d="M50 72 L46 78 L54 78 Z" fill="'+c+'"/><path d="M50 78 C44 88 58 90 50 98" fill="none" stroke="#5C534A" stroke-width="2"/><ellipse cx="42" cy="32" rx="7" ry="10" fill="#fff" opacity=".3"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Ellipse({ x: 50, y: 42, radiusX: 24, radiusY: 30, fill: c, listening: false })); w.add(new K.Line({ points: [50, 72, 46, 78, 54, 78], closed: true, fill: c, listening: false })); w.add(new K.Path({ data: "M50 78 C44 88 58 90 50 98", stroke: "#5C534A", strokeWidth: 2, fill: "transparent", listening: false })); w.add(new K.Ellipse({ x: 42, y: 32, radiusX: 7, radiusY: 10, fill: "rgba(255,255,255,.3)", listening: false })); } },
-      { id: "confetti", group: "celebration", name: "Confetti", tintable: true, tint: "#C4A36A", viewBox: "0 0 100 100", svg: function (c) { return '<rect x="14" y="18" width="10" height="16" rx="1" fill="'+c+'" transform="rotate(-20 19 26)"/><rect x="70" y="16" width="10" height="16" rx="1" fill="#B23A48" transform="rotate(18 75 24)"/><rect x="40" y="60" width="10" height="16" rx="1" fill="#1F4E3D" transform="rotate(-8 45 68)"/><circle cx="30" cy="70" r="6" fill="#3D6B99"/><circle cx="78" cy="58" r="6" fill="'+c+'"/><circle cx="52" cy="28" r="5" fill="#B23A48"/><rect x="58" y="74" width="12" height="8" fill="#3D6B99" transform="rotate(25 64 78)"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Rect({ x: 14, y: 18, width: 10, height: 16, cornerRadius: 1, fill: c, rotation: -20, listening: false })); w.add(new K.Rect({ x: 70, y: 16, width: 10, height: 16, cornerRadius: 1, fill: "#B23A48", rotation: 18, listening: false })); w.add(new K.Rect({ x: 40, y: 60, width: 10, height: 16, cornerRadius: 1, fill: "#1F4E3D", rotation: -8, listening: false })); w.add(new K.Circle({ x: 30, y: 70, radius: 6, fill: "#3D6B99", listening: false })); w.add(new K.Circle({ x: 78, y: 58, radius: 6, fill: c, listening: false })); w.add(new K.Circle({ x: 52, y: 28, radius: 5, fill: "#B23A48", listening: false })); w.add(new K.Rect({ x: 58, y: 74, width: 12, height: 8, fill: "#3D6B99", rotation: 25, listening: false })); } },
-      { id: "congrats", group: "celebration", name: "Congrats", tintable: true, tint: "#1F4E3D", viewBox: "0 0 160 56", badge: { text: "Congrats", font: "Georgia, 'Times New Roman', serif", italic: true }, svg: function (c) { return badgeSvg("Congrats", c, 160, 56, true); } },
-      { id: "cake", group: "celebration", name: "Birthday cake", tintable: true, tint: "#8A3B2A", viewBox: "0 0 100 100", svg: function (c) { return '<rect x="18" y="52" width="64" height="28" rx="3" fill="'+c+'"/><rect x="24" y="38" width="52" height="18" rx="3" fill="'+shade(c, 25)+'"/><rect x="32" y="24" width="8" height="16" fill="#F4EFE8"/><rect x="46" y="20" width="8" height="20" fill="#F4EFE8"/><rect x="60" y="24" width="8" height="16" fill="#F4EFE8"/><circle cx="36" cy="22" r="4" fill="#C4A36A"/><circle cx="50" cy="18" r="4" fill="#C4A36A"/><circle cx="64" cy="22" r="4" fill="#C4A36A"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Rect({ x: 18, y: 52, width: 64, height: 28, cornerRadius: 3, fill: c, listening: false })); w.add(new K.Rect({ x: 24, y: 38, width: 52, height: 18, cornerRadius: 3, fill: shade(c, 25), listening: false })); w.add(new K.Rect({ x: 32, y: 24, width: 8, height: 16, fill: "#F4EFE8", listening: false })); w.add(new K.Rect({ x: 46, y: 20, width: 8, height: 20, fill: "#F4EFE8", listening: false })); w.add(new K.Rect({ x: 60, y: 24, width: 8, height: 16, fill: "#F4EFE8", listening: false })); w.add(new K.Circle({ x: 36, y: 22, radius: 4, fill: "#C4A36A", listening: false })); w.add(new K.Circle({ x: 50, y: 18, radius: 4, fill: "#C4A36A", listening: false })); w.add(new K.Circle({ x: 64, y: 22, radius: 4, fill: "#C4A36A", listening: false })); } },
-      { id: "circle", group: "shapes", name: "Circle", tintable: true, tint: "#1F4E3D", viewBox: "0 0 100 100", svg: function (c) { return '<circle cx="50" cy="50" r="40" fill="'+c+'"/>'; }, draw: function (g, s, c) { iconWrap(g, s).add(new global.Konva.Circle({ x: 50, y: 50, radius: 40, fill: c, listening: false })); } },
-      { id: "square", group: "shapes", name: "Square", tintable: true, tint: "#1F4E3D", viewBox: "0 0 100 100", svg: function (c) { return '<rect x="16" y="16" width="68" height="68" rx="6" fill="'+c+'"/>'; }, draw: function (g, s, c) { iconWrap(g, s).add(new global.Konva.Rect({ x: 16, y: 16, width: 68, height: 68, cornerRadius: 6, fill: c, listening: false })); } },
-      { id: "diamond", group: "shapes", name: "Diamond", tintable: true, tint: "#1F4E3D", viewBox: "0 0 100 100", svg: function (c) { return '<polygon fill="'+c+'" points="50,8 92,50 50,92 8,50"/>'; }, draw: function (g, s, c) { iconWrap(g, s).add(new global.Konva.Line({ points: [50, 8, 92, 50, 50, 92, 8, 50], closed: true, fill: c, listening: false })); } },
-      { id: "badge", group: "shapes", name: "Badge", tintable: true, tint: "#C4A36A", viewBox: "0 0 100 100", svg: function (c) { return '<path fill="'+c+'" d="M50 8 L86 24 V56 C86 76 50 94 50 94 C50 94 14 76 14 56 V24 Z"/>'; }, draw: function (g, s, c) { iconWrap(g, s).add(new global.Konva.Path({ data: "M50 8 L86 24 V56 C86 76 50 94 50 94 C50 94 14 76 14 56 V24 Z", fill: c, listening: false })); } },
-      { id: "banner", group: "shapes", name: "Banner", tintable: true, tint: "#8A3B2A", viewBox: "0 0 140 60", svg: function (c) { return '<path fill="'+c+'" d="M6 8 H134 L122 30 L134 52 H6 L18 30 Z"/>'; }, draw: function (g, s, c) { var aspect = 140 / 60; var w = iconWrap(g, s, 140, 60); w.add(new global.Konva.Path({ data: "M6 8 H134 L122 30 L134 52 H6 L18 30 Z", fill: c, listening: false })); } },
-      { id: "burst", group: "shapes", name: "Burst", tintable: true, tint: "#C4A36A", viewBox: "0 0 100 100", svg: function (c) { return '<polygon fill="'+c+'" points="50,4 57,28 80,12 70,36 96,36 74,50 96,64 70,64 80,88 57,72 50,96 43,72 20,88 30,64 4,64 26,50 4,36 30,36 20,12 43,28"/>'; }, draw: function (g, s, c) { iconWrap(g, s).add(new global.Konva.Star({ x: 50, y: 50, numPoints: 12, innerRadius: 22, outerRadius: 46, fill: c, listening: false })); } },
-      { id: "ribbon", group: "shapes", name: "Ribbon", tintable: true, tint: "#B23A48", viewBox: "0 0 100 100", svg: function (c) { return '<circle cx="50" cy="42" r="16" fill="'+c+'"/><path d="M38 50 L22 88 L42 72 L50 54 Z" fill="'+c+'"/><path d="M62 50 L78 88 L58 72 L50 54 Z" fill="'+shade(c, -20)+'"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Circle({ x: 50, y: 42, radius: 16, fill: c, listening: false })); w.add(new K.Line({ points: [38, 50, 22, 88, 42, 72, 50, 54], closed: true, fill: c, listening: false })); w.add(new K.Line({ points: [62, 50, 78, 88, 58, 72, 50, 54], closed: true, fill: shade(c, -20), listening: false })); } },
-      { id: "plus", group: "shapes", name: "Plus", tintable: true, tint: "#1F4E3D", viewBox: "0 0 100 100", svg: function (c) { return '<rect x="40" y="16" width="20" height="68" rx="4" fill="'+c+'"/><rect x="16" y="40" width="68" height="20" rx="4" fill="'+c+'"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Rect({ x: 40, y: 16, width: 20, height: 68, cornerRadius: 4, fill: c, listening: false })); w.add(new K.Rect({ x: 16, y: 40, width: 68, height: 20, cornerRadius: 4, fill: c, listening: false })); } },
-      { id: "oval", group: "shapes", name: "Oval", tintable: true, tint: "#1F4E3D", viewBox: "0 0 100 100", svg: function (c) { return '<ellipse cx="50" cy="50" rx="42" ry="28" fill="'+c+'"/>'; }, draw: function (g, s, c) { iconWrap(g, s).add(new global.Konva.Ellipse({ x: 50, y: 50, radiusX: 42, radiusY: 28, fill: c, listening: false })); } },
-      { id: "tag", group: "shapes", name: "Tag", tintable: true, tint: "#5C534A", viewBox: "0 0 100 100", svg: function (c) { return '<path fill="'+c+'" d="M12 50 L40 18 H88 V82 H40 Z"/><circle cx="32" cy="50" r="6" fill="#F4EFE8"/>'; }, draw: function (g, s, c) { var K = global.Konva, w = iconWrap(g, s); w.add(new K.Path({ data: "M12 50 L40 18 H88 V82 H40 Z", fill: c, listening: false })); w.add(new K.Circle({ x: 32, y: 50, radius: 6, fill: "#F4EFE8", listening: false })); } }
-    ];
+    return STICKER_DATA.map(function (d) {
+      return {
+        id: d.id,
+        group: d.group,
+        name: d.name,
+        tintable: d.tintable !== false,
+        tint: d.tint,
+        viewBox: d.viewBox,
+        scale: d.scale,
+        wide: !!d.wide,
+        svg: function (c) { return stickerSvg(d.template, c); }
+      };
+    });
   }
 
   function badgeSvg(text, c, w, h, italic) {
@@ -528,7 +522,7 @@
       type: def.id,
       x: 0.72 - (n % 4) * 0.08,
       y: 0.16 + (n % 5) * 0.08,
-      scale: def.badge ? 0.42 : 0.2,
+      scale: def.scale || 0.22,
       rotation: 0,
       flipH: false,
       tint: def.tint,
@@ -603,16 +597,21 @@
   function syncStickerChrome() {
     var root = studio.root;
     if (!root) return;
-    root.querySelectorAll("[data-sticker-group]").forEach(function (b) {
-      var on = b.getAttribute("data-sticker-group") === STICKER_GROUP;
-      b.classList.toggle("is-on", on);
-      b.setAttribute("aria-selected", on ? "true" : "false");
-    });
+    var groupsBox = root.querySelector("#ls-sticker-groups");
+    if (groupsBox) {
+      groupsBox.innerHTML = "";
+      (STICKER_GROUPS.length ? STICKER_GROUPS : [{ id: "holiday", label: "Holiday" }]).forEach(function (g) {
+        var on = g.id === STICKER_GROUP;
+        var b = el("button", { type: "button", "data-sticker-group": g.id, "aria-selected": on ? "true" : "false", text: g.label });
+        if (on) b.classList.add("is-on");
+        groupsBox.appendChild(b);
+      });
+    }
     var lib = root.querySelector("#ls-sticker-lib");
     if (lib) {
       lib.innerHTML = "";
       stickerList().filter(function (d) { return d.group === STICKER_GROUP; }).forEach(function (d) {
-        var b = el("button", { type: "button", class: "ls-sticker-btn", "data-sticker": d.id, title: d.name, "aria-label": d.name });
+        var b = el("button", { type: "button", class: "ls-sticker-btn" + (d.wide ? " is-wide" : ""), "data-sticker": d.id, title: d.name, "aria-label": d.name });
         b.innerHTML = '<svg viewBox="'+d.viewBox+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+d.svg(d.tint)+'</svg><span>'+d.name+'</span>';
         lib.appendChild(b);
       });
@@ -629,6 +628,62 @@
     if (tint && s) tint.value = toHex(s.tint || (def && def.tint) || "#1F4E3D");
   }
 
+  function parseStickerViewBox(def) {
+    var p = String((def && def.viewBox) || "0 0 100 100").trim().split(/[\s,]+/).map(Number);
+    return { x: p[0] || 0, y: p[1] || 0, w: p[2] || 100, h: p[3] || 100 };
+  }
+
+  function stickerBoxSize(box, def) {
+    var vb = parseStickerViewBox(def);
+    var aspect = vb.w / vb.h;
+    if (aspect >= 1) return { w: box, h: box / aspect, vb: vb };
+    return { w: box * aspect, h: box, vb: vb };
+  }
+
+  function getStickerImage(def, tint, px) {
+    studio.stickerImgs = studio.stickerImgs || {};
+    var key = def.id + "|" + (tint || "") + "|" + px;
+    var rec = studio.stickerImgs[key];
+    if (rec && rec.img && rec.img.complete && rec.img.naturalWidth) return rec.img;
+    if (rec && rec.promise) {
+      studio._stickerWaits = studio._stickerWaits || [];
+      studio._stickerWaits.push(rec.promise);
+      return rec.img;
+    }
+    var img = new Image();
+    var promise = new Promise(function (resolve) {
+      img.onload = function () {
+        resolve(img);
+        if (!studio._exporting && studio.stage && !studio._stickerRedrawQueued) {
+          studio._stickerRedrawQueued = true;
+          requestAnimationFrame(function () {
+            studio._stickerRedrawQueued = false;
+            if (studio.stage && !studio._exporting) redrawPage();
+          });
+        }
+      };
+      img.onerror = function () { resolve(null); };
+    });
+    var vb = parseStickerViewBox(def);
+    var aspect = vb.w / vb.h;
+    var w, h;
+    if (aspect >= 1) { w = px; h = Math.max(1, Math.round(px / aspect)); }
+    else { h = px; w = Math.max(1, Math.round(px * aspect)); }
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + def.viewBox + '" width="' + w + '" height="' + h + '">' + def.svg(tint) + "</svg>";
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    studio.stickerImgs[key] = { img: img, promise: promise };
+    studio._stickerWaits = studio._stickerWaits || [];
+    studio._stickerWaits.push(promise);
+    return img;
+  }
+
+  function waitForStickerImages() {
+    var waits = (studio._stickerWaits || []).slice();
+    studio._stickerWaits = [];
+    if (!waits.length) return Promise.resolve();
+    return Promise.all(waits);
+  }
+
   function drawStickers(parent, layout, mount) {
     var Konva = global.Konva;
     var page = design();
@@ -641,7 +696,7 @@
     var def = stickerById(s.type);
     if (!def) return;
     var Konva = global.Konva;
-    var box = Math.max(18, (s.scale || 0.2) * Math.min(layout.pw, layout.ph));
+    var box = Math.max(18, (s.scale || 0.22) * Math.min(layout.pw, layout.ph));
     var cx = (s.x == null ? 0.5 : s.x) * layout.pw;
     var cy = (s.y == null ? 0.5 : s.y) * layout.ph;
     var group = new Konva.Group({
@@ -653,16 +708,20 @@
       draggable: !studio.cropping,
       name: "sticker-" + s.id
     });
-    var hitW = box;
-    var hitH = box;
-    if (def.badge) {
-      hitW = box;
-      hitH = box * 0.4;
-      drawBadgeSticker(group, def, s, hitW, hitH);
-    } else if (def.draw) {
-      def.draw(group, box, s.tint || def.tint);
-      hitW = box;
-      hitH = box;
+    var dim = stickerBoxSize(box, def);
+    var hitW = dim.w;
+    var hitH = dim.h;
+    var imgPx = Math.max(128, Math.ceil(Math.max(dim.w, dim.h) * (studio._exporting ? 1 : 2)));
+    var image = getStickerImage(def, s.tint || def.tint, imgPx);
+    if (image && image.complete && image.naturalWidth) {
+      group.add(new Konva.Image({
+        image: image,
+        x: -dim.w / 2,
+        y: -dim.h / 2,
+        width: dim.w,
+        height: dim.h,
+        listening: false
+      }));
     }
     group.add(new Konva.Rect({
       x: -hitW / 2,
@@ -2550,8 +2609,11 @@
       studio.layer = layer;
       studio.selected = null;
       studio.cropping = null;
+      studio._exporting = true;
       redrawPage();
-      requestAnimationFrame(function () {
+      waitForStickerImages().then(function () {
+        if (layer && typeof layer.draw === "function") layer.draw();
+        requestAnimationFrame(function () {
         try {
           stage.toBlob({
             mimeType: "image/jpeg",
@@ -2565,6 +2627,7 @@
               studio.state.side = prevSide;
               stage.destroy();
               container.remove();
+              studio._exporting = false;
               if (!blob) return reject(new Error("Export failed"));
               var file = new File([blob], exportFileName(side || "front"), { type: "image/jpeg" });
               var url = URL.createObjectURL(blob);
@@ -2572,6 +2635,7 @@
             }
           });
         } catch (err) {
+          studio._exporting = false;
           studio.stage = savedStage;
           studio.layer = savedLayer;
           studio.selected = savedSelected;
@@ -2581,6 +2645,17 @@
           container.remove();
           reject(err);
         }
+      });
+      }).catch(function (err) {
+        studio._exporting = false;
+        studio.stage = savedStage;
+        studio.layer = savedLayer;
+        studio.selected = savedSelected;
+        studio.cropping = savedCrop;
+        studio.state.side = prevSide;
+        try { stage.destroy(); } catch (e) {}
+        if (container && container.parentNode) container.remove();
+        reject(err);
       });
     });
   }

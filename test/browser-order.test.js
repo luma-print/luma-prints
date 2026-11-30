@@ -1578,12 +1578,13 @@ test('stickers can be added, moved, undone, and exported at print resolution', {
   for (const need of ['snowflake', 'ornament', 'tree', 'gift', 'star', 'holly', 'candy-cane', 'santa-hat', 'merry-christmas', 'happy-new-year', 'feliz-navidad', 'heart', 'balloon', 'confetti', 'congrats', 'cake', 'circle', 'square', 'diamond', 'badge']) {
     assert.ok(ids.includes(need), 'missing sticker ' + need);
   }
-  assert.ok(catalog.some(s => s.group === 'holiday'));
-  assert.ok(catalog.some(s => s.group === 'celebration'));
-  assert.ok(catalog.some(s => s.group === 'shapes'));
+  assert.ok(catalog.length >= 50, 'expected a full sticker set, got ' + catalog.length);
+  for (const group of ['holiday', 'winter', 'lettering', 'celebration', 'frames', 'cute']) {
+    assert.ok(catalog.some(s => s.group === group), 'missing group ' + group);
+  }
 
   await desktop.evaluate(() => {
-    const g = document.querySelector('[data-sticker-group="holiday"]');
+    const g = document.querySelector('[data-sticker-group="winter"]');
     if (g) g.click();
   });
   await desktop.click('[data-sticker="snowflake"]');
@@ -1618,6 +1619,10 @@ test('stickers can be added, moved, undone, and exported at print resolution', {
     await desktop.click('[data-sticker="snowflake"]');
     await desktop.waitForFunction(() => (LumaStudio.getState().stickers || []).length === 1);
   }
+  await desktop.evaluate(() => {
+    const g = document.querySelector('[data-sticker-group="holiday"]');
+    if (g) g.click();
+  });
   await desktop.click('[data-sticker="tree"]');
   await desktop.waitForFunction(() => (LumaStudio.getState().stickers || []).length >= 1);
   await desktop.evaluate(() => {
@@ -1660,6 +1665,7 @@ test('stickers can be added, moved, undone, and exported at print resolution', {
   assert.ok(exported.size > 1000);
   assert.ok(exported.ink > 20, 'sticker ink missing from export ' + JSON.stringify(exported));
   await desktop.screenshot({ path: '/workspace/editor-shots/desktop-stickers.png', fullPage: false });
+  await desktop.screenshot({ path: '/workspace/editor-shots/desktop-stickers-v2.png', fullPage: false });
   await desktop.close();
 
   const phone = await pageAt(390, 844, `http://127.0.0.1:${PORT}/order.html`);
@@ -1691,9 +1697,10 @@ test('stickers can be added, moved, undone, and exported at print resolution', {
   assert.ok(phoneUi.lib >= 8, 'holiday library too small ' + phoneUi.lib);
   assert.equal(phoneUi.overflowX, false);
   assert.ok(phoneUi.tabH >= 44 && phoneUi.tabW >= 44, JSON.stringify(phoneUi));
-  await phone.click('[data-sticker="snowflake"]');
-  await phone.waitForFunction(() => (LumaStudio.getState().stickers || []).some(s => s.type === 'snowflake'));
+  await phone.click('[data-sticker="tree"]');
+  await phone.waitForFunction(() => (LumaStudio.getState().stickers || []).some(s => s.type === 'tree'));
   await delay(200);
   await phone.screenshot({ path: '/workspace/editor-shots/phone-stickers.png', fullPage: false });
+  await phone.screenshot({ path: '/workspace/editor-shots/phone-stickers-v2.png', fullPage: false });
   await phone.close();
 });
