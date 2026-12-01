@@ -2139,11 +2139,13 @@ function memInfo() {
 const CARD_TEMPLATES = {
   'classic-holiday': ['classic-sage-gingham', 'classic-navy-tartan', 'classic-buffalo-check', 'classic-green-tartan', 'classic-candy-cane', 'classic-two-photo-plaid'],
   'modern-holiday': ['holiday-style-1', 'holiday-style-2', 'holiday-style-3', 'holiday-style-4'],
-  'birthday': ['birthday-style-1', 'birthday-style-2', 'birthday-style-3', 'birthday-style-4'],
-  'thank-you': ['thank-you-modern'],
-  'baby': ['baby-announcement-modern']
+  'birthday': ['classic-blush-birthday', 'classic-navy-gold-birthday'],
+  'thank-you': ['classic-sage-thank-you', 'classic-caramel-thank-you'],
+  'baby': ['classic-powder-baby', 'classic-butter-baby']
 };
 const CARD_TEMPLATE_IDS = Object.values(CARD_TEMPLATES).flat();
+const TWO_PHOTO_TEMPLATES = ['classic-two-photo-plaid', 'classic-butter-baby'];
+const RETIRED_TEMPLATE_IDS = ['birthday-style-1', 'birthday-style-2', 'birthday-style-3', 'birthday-style-4', 'thank-you-modern', 'baby-announcement-modern'];
 
 test('studio template artwork is original vector art with no copied design assets', { timeout: 60000 }, async () => {
   const art = fs.readFileSync(path.join(__dirname, '..', 'public', 'studio-art.js'), 'utf8');
@@ -2176,7 +2178,7 @@ test('Luma card templates load in their groups with art, empty photo frames and 
       assert.equal(t.product, 'card');
       assert.equal(t.sizeKey, '5x7 (Pack of 25)');
       assert.ok(t.art, id + ' has artwork');
-      assert.equal(t.photoCount, id === 'classic-two-photo-plaid' ? 2 : 1, id + ' photo frames');
+      assert.equal(t.photoCount, TWO_PHOTO_TEMPLATES.includes(id) ? 2 : 1, id + ' photo frames');
     }
   }
   // Each group filter shows exactly its templates (groups hold only Luma card designs).
@@ -2211,12 +2213,12 @@ test('Luma card templates load in their groups with art, empty photo frames and 
     }, id);
     assert.equal(info.id, id);
     assert.ok(info.art && info.art.bg && info.art.decor, id + ' art on');
-    assert.equal(info.slots, id === 'classic-two-photo-plaid' ? 2 : 1);
+    assert.equal(info.slots, TWO_PHOTO_TEMPLATES.includes(id) ? 2 : 1);
     assert.equal(info.empty, true, id + ' frames start empty');
     assert.equal(info.stickers, 0, id + ' keeps the no-stickers-on-templates rule');
     assert.ok(info.roles.includes('greeting'), id + ' greeting');
     assert.ok(info.roles.includes('from') || info.roles.includes('name'), id + ' name');
-    if (/^(classic|holiday)-/.test(id)) assert.ok(info.texts.includes('2026'), id + ' year');
+    if (CARD_TEMPLATES['classic-holiday'].concat(CARD_TEMPLATES['modern-holiday']).includes(id)) assert.ok(info.texts.includes('2026'), id + ' year');
     assert.equal(info.texts.some(t => /Guerrero/i.test(t)), false, id);
     // Art layouts are offered only while in use, so the Layout list stays short.
     assert.ok(info.artLayoutsShown <= 1, id + ' shows ' + info.artLayoutsShown + ' art layouts');
@@ -2347,6 +2349,98 @@ function jpegSize(buf) {
   }
   return null;
 }
+
+test('Classic occasion cards replace the modern birthday, thank-you and baby templates', { timeout: 180000 }, async () => {
+  const page = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/order.html`);
+  page.on('dialog', d => d.dismiss());
+  await page.click('#open-studio-card');
+  await waitForStudio(page);
+  await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
+  const ids = await page.evaluate(() => LumaStudio.designTemplates().map(t => t.id));
+  for (const id of RETIRED_TEMPLATE_IDS) {
+    assert.equal(ids.includes(id), false, id + ' is retired');
+    for (const f of [`img/template-thumbs/${id}-front.jpg`, `img/card-designs/${id}-480.jpg`, `img/card-designs/${id}-960.webp`]) {
+      assert.equal(fs.existsSync(path.join(__dirname, '..', 'public', f)), false, f + ' removed');
+    }
+  }
+  const minFrame = { 'classic-blush-birthday': [0.78, 0.72], 'classic-navy-gold-birthday': [0.82, 0.6], 'classic-sage-thank-you': [0.78, 0.72], 'classic-caramel-thank-you': [0.72, 0.46], 'classic-powder-baby': [0.78, 0.72], 'classic-butter-baby': [0.42, 0.58] };
+  for (const id of ['birthday', 'thank-you', 'baby'].flatMap(g => CARD_TEMPLATES[g])) {
+    const info = await page.evaluate(tid => {
+      LumaStudio.applyDesignTemplate(tid);
+      const st = LumaStudio.getState();
+      return { slots: LumaStudio.currentTemplate().slots, empty: Object.values(st.slots).every(s => !s.photoId), stickers: (st.stickers || []).length, texts: st.texts.map(t => ({ role: t.role, text: t.text, y: t.y })) };
+    }, id);
+    assert.equal(info.empty, true, id);
+    assert.equal(info.stickers, 0, id);
+    for (const sl of info.slots) {
+      assert.equal(sl.shape, undefined, id + ' frames are plain rectangles');
+      assert.ok(sl.w >= minFrame[id][0] && sl.h >= minFrame[id][1], id + ' frame too small ' + JSON.stringify(sl));
+      for (const t of info.texts) assert.ok(t.y + 0.01 < sl.y || t.y >= sl.y + sl.h - 0.005, `${id} ${t.role} overlaps the photo`);
+    }
+    if (/thank-you/.test(id)) assert.ok(info.texts.some(t => t.role === 'from' && t.text === 'Your Family Name'), id);
+    assert.equal(info.texts.some(t => /Guerrero|Smith/i.test(t.text)), false, id);
+  }
+  assert.equal(page.__errors, undefined, (page.__errors || []).join(','));
+  await page.close();
+});
+
+const PRINT_TEMPLATES = {
+  'business-cards': ['business-card-classic-elegant', 'business-card-bold-modern', 'business-card-photo-led'],
+  'flyers': ['flyer-classic-elegant', 'flyer-bold-modern', 'flyer-photo-led'],
+  'posters': ['poster-event-11x17', 'poster-sale-11x17'],
+  'brochure': ['brochure-trifold']
+};
+
+test('print templates show on their pages with compressed previews and real order paths', { timeout: 180000 }, async () => {
+  const want = { 'business-cards': 'contact.html?topic=quote', 'flyers': 'order.html?type=flyers', 'posters': 'order.html?type=photo&size=11x17', 'brochure': 'contact.html?topic=quote' };
+  for (const [file, groups] of [['templates.html', Object.keys(PRINT_TEMPLATES)], ['flyers.html', ['flyers']], ['posters.html', ['posters']]]) {
+    for (const [width, height] of [[1280, 900], [390, 844]]) {
+      const page = await pageAt(width, height, `http://127.0.0.1:${PORT}/${file}`);
+      await page.waitForSelector('#templates .print-grid');
+      const shown = await page.$$eval('#templates .print-grid', gs => gs.map(g => ({
+        group: g.getAttribute('data-group'),
+        items: [...g.querySelectorAll('.design-card')].map(c => ({
+          id: c.querySelector('[data-lightbox]').getAttribute('data-lightbox'),
+          img: c.querySelector('img').getAttribute('src'),
+          order: c.querySelector('a.btn').getAttribute('href'),
+          links: [...c.querySelectorAll('a')].map(a => ({ href: a.getAttribute('href'), h: Math.round(a.getBoundingClientRect().height) }))
+        }))
+      })));
+      assert.deepEqual(shown.map(g => g.group), groups, file);
+      for (const g of shown) {
+        assert.deepEqual(g.items.map(i => i.id), PRINT_TEMPLATES[g.group]);
+        for (const it of g.items) {
+          assert.equal(it.img, `img/print-templates/${it.id}-480.jpg`);
+          assert.equal(it.order, want[g.group], it.id);
+          for (const l of it.links) {
+            assert.ok(l.h >= 44, it.id + ' tap target ' + l.h);
+            assert.doesNotMatch(l.href, /canva\.com\/design\/[^/]+\/edit/, 'never link to the owner\'s Canva edit page');
+          }
+          for (const f of [`${it.id}-480.jpg`, `${it.id}-480.webp`, `${it.id}-960.jpg`, `${it.id}-960.webp`]) {
+            const buf = fs.readFileSync(path.join(__dirname, '..', 'public', 'img', 'print-templates', f));
+            assert.ok(buf.length < (f.includes('960') ? 260000 : 90000), f + ' is compressed: ' + buf.length);
+            assert.doesNotMatch(buf.toString('latin1'), /guerrero|moroni|canva/i, f + ' carries no author metadata');
+          }
+        }
+      }
+      const html = await page.content();
+      assert.doesNotMatch(html, /guerrero/i);
+      assert.doesNotMatch(html, /18\s*[x×]\s*24/i, 'only sizes we print');
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1), false, file + ' fits ' + width);
+      assert.equal(page.__errors, undefined, (page.__errors || []).join(','));
+      await page.close();
+    }
+  }
+  const page = await pageAt(390, 844, `http://127.0.0.1:${PORT}/templates.html`);
+  await page.click('[data-lightbox="poster-sale-11x17"]');
+  await page.waitForFunction(() => document.querySelector('#design-lightbox').open && document.querySelector('#lb-img').complete);
+  const lb = await page.evaluate(() => ({ name: document.querySelector('#lb-name').textContent, src: document.querySelector('#lb-img').getAttribute('src'), cta: document.querySelector('#lb-link').textContent, w: document.querySelector('#lb-img').naturalWidth }));
+  assert.deepEqual(lb, { name: 'Sale Poster · 11×17', src: 'img/print-templates/poster-sale-11x17-960.jpg', cta: 'Order an 11×17 print', w: 960 });
+  await page.close();
+  const contact = await pageAt(390, 844, `http://127.0.0.1:${PORT}/contact.html?topic=template&design=${encodeURIComponent('Bold Modern flyer')}`);
+  assert.match(await contact.$eval('textarea[name=message]', t => t.value), /Bold Modern flyer template\. Please send me the Canva link/);
+  await contact.close();
+});
 
 test('a phone opens a Luma card template from a deep link and stays within memory limits', { timeout: 180000 }, async () => {
   const page = await pageAt(390, 844, `http://127.0.0.1:${PORT}/order.html?type=invitations&design=card&template=classic-sage-gingham`);

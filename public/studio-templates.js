@@ -759,38 +759,37 @@
       tx("message", "message", "Wishing you peace, joy,\nand a season filled with love.", 0.10, 0.775, 0.80, "montserrat", 0.022, "#D9D2C5", "center", { lh: 1.35 }),
       tx("year", "year", YEAR, 0.30, 0.872, 0.40, "montserrat", 0.024, "#D9D2C5", "center", { ls: 0.3 })
     ]),
-    artCard("thank-you-modern", "Thank You · Modern", "thank-you", "A centred photo and a big, warm thank-you.", "thank-you", "art-square-center", "ivory", ["floral.jpg"], [
-      tx("greeting", "greeting", "Thank\nYou", 0.10, 0.51, 0.80, "montserrat", 0.09, "#333537", "center", { weight: 800, lh: 0.95 }),
-      tx("message", "message", "Your kindness meant\nso much to us.", 0.15, 0.752, 0.70, "montserrat", 0.025, "#333537", "center", { lh: 1.3 }),
-      tx("from", "from", "With love,\n" + FAMILY, 0.10, 0.872, 0.80, "montserrat", 0.025, "#333537", "center", { weight: 700, lh: 1.3 })
+    artCard("classic-blush-birthday", "Blush Gingham Scallop", "birthday", "Blush gingham, a scalloped frame, a rose bow and balloons around a large photo.", "blush-gingham", "art-occ-blush", "blush", ["cake.jpg"], [
+      tx("greeting", "greeting", "HAPPY BIRTHDAY", 0.08, 0.852, 0.84, "montserrat", 0.034, "#8E2E35", "center", { weight: 800 }),
+      tx("name", "name", "for [Name]", 0.20, 0.893, 0.60, "dancing", 0.03, "#9A4F50"),
+      tx("date", "text", "[DATE]", 0.25, 0.936, 0.50, "montserrat", 0.018, "#8E2E35", "center", { weight: 700, ls: 0.1 })
     ]),
-    artCard("birthday-style-1", "Birthday Style 1 · Minimal", "birthday", "Cream, a coral side bar and bold navy type.", "birthday-minimal", "art-top-right", "ivory", ["cake.jpg"], [
-      tx("greeting", "greeting", "Happy\nBirthday\n[Name]", 0.155, 0.43, 0.82, "montserrat", 0.096, "#1C2A3A", "left", { weight: 700, lh: 1.0 }),
-      tx("message", "message", "Hope your day is as\nwonderful as you are.", 0.165, 0.815, 0.75, "montserrat", 0.025, "#2B3440", "left", { lh: 1.3 }),
-      tx("from", "from", "With love, " + FAMILY, 0.16, 0.922, 0.78, "montserrat", 0.025, "#2B3440")
+    artCard("classic-navy-gold-birthday", "Navy Gold Ticket", "birthday", "Navy tartan behind a cream ticket with gold stars and a large photo.", "navy-gold-ticket", "art-occ-ticket", "navy", ["picnic.jpg"], [
+      tx("intro", "text", "let's celebrate", 0.25, 0.112, 0.50, "cormorant", 0.024, "#8A6F3A", "center", { italic: true }),
+      tx("greeting", "greeting", "HAPPY BIRTHDAY", 0.06, 0.148, 0.88, "playfair", 0.044, "#18284E", "center", { weight: 600 }),
+      tx("name", "name", "for [Name]", 0.15, 0.898, 0.70, "cormorant", 0.036, "#18284E", "center", { weight: 600 }),
+      tx("date", "text", "[Date]", 0.25, 0.943, 0.50, "cormorant", 0.024, "#18284E", "center", { weight: 600 })
     ]),
-    artCard("birthday-style-2", "Birthday Style 2 · Playful Color", "birthday", "Coral, sunshine yellow and cream shapes.", "birthday-playful", "art-low-square", "blush", ["picnic.jpg"], [
-      tx("intro", "text", "Happy", 0.07, 0.045, 0.80, "inter", 0.05, "#FFFFFF", "left", { weight: 800 }),
-      tx("greeting", "greeting", "Birthday", 0.07, 0.108, 0.86, "inter", 0.085, "#F8D16C", "left", { weight: 800 }),
-      tx("name", "name", "[Name]", 0.07, 0.198, 0.86, "inter", 0.085, "#FFFFFF", "left", { weight: 800 }),
-      tx("message", "message", "Hope your day is as\nwonderful as you are.", 0.27, 0.433, 0.50, "inter", 0.024, "#FFFFFF", "left", { weight: 500, lh: 1.3 }),
-      tx("from", "from", "With love,\n" + FAMILY, 0.27, 0.527, 0.50, "inter", 0.024, "#F8D16C", "left", { weight: 700, lh: 1.3 })
+    artCard("classic-sage-thank-you", "Sage Gingham Floral", "thank-you", "Green gingham, a scalloped frame and little flower sprays around a large photo.", "sage-floral", "art-occ-sage", "sage", ["floral.jpg"], [
+      tx("greeting", "greeting", "THANK YOU", 0.10, 0.852, 0.80, "montserrat", 0.034, "#2F4F34", "center", { weight: 800 }),
+      tx("from", "from", FAMILY, 0.16, 0.889, 0.68, "great-vibes", 0.032, "#2F4F34"),
+      tx("note", "text", "WITH GRATITUDE", 0.25, 0.938, 0.50, "montserrat", 0.018, "#2F4F34", "center", { weight: 700, ls: 0.1 })
     ]),
-    artCard("birthday-style-3", "Birthday Style 3 · Full-Bleed Photo", "birthday", "A tall photo over a deep navy band.", "birthday-bleed", "art-tall-frame", "mist", ["travel.jpg"], [
-      tx("greeting", "greeting", "Happy Birthday\n[Name]", 0.04, 0.70, 0.92, "lato", 0.058, "#FFFFFF", "center", { weight: 900, lh: 1.05 }),
-      tx("message", "message", "Hope your day is as wonderful as you are.", 0.06, 0.865, 0.88, "lato", 0.026, "#FFFFFF"),
-      tx("from", "from", "With love, " + FAMILY, 0.06, 0.912, 0.88, "lato", 0.024, "#FFFFFF", "center", { weight: 700 })
+    artCard("classic-caramel-thank-you", "Caramel Stripe Arch", "thank-you", "Caramel stripes, a cream arch and a gold-framed large photo.", "caramel-arch", "art-occ-arch", "cream", ["path.jpg"], [
+      tx("greeting", "greeting", "THANK YOU", 0.14, 0.15, 0.72, "playfair", 0.044, "#5C3D2E", "center", { ls: 0.08 }),
+      tx("message", "message", "Your kindness means\nthe world to us.", 0.16, 0.232, 0.68, "cormorant", 0.028, "#7A5A44", "center", { italic: true, lh: 1.2 }),
+      tx("from", "from", FAMILY, 0.12, 0.9, 0.76, "playfair", 0.032, "#5C3D2E", "center", { italic: true }),
+      tx("note", "text", "with gratitude", 0.25, 0.946, 0.50, "cormorant", 0.022, "#7A5A44", "center", { italic: true })
     ]),
-    artCard("birthday-style-4", "Birthday Style 4 · Minimal Monochrome", "birthday", "Black and white with big, friendly type.", "birthday-mono", "art-mid-frame", "white", ["pet.jpg"], [
-      tx("greeting", "greeting", "Happy\nBirthday\n[Name]", 0.06, 0.07, 0.88, "inter", 0.084, "#1E1E24", "center", { weight: 700, lh: 1.06 }),
-      tx("message", "message", "Hope your day is as\nwonderful as you are.", 0.12, 0.775, 0.76, "inter", 0.025, "#3A3A3E", "center", { lh: 1.3 }),
-      tx("from", "from", "With love, " + FAMILY, 0.08, 0.905, 0.84, "inter", 0.024, "#1E1E24", "center", { weight: 700 })
+    artCard("classic-powder-baby", "Powder Blue Gingham", "baby", "Powder blue gingham, a scalloped frame, a soft bow and gold stars around a large photo.", "powder-blue", "art-occ-powder", "mist", ["baby.jpg"], [
+      tx("greeting", "greeting", "A NEW ARRIVAL", 0.08, 0.852, 0.84, "montserrat", 0.032, "#3D5A66", "center", { weight: 800 }),
+      tx("name", "name", "Baby [Name]", 0.20, 0.888, 0.60, "great-vibes", 0.032, "#5E7A88"),
+      tx("date", "text", "BORN [DATE]", 0.20, 0.936, 0.60, "montserrat", 0.018, "#3D5A66", "center", { weight: 700, ls: 0.08 })
     ]),
-    artCard("baby-announcement-modern", "Baby Announcement · Modern", "baby", "A soft, simple welcome with all the birth details.", "baby-modern", "art-baby", "cream", ["baby.jpg"], [
-      tx("intro", "text", "Welcome", 0.25, 0.07, 0.50, "inter", 0.024, "#3F3A36"),
-      tx("greeting", "greeting", "[Baby's Name]", 0.06, 0.195, 0.88, "lora", 0.058, "#3A3633", "center", { weight: 600 }),
-      tx("details", "message", "[Date]  ·  [Time]  ·  [Weight]  ·  [Length]", 0.04, 0.29, 0.92, "inter", 0.02, "#5A544E"),
-      tx("from", "from", FAMILY, 0.10, 0.885, 0.80, "inter", 0.024, "#3F3A36")
+    artCard("classic-butter-baby", "Butter Sage Two-Photo", "baby", "Butter and sage plaid, a cream card, gold stars and two large photos side by side.", "butter-sage", "art-occ-two", "cream", ["baby.jpg", "floral.jpg"], [
+      tx("greeting", "greeting", "WELCOME\nLITTLE ONE", 0.10, 0.1, 0.80, "cinzel", 0.044, "#3D4F3C", "center", { weight: 700, lh: 0.95 }),
+      tx("name", "name", "Baby [Name]", 0.20, 0.877, 0.60, "great-vibes", 0.034, "#3D4F3C"),
+      tx("date", "text", "BORN [DATE]", 0.20, 0.935, 0.60, "montserrat", 0.018, "#3D4F3C", "center", { weight: 700, ls: 0.08 })
     ])
   ];
   TEMPLATES = ART_TEMPLATES.concat(TEMPLATES);

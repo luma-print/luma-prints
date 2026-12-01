@@ -78,11 +78,14 @@ var img=document.getElementById('lb-img'),webp=document.getElementById('lb-webp'
 function show(i){
   at=(i+thumbs.length)%thumbs.length;
   var b=thumbs[at],id=b.getAttribute('data-lightbox'),name=b.getAttribute('data-name');
-  webp.srcset='img/card-designs/'+id+'-960.webp';
-  img.src='img/card-designs/'+id+'-960.jpg';
-  img.alt=name+' 5×7 card design';
+  // Card designs live in img/card-designs; print templates pass their own image path.
+  var base=b.getAttribute('data-img')||('img/card-designs/'+id);
+  webp.srcset=base+'-960.webp';
+  img.src=base+'-960.jpg';
+  img.alt=b.getAttribute('data-alt')||(name+' 5×7 card design');
   nm.textContent=name;
   link.href=b.getAttribute('data-href');
+  link.textContent=b.getAttribute('data-cta')||'Design this in studio';
 }
 function open(i){opener=thumbs[i];show(i);if(box.showModal)box.showModal();else box.setAttribute('open','');}
 function close(){if(box.close)box.close();else box.removeAttribute('open');if(opener)opener.focus();}
@@ -103,6 +106,7 @@ var ta=form.querySelector('textarea[name="message"]');
 if(!ta||ta.value)return;
 if(topic==='paper')ta.value="Hi, I'd like to request a different paper type. Please let me know what's possible.";
 if(topic==='quote')ta.value="Hi, I'd like a quote for business cards or brochures. Here's what I need (quantity, size, paper): ";
+if(topic==='template'){var d=(new URLSearchParams(location.search).get('design')||'').replace(/[^\w ×.\-]/g,'').slice(0,60);ta.value="Hi, I'd like to fill in the "+(d||'print')+" template. Please send me the Canva link.";}
 })();
 
 (function(){
