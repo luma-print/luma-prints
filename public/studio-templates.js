@@ -703,37 +703,37 @@
   var WISH = "Wishing you peace, joy, and a season filled with love.";
 
   var ART_TEMPLATES = [
-    artCard("classic-sage-gingham", "Sage Gingham Mistletoe", "classic-holiday", "Sage gingham, mistletoe and a red bow around an oval photo.", "sage-gingham", "art-oval-mistletoe", "sage", ["wreath.jpg"], [
-      tx("greeting", "greeting", "MERRY\nCHRISTMAS", 0.10, 0.535, 0.80, "montserrat", 0.058, "#A3141C", "center", { weight: 800, lh: 0.95 }),
-      tx("from-word", "text", "from", 0.30, 0.648, 0.40, "dancing", 0.03, "#A3141C"),
-      tx("from", "from", FAMILY, 0.10, 0.676, 0.80, "great-vibes", 0.05, "#A3141C"),
-      tx("year", "year", YEAR, 0.30, 0.744, 0.40, "montserrat", 0.022, "#A3141C", "center", { weight: 600, ls: 0.1 })
+    artCard("classic-sage-gingham", "Sage Gingham Mistletoe", "classic-holiday", "Green gingham, a scalloped frame, mistletoe and a red bow around a large photo.", "sage-gingham", "art-oval-mistletoe", "sage", ["wreath.jpg"], [
+      tx("greeting", "greeting", "MERRY\nCHRISTMAS", 0.10, 0.776, 0.80, "montserrat", 0.036, "#A3141C", "center", { weight: 800, lh: 0.95 }),
+      tx("from-word", "text", "from", 0.30, 0.852, 0.40, "dancing", 0.022, "#B0353A"),
+      tx("from", "from", FAMILY, 0.10, 0.878, 0.80, "great-vibes", 0.036, "#B0353A"),
+      tx("year", "year", YEAR, 0.30, 0.935, 0.40, "montserrat", 0.019, "#B0353A", "center", { weight: 600, ls: 0.1 })
     ]),
-    artCard("classic-navy-tartan", "Navy Tartan Ticket", "classic-holiday", "Navy tartan behind a cream ticket with a wide photo.", "navy-tartan", "art-wide-ticket", "navy", ["snow.jpg"], [
-      tx("intro", "text", "we wish you", 0.20, 0.27, 0.60, "cormorant", 0.036, "#8E2B2B", "center", { italic: true }),
-      tx("greeting", "greeting", "MERRY CHRISTMAS", 0.06, 0.318, 0.88, "playfair", 0.054, "#7E1F22", "center", { weight: 600 }),
-      tx("from", "from", FAMILY, 0.08, 0.69, 0.84, "cormorant", 0.046, "#7E1F22", "center", { weight: 600 }),
-      tx("year", "year", YEAR, 0.30, 0.758, 0.40, "cormorant", 0.026, "#7E1F22", "center", { weight: 600 })
+    artCard("classic-navy-tartan", "Navy Tartan Ticket", "classic-holiday", "Navy tartan behind a cream ticket with a large photo.", "navy-tartan", "art-wide-ticket", "navy", ["snow.jpg"], [
+      tx("intro", "text", "we wish you", 0.20, 0.084, 0.60, "cormorant", 0.026, "#8E2B2B", "center", { italic: true }),
+      tx("greeting", "greeting", "MERRY CHRISTMAS", 0.06, 0.112, 0.88, "playfair", 0.044, "#7E1F22", "center", { weight: 600 }),
+      tx("from", "from", FAMILY, 0.08, 0.905, 0.84, "cormorant", 0.04, "#7E1F22", "center", { weight: 600 }),
+      tx("year", "year", YEAR, 0.30, 0.948, 0.40, "cormorant", 0.024, "#7E1F22", "center", { weight: 600 })
     ]),
-    artCard("classic-buffalo-check", "Buffalo Check Holly", "classic-holiday", "Red buffalo check, a scalloped label and a holly garland.", "buffalo-check", "art-arch-holly", "cranberry", ["tree.jpg"], [
-      tx("greeting", "greeting", "MERRY CHRISTMAS", 0.07, 0.585, 0.86, "playfair", 0.052, "#A3202A", "center", { weight: 700 }),
-      tx("from", "from", FAMILY, 0.10, 0.658, 0.80, "playfair", 0.036, "#2C4A32"),
-      tx("year", "year", YEAR, 0.38, 0.705, 0.24, "lora", 0.024, "#2C4A32", "center", { weight: 600 })
+    artCard("classic-buffalo-check", "Buffalo Check Holly", "classic-holiday", "Red buffalo check, a scalloped cream frame and holly around a large photo.", "buffalo-check", "art-arch-holly", "cranberry", ["tree.jpg"], [
+      tx("greeting", "greeting", "MERRY CHRISTMAS", 0.07, 0.866, 0.86, "playfair", 0.04, "#A3202A", "center", { weight: 700 }),
+      tx("from", "from", FAMILY, 0.10, 0.912, 0.80, "playfair", 0.03, "#2C4A32"),
+      tx("year", "year", YEAR, 0.38, 0.947, 0.24, "lora", 0.02, "#A3202A", "center", { weight: 600 })
     ]),
-    artCard("classic-green-tartan", "Green Tartan Gold", "classic-holiday", "Green tartan with a cream arch, gold lettering and pine.", "green-tartan", "art-arch-pine", "forest", ["hearth.jpg"], [
-      tx("greeting", "greeting", "MERRY\nCHRISTMAS", 0.20, 0.282, 0.60, "cinzel", 0.046, "#B08D45", "center", { lh: 1.0 }),
-      tx("from", "from", FAMILY, 0.20, 0.716, 0.60, "cormorant", 0.036, "#23412E", "center", { italic: true }),
-      tx("year", "year", YEAR, 0.38, 0.758, 0.24, "cormorant", 0.026, "#23412E", "center", { weight: 600 })
+    artCard("classic-green-tartan", "Green Tartan Gold", "classic-holiday", "Green tartan, a cream arch, gold lettering and a gold-framed large photo.", "green-tartan", "art-arch-pine", "forest", ["hearth.jpg"], [
+      tx("greeting", "greeting", "MERRY\nCHRISTMAS", 0.16, 0.098, 0.68, "cinzel", 0.042, "#B08D45", "center", { lh: 1.0 }),
+      tx("from", "from", FAMILY, 0.14, 0.9, 0.72, "cormorant", 0.036, "#23412E", "center", { italic: true, weight: 600 }),
+      tx("year", "year", YEAR, 0.38, 0.945, 0.24, "cormorant", 0.024, "#23412E", "center", { italic: true, weight: 600 })
     ]),
-    artCard("classic-candy-cane", "Candy Cane Stripe", "classic-holiday", "Candy-cane stripes, a cream label and a red bow.", "candy-cane", "art-wide-bow", "blush", ["cocoa.jpg"], [
-      tx("greeting", "greeting", "MERRY CHRISTMAS", 0.08, 0.575, 0.84, "montserrat", 0.044, "#C8261B", "center", { weight: 800 }),
-      tx("from", "from", FAMILY, 0.10, 0.618, 0.80, "great-vibes", 0.05, "#C8261B"),
-      tx("year", "year", YEAR, 0.38, 0.686, 0.24, "montserrat", 0.022, "#C8261B", "center", { weight: 700 })
+    artCard("classic-candy-cane", "Candy Cane Stripe", "classic-holiday", "Candy-cane stripes, a scalloped frame and a big red bow over a large photo.", "candy-cane", "art-wide-bow", "blush", ["cocoa.jpg"], [
+      tx("greeting", "greeting", "MERRY CHRISTMAS", 0.10, 0.866, 0.80, "montserrat", 0.032, "#C8261B", "center", { weight: 800 }),
+      tx("from", "from", FAMILY, 0.16, 0.9, 0.68, "great-vibes", 0.032, "#D2463F"),
+      tx("year", "year", YEAR, 0.38, 0.942, 0.24, "montserrat", 0.02, "#C8261B", "center", { weight: 700 })
     ]),
-    artCard("classic-two-photo-plaid", "Two-Photo Plaid", "classic-holiday", "Red plaid with a cream ticket and two photo frames.", "royal-plaid", "art-two-plaid", "cranberry", ["tree.jpg", "snow.jpg"], [
-      tx("greeting", "greeting", "MERRY\nCHRISTMAS", 0.06, 0.292, 0.88, "cinzel", 0.064, "#8E1B22", "center", { weight: 700, lh: 0.92 }),
-      tx("from", "from", FAMILY, 0.14, 0.683, 0.72, "great-vibes", 0.052, "#9C1E24"),
-      tx("year", "year", YEAR, 0.38, 0.743, 0.24, "playfair", 0.034, "#8E1B22", "center", { weight: 700 })
+    artCard("classic-two-photo-plaid", "Two-Photo Plaid", "classic-holiday", "Red plaid, a cream card, pine and holly, and two large photos side by side.", "royal-plaid", "art-two-plaid", "cranberry", ["tree.jpg", "snow.jpg"], [
+      tx("greeting", "greeting", "MERRY\nCHRISTMAS", 0.10, 0.11, 0.80, "cinzel", 0.044, "#8E1B22", "center", { weight: 700, lh: 0.92 }),
+      tx("from", "from", FAMILY, 0.16, 0.9, 0.68, "great-vibes", 0.038, "#9C1E24"),
+      tx("year", "year", YEAR, 0.38, 0.943, 0.24, "playfair", 0.024, "#8E1B22", "center", { weight: 700 })
     ]),
     artCard("holiday-style-1", "Holiday Style 1 · Minimal", "modern-holiday", "Quiet cream, a wide photo and bold green type.", "modern-minimal", "art-top-wide", "ivory", ["path.jpg"], [
       tx("greeting", "greeting", "Merry\nChristmas", 0.07, 0.47, 0.86, "montserrat", 0.066, "#163626", "left", { weight: 700, lh: 1.0 }),
