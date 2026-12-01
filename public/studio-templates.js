@@ -557,37 +557,6 @@
     },
 
     {
-      id: "birthday-bash",
-      name: "Birthday",
-      category: "celebration",
-      product: "card",
-      sizeKey: CARD,
-      description: "A cheerful birthday greeting on a soft blush card.",
-      samples: ["cake.jpg"],
-      front: {
-        layoutId: "classic",
-        backgroundId: "blush",
-        borderId: "none",
-        borderColor: "#ffffff",
-        radius: 0.015,
-        texts: [
-          t("greeting", "greeting", "Happy Birthday", 0.08, 0.64, 0.84, "pacifico", 0.06, "#7A2E2A"),
-          t("from", "from", "Let's celebrate you", 0.08, 0.76, 0.84, "body", 0.03, "#2A2622"),
-          t("year", "year", "Your Family Name", 0.08, 0.86, 0.84, "sans", 0.024, "#5C534A")
-        ]
-      },
-      back: noteBack(
-        "Make a wish",
-        "Hope your day is full of cake, laughter, and every good thing.",
-        "Your Family Name",
-        "",
-        "ivory",
-        "#7A2E2A",
-        "#5C534A",
-        "pacifico"
-      )
-    },
-    {
       id: "graduation-2027",
       name: "Graduation 2027",
       category: "celebration",
@@ -616,37 +585,6 @@
         "#1C2A4A",
         "#5C534A",
         "cinzel"
-      )
-    },
-    {
-      id: "thank-you",
-      name: "Thank You",
-      category: "celebration",
-      product: "card",
-      sizeKey: CARD,
-      description: "A simple, elegant thank-you card with room for a short note.",
-      samples: ["floral.jpg"],
-      front: {
-        layoutId: "classic",
-        backgroundId: "cream",
-        borderId: "color",
-        borderColor: "#C4A36A",
-        radius: 0,
-        texts: [
-          t("greeting", "greeting", "Thank You", 0.08, 0.64, 0.84, "great-vibes", 0.09, "#2A2622"),
-          t("from", "from", "With gratitude", 0.08, 0.78, 0.84, "cormorant", 0.032, "#5C534A"),
-          t("year", "year", "Your Family Name", 0.08, 0.89, 0.84, "body", 0.024, "#5C534A")
-        ]
-      },
-      back: noteBack(
-        "With thanks",
-        "We appreciate your kindness more than these few words can say.",
-        "Your Family Name",
-        "",
-        "ivory",
-        "#2A2622",
-        "#5C534A",
-        "great-vibes"
       )
     },
     {

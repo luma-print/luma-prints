@@ -194,25 +194,11 @@
     "frontLg": "img/template-thumbs/year-in-review-front-lg.jpg"
   },
   {
-    "id": "birthday-bash",
-    "front": "img/template-thumbs/birthday-bash-front.jpg",
-    "frontLg": "img/template-thumbs/birthday-bash-front-lg.jpg",
-    "back": "img/template-thumbs/birthday-bash-back.jpg",
-    "backLg": "img/template-thumbs/birthday-bash-back-lg.jpg"
-  },
-  {
     "id": "graduation-2027",
     "front": "img/template-thumbs/graduation-2027-front.jpg",
     "frontLg": "img/template-thumbs/graduation-2027-front-lg.jpg",
     "back": "img/template-thumbs/graduation-2027-back.jpg",
     "backLg": "img/template-thumbs/graduation-2027-back-lg.jpg"
-  },
-  {
-    "id": "thank-you",
-    "front": "img/template-thumbs/thank-you-front.jpg",
-    "frontLg": "img/template-thumbs/thank-you-front-lg.jpg",
-    "back": "img/template-thumbs/thank-you-back.jpg",
-    "backLg": "img/template-thumbs/thank-you-back-lg.jpg"
   },
   {
     "id": "save-the-date",

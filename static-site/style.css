@@ -617,6 +617,7 @@ html{scroll-padding-bottom:calc(var(--bar-h) + 16px)}
 .tpl-facts{margin:6px 0 4px}
 .print-grid .design-thumb img{aspect-ratio:auto}
 .design-meta{margin:-4px 0 0;color:var(--mute);font-size:.84rem;line-height:1.35}
+.design-note{margin:-2px 0 0;color:var(--mute);font-size:.78rem;line-height:1.35;text-align:center}
 @media (min-width:1060px){.design-grid.print-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .lightbox{border:0;padding:0;background:rgba(28,25,23,.92);color:#fff;max-width:none;max-height:none;width:100%;height:100%;margin:0}
 .lightbox::backdrop{background:rgba(28,25,23,.82)}

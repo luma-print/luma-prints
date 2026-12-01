@@ -2145,7 +2145,7 @@ const CARD_TEMPLATES = {
 };
 const CARD_TEMPLATE_IDS = Object.values(CARD_TEMPLATES).flat();
 const TWO_PHOTO_TEMPLATES = ['classic-two-photo-plaid', 'classic-butter-baby'];
-const RETIRED_TEMPLATE_IDS = ['birthday-style-1', 'birthday-style-2', 'birthday-style-3', 'birthday-style-4', 'thank-you-modern', 'baby-announcement-modern'];
+const RETIRED_TEMPLATE_IDS = ['birthday-style-1', 'birthday-style-2', 'birthday-style-3', 'birthday-style-4', 'thank-you-modern', 'baby-announcement-modern', 'birthday-bash', 'thank-you'];
 
 test('studio template artwork is original vector art with no copied design assets', { timeout: 60000 }, async () => {
   const art = fs.readFileSync(path.join(__dirname, '..', 'public', 'studio-art.js'), 'utf8');
@@ -2403,6 +2403,9 @@ test('print templates show on their pages with compressed previews and real orde
           id: c.querySelector('[data-lightbox]').getAttribute('data-lightbox'),
           img: c.querySelector('img').getAttribute('src'),
           order: c.querySelector('a.btn').getAttribute('href'),
+          canva: (c.querySelector('a[data-canva]') || {}).href || null,
+          canvaText: c.querySelector('a[data-canva]') && c.querySelector('a[data-canva]').textContent,
+          note: (c.querySelector('.design-note') || {}).textContent || '',
           links: [...c.querySelectorAll('a')].map(a => ({ href: a.getAttribute('href'), h: Math.round(a.getBoundingClientRect().height) }))
         }))
       })));
@@ -2412,6 +2415,9 @@ test('print templates show on their pages with compressed previews and real orde
         for (const it of g.items) {
           assert.equal(it.img, `img/print-templates/${it.id}-480.jpg`);
           assert.equal(it.order, want[g.group], it.id);
+          assert.match(it.canva || '', /^https:\/\/canva\.link\/[a-z0-9]+$/, it.id + ' has a public Canva template link');
+          assert.equal(it.canvaText, 'Edit in Canva');
+          assert.match(it.note, /Sign in to Canva/);
           for (const l of it.links) {
             assert.ok(l.h >= 44, it.id + ' tap target ' + l.h);
             assert.doesNotMatch(l.href, /canva\.com\/design\/[^/]+\/edit/, 'never link to the owner\'s Canva edit page');
@@ -2554,7 +2560,7 @@ test('template gallery uses static thumbnails and does not spawn a Konva stage p
       crashBanner: !!crash
     }
   })
-  assert.equal(info.count, 38)
+  assert.equal(info.count, 36)
   assert.equal(info.allStatic, true, 'gallery should use pre-rendered thumbs, got ' + info.thumbs.slice(0, 3).join(','))
   assert.ok(info.stages <= 2, 'too many Konva stages: ' + info.stages)
   assert.ok(info.pixelRatio <= 2)
