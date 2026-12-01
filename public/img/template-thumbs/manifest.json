@@ -1,5 +1,85 @@
 [
   {
+    "id": "classic-sage-gingham",
+    "front": "img/template-thumbs/classic-sage-gingham-front.jpg",
+    "frontLg": "img/template-thumbs/classic-sage-gingham-front-lg.jpg"
+  },
+  {
+    "id": "classic-navy-tartan",
+    "front": "img/template-thumbs/classic-navy-tartan-front.jpg",
+    "frontLg": "img/template-thumbs/classic-navy-tartan-front-lg.jpg"
+  },
+  {
+    "id": "classic-buffalo-check",
+    "front": "img/template-thumbs/classic-buffalo-check-front.jpg",
+    "frontLg": "img/template-thumbs/classic-buffalo-check-front-lg.jpg"
+  },
+  {
+    "id": "classic-green-tartan",
+    "front": "img/template-thumbs/classic-green-tartan-front.jpg",
+    "frontLg": "img/template-thumbs/classic-green-tartan-front-lg.jpg"
+  },
+  {
+    "id": "classic-candy-cane",
+    "front": "img/template-thumbs/classic-candy-cane-front.jpg",
+    "frontLg": "img/template-thumbs/classic-candy-cane-front-lg.jpg"
+  },
+  {
+    "id": "classic-two-photo-plaid",
+    "front": "img/template-thumbs/classic-two-photo-plaid-front.jpg",
+    "frontLg": "img/template-thumbs/classic-two-photo-plaid-front-lg.jpg"
+  },
+  {
+    "id": "holiday-style-1",
+    "front": "img/template-thumbs/holiday-style-1-front.jpg",
+    "frontLg": "img/template-thumbs/holiday-style-1-front-lg.jpg"
+  },
+  {
+    "id": "holiday-style-2",
+    "front": "img/template-thumbs/holiday-style-2-front.jpg",
+    "frontLg": "img/template-thumbs/holiday-style-2-front-lg.jpg"
+  },
+  {
+    "id": "holiday-style-3",
+    "front": "img/template-thumbs/holiday-style-3-front.jpg",
+    "frontLg": "img/template-thumbs/holiday-style-3-front-lg.jpg"
+  },
+  {
+    "id": "holiday-style-4",
+    "front": "img/template-thumbs/holiday-style-4-front.jpg",
+    "frontLg": "img/template-thumbs/holiday-style-4-front-lg.jpg"
+  },
+  {
+    "id": "thank-you-modern",
+    "front": "img/template-thumbs/thank-you-modern-front.jpg",
+    "frontLg": "img/template-thumbs/thank-you-modern-front-lg.jpg"
+  },
+  {
+    "id": "birthday-style-1",
+    "front": "img/template-thumbs/birthday-style-1-front.jpg",
+    "frontLg": "img/template-thumbs/birthday-style-1-front-lg.jpg"
+  },
+  {
+    "id": "birthday-style-2",
+    "front": "img/template-thumbs/birthday-style-2-front.jpg",
+    "frontLg": "img/template-thumbs/birthday-style-2-front-lg.jpg"
+  },
+  {
+    "id": "birthday-style-3",
+    "front": "img/template-thumbs/birthday-style-3-front.jpg",
+    "frontLg": "img/template-thumbs/birthday-style-3-front-lg.jpg"
+  },
+  {
+    "id": "birthday-style-4",
+    "front": "img/template-thumbs/birthday-style-4-front.jpg",
+    "frontLg": "img/template-thumbs/birthday-style-4-front-lg.jpg"
+  },
+  {
+    "id": "baby-announcement-modern",
+    "front": "img/template-thumbs/baby-announcement-modern-front.jpg",
+    "frontLg": "img/template-thumbs/baby-announcement-modern-front-lg.jpg"
+  },
+  {
     "id": "classic-christmas",
     "front": "img/template-thumbs/classic-christmas-front.jpg",
     "frontLg": "img/template-thumbs/classic-christmas-front-lg.jpg",

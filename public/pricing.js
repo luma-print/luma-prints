@@ -87,5 +87,25 @@
     var lineTotal = round2(unit * qty);
     return { ok: true, finish: finish, size: size, qty: qty, unit: unit, lineTotal: lineTotal, priceTBD: false, quote: false, gap: false, unitText: money(unit) + ' each', totalText: money(lineTotal), rangeText: '', detail: '' };
   }
-  return { money: money, describeFlyer: describeFlyer, priceOrderItem: priceOrderItem };
+  // Photo sizes grouped for shopping. "popular" sizes show first; the rest
+  // appear after "Show all". Any size not listed here lands in Wall & poster,
+  // so a new size added to prices.js is never lost.
+  var SIZE_GROUPS = [
+    { id: 'everyday', label: 'Everyday', sizes: ['3x5', '4x4', '4x6', '5x7'], popular: ['3x5', '4x4', '4x6', '5x7'] },
+    { id: 'frame', label: 'Frame & gift', sizes: ['8x8', '8x10', '8x12', '12x12'], popular: ['8x8', '8x10', '8x12', '12x12'] },
+    { id: 'wall', label: 'Wall & poster', sizes: ['11x14', '11x17', '12x16', '12x18', '16x16', '16x20', '16x24', '8x24', '10x20', '12x24', '12x36', '13x19', '14x18'], popular: ['11x14', '12x18', '16x20', '16x24'] }
+  ];
+  function sizeGroups(sizes) {
+    var all = (sizes || Object.keys(getPrices().standard.sizes)).slice();
+    var used = {};
+    var groups = SIZE_GROUPS.map(function (g) {
+      var list = g.sizes.filter(function (s) { return all.indexOf(s) !== -1; });
+      list.forEach(function (s) { used[s] = 1; });
+      return { id: g.id, label: g.label, sizes: list.map(function (s) { return { size: s, popular: g.popular.indexOf(s) !== -1 }; }) };
+    });
+    var extra = all.filter(function (s) { return !used[s]; });
+    extra.forEach(function (s) { groups[2].sizes.push({ size: s, popular: false }); });
+    return groups.filter(function (g) { return g.sizes.length; });
+  }
+  return { money: money, describeFlyer: describeFlyer, priceOrderItem: priceOrderItem, sizeGroups: sizeGroups };
 });

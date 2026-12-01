@@ -25,10 +25,21 @@
     { id: "dancing", family: "Dancing Script, cursive", label: "Dancing Script" },
     { id: "pacifico", family: "Pacifico, cursive", label: "Pacifico" },
     { id: "amatic", family: "Amatic SC, cursive", label: "Amatic SC" },
-    { id: "mountains", family: "Mountains of Christmas, cursive", label: "Mountains of Christmas" }
+    { id: "mountains", family: "Mountains of Christmas, cursive", label: "Mountains of Christmas" },
+    { id: "inter", family: "Inter, Helvetica, sans-serif", label: "Inter" },
+    { id: "lato", family: "Lato, Helvetica, sans-serif", label: "Lato" }
   ];
 
-  var STUDIO_FONT_HREF = "https://fonts.googleapis.com/css2?family=Amatic+SC:wght@400;700&family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Dancing+Script:wght@400;600;700&family=Great+Vibes&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:ital,wght@0,400;0,600;0,700;1,400&family=Mountains+of+Christmas:wght@400;700&family=Oswald:wght@400;500;600&family=Pacifico&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap";
+  var STUDIO_FONT_HREF = "https://fonts.googleapis.com/css2?family=Amatic+SC:wght@400;700&family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Dancing+Script:wght@400;600;700&family=Great+Vibes&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Inter:wght@400;500;600;700;800&family=Lato:wght@400;700;900&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&family=Mountains+of+Christmas:wght@400;700&family=Oswald:wght@400;500;600&family=Pacifico&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap";
+
+  // Bold / italic faces the card templates use, loaded up front so exports
+  // never fall back to a synthetic bold.
+  var STYLED_FACES = [
+    '600 24px "Montserrat"', '700 24px "Montserrat"', '800 24px "Montserrat"',
+    '500 24px "Inter"', '600 24px "Inter"', '700 24px "Inter"', '800 24px "Inter"',
+    '700 24px "Lato"', '700 24px "Playfair Display"', '700 24px "Cinzel"', '600 24px "Lora"',
+    'italic 24px "Cormorant Garamond"', '600 24px "Cormorant Garamond"', 'italic 24px "Playfair Display"'
+  ];
 
   function injectFontStylesheet() {
     if (document.getElementById("ls-fonts-link")) return;
@@ -60,7 +71,9 @@
       var loads = FONTS.map(function (f) {
         var name = fontName(f.family);
         return document.fonts.load('24px "' + name + '"').catch(function () { return null; });
-      });
+      }).concat(STYLED_FACES.map(function (face) {
+        return document.fonts.load(face).catch(function () { return null; });
+      }));
       return Promise.all(loads).then(function () { return document.fonts.ready; });
     });
   }
@@ -254,8 +267,14 @@
     ];
   }
 
+  var cardFrontCache = null;
+  function cardFrontTemplates() {
+    if (!cardFrontCache) cardFrontCache = cardTemplates().concat(global.LUMA_ART_LAYOUTS || []);
+    return cardFrontCache;
+  }
+
   function templatesFor(product, side) {
-    if (product === "card") return side === "back" ? cardBackTemplates() : cardTemplates();
+    if (product === "card") return side === "back" ? cardBackTemplates() : cardFrontTemplates();
     return photoTemplates();
   }
 
@@ -1345,6 +1364,7 @@
       b.addEventListener("click", function () { changeSide(b.getAttribute("data-side")); });
     });
     bindStickerDom(root);
+    root.querySelector("#ls-tabbar").addEventListener("scroll", function (e) { markTabbarEnd(e.currentTarget); }, { passive: true });
     root.querySelector("#ls-tabbar").addEventListener("click", function (e) {
       var btn = e.target.closest("[data-tab]");
       if (btn) setMobileTab(btn.getAttribute("data-tab"));
@@ -1385,7 +1405,22 @@
       var on = btn.getAttribute("data-tab") === tab;
       btn.classList.toggle("is-on", on);
       btn.setAttribute("aria-selected", on ? "true" : "false");
+      if (on) keepTabInView(btn);
     });
+  }
+
+  // The phone tab bar scrolls sideways; keep the chosen tab fully on screen
+  // and drop the fade hint once the last tab (Border) is visible.
+  function keepTabInView(btn) {
+    var bar = btn && btn.parentNode;
+    if (!bar || bar.scrollWidth <= bar.clientWidth) return;
+    var left = btn.offsetLeft - 6, right = btn.offsetLeft + btn.offsetWidth + 6;
+    if (left < bar.scrollLeft) bar.scrollLeft = left;
+    else if (right > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = right - bar.clientWidth;
+  }
+  function markTabbarEnd(bar) {
+    if (!bar) return;
+    bar.classList.toggle("at-end", bar.scrollLeft + bar.clientWidth >= bar.scrollWidth - 2);
   }
 
   function placeCropBar() {
@@ -1733,6 +1768,7 @@
     page.filters = clone(d.filters);
     page.stickers = clone(prevStickers);
     page.bands = [];
+    page.art = d.art && d.art.bg !== false ? { id: d.art.id, bg: true, decor: false } : null;
     var oldPhotos = Object.keys(prevSlots).map(function (k) { return prevSlots[k]; }).filter(function (s) { return s.photoId; });
     Object.keys(page.slots).forEach(function (sid, i) {
       if (oldPhotos[i]) page.slots[sid] = clone(oldPhotos[i]);
@@ -1826,6 +1862,7 @@
     var tplBox = root.querySelector("#ls-templates");
     tplBox.innerHTML = "";
     templatesFor(st.product, st.side).forEach(function (t) {
+      if (t.hidden && t.id !== d.templateId) return;
       var b = el("button", { type: "button", class: "ls-tpl" + (t.id === d.templateId ? " is-on" : ""), text: t.name });
       b.addEventListener("click", function () { changeTemplate(t.id); });
       tplBox.appendChild(b);
@@ -1868,6 +1905,7 @@
       b.addEventListener("click", function () {
         pushHistory();
         design().backgroundId = bg.id;
+        if (design().art) design().art.bg = false;
         renderChrome();
         redrawPage();
       });
@@ -2356,6 +2394,9 @@
       layer.add(mount);
     }
     mount.add(page);
+    var art = pageArt(pageData);
+    if (art && pageData.art.bg !== false) drawArtLayer(mount, art, "bg", layout);
+    if (art && pageData.art.decor !== false) drawArtLayer(mount, art, "panel", layout);
 
     if (layout.border.id !== "none" && layout.bw > 0) {
       var frame = new Konva.Rect({
@@ -2405,6 +2446,7 @@
       if (cropDef) drawSlot(clipGroup, cropDef, layout);
       drawCropChrome(clipGroup, cropDef, layout, pad);
     }
+    if (art && pageData.art.decor !== false) drawArtLayer(clipGroup, art, "over", layout);
     drawBands(clipGroup, pageData, layout);
     pageData.texts.forEach(function (t) { drawText(clipGroup, t, layout); });
     var stickerGroup = new Konva.Group({
@@ -2516,6 +2558,57 @@
   }
 
 
+  // ---- Template artwork (studio-art.js) ----
+  // SVG art is decoded once per layer and drawn scaled to the page, so it stays
+  // sharp at print size without keeping big bitmaps around (iOS memory).
+  var artImages = {};
+  function pageArt(page) {
+    var a = page && page.art;
+    return a && global.LUMA_TEMPLATE_ART ? global.LUMA_TEMPLATE_ART[a.id] || null : null;
+  }
+  function artImage(id, layerName, svgText) {
+    var key = id + ":" + layerName;
+    var rec = artImages[key];
+    if (!rec) {
+      var img = new Image();
+      rec = artImages[key] = { img: img, ready: null };
+      rec.ready = new Promise(function (resolve) {
+        img.onload = function () { rec.loaded = true; resolve(); };
+        img.onerror = function () { rec.failed = true; resolve(); };
+      });
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgText);
+    }
+    return rec;
+  }
+  function drawArtLayer(parent, art, layerName, layout) {
+    var svgText = art[layerName];
+    if (!svgText) return;
+    var id = (design() && design().art && design().art.id) || "art";
+    var rec = artImage(id, layerName, svgText);
+    if (!rec.loaded) {
+      if (rec.failed) return;
+      studio._stickerWaits = (studio._stickerWaits || []).concat([rec.ready]);
+      if (!inPreviewDraw() && !studio._exporting) rec.ready.then(function () { if (studio.open && studio.stage) redrawPage(); });
+      return;
+    }
+    parent.add(new global.Konva.Image({ image: rec.img, x: 0, y: 0, width: layout.pw, height: layout.ph, listening: false, name: "art-" + layerName }));
+  }
+  function slotShapePath(ctx, shape, w, h, inset) {
+    var i = inset ? inset / 2 : 0;
+    ctx.beginPath();
+    if (shape === "oval") {
+      if (typeof ctx.ellipse === "function") ctx.ellipse(w / 2, h / 2, Math.max(1, w / 2 - i), Math.max(1, h / 2 - i), 0, 0, Math.PI * 2);
+      else ctx.rect(i, i, w - 2 * i, h - 2 * i);
+    } else {
+      var r = Math.min(w / 2, h) - i;
+      ctx.moveTo(i, h - i);
+      ctx.lineTo(i, r + i);
+      ctx.arc(w / 2, r + i, r, Math.PI, 0, false);
+      ctx.lineTo(w - i, h - i);
+      ctx.closePath();
+    }
+  }
+
   function drawBands(parent, page, layout) {
     var Konva = global.Konva;
     ((page && page.bands) || []).forEach(function (b) {
@@ -2536,7 +2629,13 @@
     var slotState = design().slots[def.id] || { photoId: null, zoom: 1, x: 0.5, y: 0.5, rotation: 0 };
     var selected = !inPreviewDraw() && studio.selected && studio.selected.kind === "slot" && studio.selected.id === def.id;
     var cropping = !!(!inPreviewDraw() && studio.cropping && studio.cropping === def.id);
-    var group = new Konva.Group({
+    var shaped = !cropping && (def.shape === "oval" || def.shape === "arch");
+    var group = shaped ? new Konva.Group({
+      x: r.x,
+      y: r.y,
+      clipFunc: function (ctx) { slotShapePath(ctx, def.shape, r.w, r.h); },
+      name: "slot-" + def.id
+    }) : new Konva.Group({
       x: r.x,
       y: r.y,
       clipX: cropping ? -layout.pw : 0,
@@ -2549,7 +2648,9 @@
 
     group.add(new Konva.Rect({
       x: 0, y: 0, width: r.w, height: r.h,
-      fill: "rgba(42,38,34,0.06)",
+      // Template art sits behind frames, so an empty frame is a solid soft
+      // placeholder there instead of a see-through tint.
+      fill: !slotState.photoId && pageArt(design()) ? "#E9E3DA" : "rgba(42,38,34,0.06)",
       listening: true
     }));
 
@@ -2621,7 +2722,16 @@
       }
     }
 
-    group.add(new Konva.Rect({
+    if (shaped) {
+      group.add(new Konva.Shape({
+        sceneFunc: function (ctx, shape) { slotShapePath(ctx, def.shape, r.w, r.h, 1); ctx.strokeShape(shape); },
+        stroke: selected ? "#1F4E3D" : (slotState.photoId ? "transparent" : "rgba(92,83,74,0.28)"),
+        strokeWidth: selected ? 3 : 1.5,
+        dash: slotState.photoId ? [] : [6, 4],
+        listening: false,
+        name: "slot-frame"
+      }));
+    } else group.add(new Konva.Rect({
       x: 0.5, y: 0.5, width: r.w - 1, height: r.h - 1,
       stroke: selected ? "#1F4E3D" : (slotState.photoId ? "transparent" : "rgba(92,83,74,0.28)"),
       strokeWidth: selected ? 2 : 1,
@@ -2740,6 +2850,7 @@
     var w = (t.w || 0.8) * pw;
     var size = Math.max(8, (t.fontSize || 0.04) * ph);
     var selected = !inPreviewDraw() && studio.selected && studio.selected.kind === "text" && studio.selected.id === t.id;
+    var style = (t.italic ? "italic " : "") + (t.weight ? String(t.weight) : "normal");
     var node = new Konva.Text({
       x: x,
       y: y,
@@ -2747,6 +2858,9 @@
       text: t.text || "",
       fontSize: size,
       fontFamily: fontFamily(t.fontId),
+      fontStyle: style === "normal" ? "normal" : style.replace(/ normal$/, ""),
+      letterSpacing: t.ls ? t.ls * size : 0,
+      lineHeight: t.lh || 1,
       fill: t.color || "#2A2622",
       align: t.align || "center",
       draggable: true,
@@ -3161,7 +3275,8 @@
   }
 
   function templateMetaLabel(def) {
-    var cat = def.category === "holiday" ? "Holiday card" : (def.category === "celebration" ? "Announcement" : "Photo print");
+    var CAT = { "holiday": "Holiday card", "classic-holiday": "Holiday card", "modern-holiday": "Holiday card", "birthday": "Birthday card", "thank-you": "Thank-you card", "baby": "Baby announcement", "celebration": "Announcement" };
+    var cat = CAT[def.category] || "Photo print";
     var size = String(def.sizeKey || "").replace(" (Pack of 25)", " pack");
     return cat + " · " + size;
   }
@@ -3191,10 +3306,17 @@
           fontSize: t.fontSize,
           color: t.color,
           align: t.align || "center",
-          backdrop: t.backdrop
+          backdrop: t.backdrop,
+          weight: t.weight,
+          italic: t.italic,
+          ls: t.ls,
+          lh: t.lh
         };
       });
     }
+    // Template artwork (patterns, panels, ornaments) is part of the template,
+    // not stickers: it cannot be dragged off and is redrawn at print size.
+    page.art = style.art && global.LUMA_TEMPLATE_ART && global.LUMA_TEMPLATE_ART[style.art] ? { id: style.art, bg: true, decor: true } : null;
     page.stickers = (style.stickers || []).map(function (sticker, i) {
       return {
         id: uid("stk"),
@@ -3590,6 +3712,14 @@
       renderChrome();
       rebuildStage();
     }
+    // Deep link from a sample gallery: start from that design template.
+    var startDef = !opts.state && opts.designTemplateId ? designTemplateById(opts.designTemplateId) : null;
+    if (startDef && startDef.product === product) {
+      applyDesignTemplate(startDef.id);
+      studio.history = [];
+      studio.future = [];
+      updateUndoBtns();
+    }
 
     var incoming = (opts.photos || []).filter(function (p) { return p && p.url; });
     function afterPhotos() {
@@ -3673,6 +3803,7 @@
           st.texts = page.texts;
           st.filters = page.filters;
           st.stickers = page.stickers;
+          st.art = page.art || null;
         }
       }
       return st;
@@ -3707,6 +3838,7 @@
           sizeKey: t.sizeKey,
           description: t.description,
           photoCount: slots,
+          art: front.art || null,
           hasBack: !!(t.product === "card" && t.back)
         };
       });

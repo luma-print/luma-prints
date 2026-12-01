@@ -682,12 +682,131 @@
     }
   ];
 
+  /* Card templates designed by Luma Prints (5x7, front only). Their patterns
+     and ornaments are original artwork drawn in studio-art.js; photo frames
+     start empty and every line of text can be edited. */
+  function artCard(id, name, category, description, art, layoutId, backgroundId, samples, texts) {
+    return {
+      id: id,
+      name: name,
+      category: category,
+      product: "card",
+      sizeKey: CARD,
+      description: description,
+      samples: samples,
+      front: { layoutId: layoutId, art: art, backgroundId: backgroundId, borderId: "none", borderColor: "#ffffff", radius: 0, texts: texts }
+    };
+  }
+  var tx = t;
+  var FAMILY = "Your Family Name";
+  var YEAR = "2026";
+  var WISH = "Wishing you peace, joy, and a season filled with love.";
+
+  var ART_TEMPLATES = [
+    artCard("classic-sage-gingham", "Sage Gingham Mistletoe", "classic-holiday", "Sage gingham, mistletoe and a red bow around an oval photo.", "sage-gingham", "art-oval-mistletoe", "sage", ["wreath.jpg"], [
+      tx("greeting", "greeting", "MERRY\nCHRISTMAS", 0.10, 0.535, 0.80, "montserrat", 0.058, "#A3141C", "center", { weight: 800, lh: 0.95 }),
+      tx("from-word", "text", "from", 0.30, 0.648, 0.40, "dancing", 0.03, "#A3141C"),
+      tx("from", "from", FAMILY, 0.10, 0.676, 0.80, "great-vibes", 0.05, "#A3141C"),
+      tx("year", "year", YEAR, 0.30, 0.744, 0.40, "montserrat", 0.022, "#A3141C", "center", { weight: 600, ls: 0.1 })
+    ]),
+    artCard("classic-navy-tartan", "Navy Tartan Ticket", "classic-holiday", "Navy tartan behind a cream ticket with a wide photo.", "navy-tartan", "art-wide-ticket", "navy", ["snow.jpg"], [
+      tx("intro", "text", "we wish you", 0.20, 0.27, 0.60, "cormorant", 0.036, "#8E2B2B", "center", { italic: true }),
+      tx("greeting", "greeting", "MERRY CHRISTMAS", 0.06, 0.318, 0.88, "playfair", 0.054, "#7E1F22", "center", { weight: 600 }),
+      tx("from", "from", FAMILY, 0.08, 0.69, 0.84, "cormorant", 0.046, "#7E1F22", "center", { weight: 600 }),
+      tx("year", "year", YEAR, 0.30, 0.758, 0.40, "cormorant", 0.026, "#7E1F22", "center", { weight: 600 })
+    ]),
+    artCard("classic-buffalo-check", "Buffalo Check Holly", "classic-holiday", "Red buffalo check, a scalloped label and a holly garland.", "buffalo-check", "art-arch-holly", "cranberry", ["tree.jpg"], [
+      tx("greeting", "greeting", "MERRY CHRISTMAS", 0.07, 0.585, 0.86, "playfair", 0.052, "#A3202A", "center", { weight: 700 }),
+      tx("from", "from", FAMILY, 0.10, 0.658, 0.80, "playfair", 0.036, "#2C4A32"),
+      tx("year", "year", YEAR, 0.38, 0.705, 0.24, "lora", 0.024, "#2C4A32", "center", { weight: 600 })
+    ]),
+    artCard("classic-green-tartan", "Green Tartan Gold", "classic-holiday", "Green tartan with a cream arch, gold lettering and pine.", "green-tartan", "art-arch-pine", "forest", ["hearth.jpg"], [
+      tx("greeting", "greeting", "MERRY\nCHRISTMAS", 0.20, 0.282, 0.60, "cinzel", 0.046, "#B08D45", "center", { lh: 1.0 }),
+      tx("from", "from", FAMILY, 0.20, 0.716, 0.60, "cormorant", 0.036, "#23412E", "center", { italic: true }),
+      tx("year", "year", YEAR, 0.38, 0.758, 0.24, "cormorant", 0.026, "#23412E", "center", { weight: 600 })
+    ]),
+    artCard("classic-candy-cane", "Candy Cane Stripe", "classic-holiday", "Candy-cane stripes, a cream label and a red bow.", "candy-cane", "art-wide-bow", "blush", ["cocoa.jpg"], [
+      tx("greeting", "greeting", "MERRY CHRISTMAS", 0.08, 0.575, 0.84, "montserrat", 0.044, "#C8261B", "center", { weight: 800 }),
+      tx("from", "from", FAMILY, 0.10, 0.618, 0.80, "great-vibes", 0.05, "#C8261B"),
+      tx("year", "year", YEAR, 0.38, 0.686, 0.24, "montserrat", 0.022, "#C8261B", "center", { weight: 700 })
+    ]),
+    artCard("classic-two-photo-plaid", "Two-Photo Plaid", "classic-holiday", "Red plaid with a cream ticket and two photo frames.", "royal-plaid", "art-two-plaid", "cranberry", ["tree.jpg", "snow.jpg"], [
+      tx("greeting", "greeting", "MERRY\nCHRISTMAS", 0.06, 0.292, 0.88, "cinzel", 0.064, "#8E1B22", "center", { weight: 700, lh: 0.92 }),
+      tx("from", "from", FAMILY, 0.14, 0.683, 0.72, "great-vibes", 0.052, "#9C1E24"),
+      tx("year", "year", YEAR, 0.38, 0.743, 0.24, "playfair", 0.034, "#8E1B22", "center", { weight: 700 })
+    ]),
+    artCard("holiday-style-1", "Holiday Style 1 · Minimal", "modern-holiday", "Quiet cream, a wide photo and bold green type.", "modern-minimal", "art-top-wide", "ivory", ["path.jpg"], [
+      tx("greeting", "greeting", "Merry\nChristmas", 0.07, 0.47, 0.86, "montserrat", 0.066, "#163626", "left", { weight: 700, lh: 1.0 }),
+      tx("from", "from", "from " + FAMILY, 0.07, 0.663, 0.86, "montserrat", 0.022, "#163626", "left", { weight: 700 }),
+      tx("message", "message", WISH, 0.07, 0.703, 0.86, "montserrat", 0.018, "#2B3A30", "left"),
+      tx("year", "year", YEAR, 0.07, 0.765, 0.30, "montserrat", 0.018, "#2B3A30", "left")
+    ]),
+    artCard("holiday-style-2", "Holiday Style 2 · Color Block", "modern-holiday", "Cream photo band over deep green with big type.", "modern-block", "art-top-block", "forest", ["tree.jpg"], [
+      tx("greeting", "greeting", "Merry\nChristmas", 0.07, 0.458, 0.86, "inter", 0.094, "#F7EFE2", "left", { weight: 700, lh: 0.95 }),
+      tx("from", "from", "from " + FAMILY, 0.07, 0.698, 0.86, "inter", 0.03, "#F7EFE2", "left", { weight: 600 }),
+      tx("message", "message", "Wishing you peace, joy, and a\nseason filled with love.", 0.07, 0.752, 0.80, "inter", 0.026, "#F7EFE2", "left", { lh: 1.3 }),
+      tx("year", "year", YEAR, 0.07, 0.885, 0.40, "inter", 0.04, "#F7EFE2", "left", { weight: 700 })
+    ]),
+    artCard("holiday-style-3", "Holiday Style 3 · Full-Bleed Photo", "modern-holiday", "A full-width photo over a deep green band.", "modern-bleed", "art-top-bleed", "forest", ["hearth.jpg"], [
+      tx("greeting", "greeting", "Merry Christmas", 0.06, 0.612, 0.90, "inter", 0.058, "#FFFFFF", "left", { weight: 700 }),
+      tx("from", "from", "from " + FAMILY, 0.07, 0.785, 0.86, "inter", 0.026, "#F2EDE4", "left"),
+      tx("message", "message", WISH, 0.07, 0.852, 0.84, "inter", 0.022, "#F2EDE4", "left", { lh: 1.25 }),
+      tx("year", "year", YEAR, 0.07, 0.932, 0.30, "inter", 0.028, "#FFFFFF", "left", { weight: 700 })
+    ]),
+    artCard("holiday-style-4", "Holiday Style 4 · Dark Navy", "modern-holiday", "Deep navy, a framed photo and soft gold accents.", "modern-navy", "art-top-navy", "navy", ["snow.jpg"], [
+      tx("greeting", "greeting", "Merry Christmas", 0.04, 0.57, 0.92, "montserrat", 0.056, "#EAE3D6", "center", { weight: 600 }),
+      tx("from", "from", "from " + FAMILY, 0.08, 0.664, 0.84, "montserrat", 0.026, "#D9D2C5"),
+      tx("message", "message", "Wishing you peace, joy,\nand a season filled with love.", 0.10, 0.775, 0.80, "montserrat", 0.022, "#D9D2C5", "center", { lh: 1.35 }),
+      tx("year", "year", YEAR, 0.30, 0.872, 0.40, "montserrat", 0.024, "#D9D2C5", "center", { ls: 0.3 })
+    ]),
+    artCard("thank-you-modern", "Thank You · Modern", "thank-you", "A centred photo and a big, warm thank-you.", "thank-you", "art-square-center", "ivory", ["floral.jpg"], [
+      tx("greeting", "greeting", "Thank\nYou", 0.10, 0.51, 0.80, "montserrat", 0.09, "#333537", "center", { weight: 800, lh: 0.95 }),
+      tx("message", "message", "Your kindness meant\nso much to us.", 0.15, 0.752, 0.70, "montserrat", 0.025, "#333537", "center", { lh: 1.3 }),
+      tx("from", "from", "With love,\n" + FAMILY, 0.10, 0.872, 0.80, "montserrat", 0.025, "#333537", "center", { weight: 700, lh: 1.3 })
+    ]),
+    artCard("birthday-style-1", "Birthday Style 1 · Minimal", "birthday", "Cream, a coral side bar and bold navy type.", "birthday-minimal", "art-top-right", "ivory", ["cake.jpg"], [
+      tx("greeting", "greeting", "Happy\nBirthday\n[Name]", 0.155, 0.43, 0.82, "montserrat", 0.096, "#1C2A3A", "left", { weight: 700, lh: 1.0 }),
+      tx("message", "message", "Hope your day is as\nwonderful as you are.", 0.165, 0.815, 0.75, "montserrat", 0.025, "#2B3440", "left", { lh: 1.3 }),
+      tx("from", "from", "With love, " + FAMILY, 0.16, 0.922, 0.78, "montserrat", 0.025, "#2B3440")
+    ]),
+    artCard("birthday-style-2", "Birthday Style 2 · Playful Color", "birthday", "Coral, sunshine yellow and cream shapes.", "birthday-playful", "art-low-square", "blush", ["picnic.jpg"], [
+      tx("intro", "text", "Happy", 0.07, 0.045, 0.80, "inter", 0.05, "#FFFFFF", "left", { weight: 800 }),
+      tx("greeting", "greeting", "Birthday", 0.07, 0.108, 0.86, "inter", 0.085, "#F8D16C", "left", { weight: 800 }),
+      tx("name", "name", "[Name]", 0.07, 0.198, 0.86, "inter", 0.085, "#FFFFFF", "left", { weight: 800 }),
+      tx("message", "message", "Hope your day is as\nwonderful as you are.", 0.27, 0.433, 0.50, "inter", 0.024, "#FFFFFF", "left", { weight: 500, lh: 1.3 }),
+      tx("from", "from", "With love,\n" + FAMILY, 0.27, 0.527, 0.50, "inter", 0.024, "#F8D16C", "left", { weight: 700, lh: 1.3 })
+    ]),
+    artCard("birthday-style-3", "Birthday Style 3 · Full-Bleed Photo", "birthday", "A tall photo over a deep navy band.", "birthday-bleed", "art-tall-frame", "mist", ["travel.jpg"], [
+      tx("greeting", "greeting", "Happy Birthday\n[Name]", 0.04, 0.70, 0.92, "lato", 0.058, "#FFFFFF", "center", { weight: 900, lh: 1.05 }),
+      tx("message", "message", "Hope your day is as wonderful as you are.", 0.06, 0.865, 0.88, "lato", 0.026, "#FFFFFF"),
+      tx("from", "from", "With love, " + FAMILY, 0.06, 0.912, 0.88, "lato", 0.024, "#FFFFFF", "center", { weight: 700 })
+    ]),
+    artCard("birthday-style-4", "Birthday Style 4 · Minimal Monochrome", "birthday", "Black and white with big, friendly type.", "birthday-mono", "art-mid-frame", "white", ["pet.jpg"], [
+      tx("greeting", "greeting", "Happy\nBirthday\n[Name]", 0.06, 0.07, 0.88, "inter", 0.084, "#1E1E24", "center", { weight: 700, lh: 1.06 }),
+      tx("message", "message", "Hope your day is as\nwonderful as you are.", 0.12, 0.775, 0.76, "inter", 0.025, "#3A3A3E", "center", { lh: 1.3 }),
+      tx("from", "from", "With love, " + FAMILY, 0.08, 0.905, 0.84, "inter", 0.024, "#1E1E24", "center", { weight: 700 })
+    ]),
+    artCard("baby-announcement-modern", "Baby Announcement · Modern", "baby", "A soft, simple welcome with all the birth details.", "baby-modern", "art-baby", "cream", ["baby.jpg"], [
+      tx("intro", "text", "Welcome", 0.25, 0.07, 0.50, "inter", 0.024, "#3F3A36"),
+      tx("greeting", "greeting", "[Baby's Name]", 0.06, 0.195, 0.88, "lora", 0.058, "#3A3633", "center", { weight: 600 }),
+      tx("details", "message", "[Date]  ·  [Time]  ·  [Weight]  ·  [Length]", 0.04, 0.29, 0.92, "inter", 0.02, "#5A544E"),
+      tx("from", "from", FAMILY, 0.10, 0.885, 0.80, "inter", 0.024, "#3F3A36")
+    ])
+  ];
+  TEMPLATES = ART_TEMPLATES.concat(TEMPLATES);
+
   var GROUPS = [
     { id: "all", label: "All" },
-    { id: "holiday", label: "Holiday" },
-    { id: "prints", label: "Prints" },
-    { id: "celebration", label: "Celebration" }
+    { id: "classic-holiday", label: "Classic Holiday" },
+    { id: "modern-holiday", label: "Modern Holiday" },
+    { id: "birthday", label: "Birthday" },
+    { id: "thank-you", label: "Thank You" },
+    { id: "baby", label: "Baby" },
+    { id: "holiday", label: "More Holiday" },
+    { id: "celebration", label: "Celebrations" },
+    { id: "prints", label: "Prints" }
   ];
+
 
   global.LUMA_DESIGN_TEMPLATES = TEMPLATES;
   global.LUMA_TEMPLATE_GROUPS = GROUPS;

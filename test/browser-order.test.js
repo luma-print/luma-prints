@@ -75,33 +75,218 @@ async function pageAt(width, height, url) {
   page.on('pageerror', err => { page.__errors = (page.__errors || []).concat(String(err)); });
   await page.setViewport({ width, height, isMobile: width < 700, hasTouch: width < 700 });
   await page.goto(url, { waitUntil: 'domcontentloaded' });
+  // The order form is split into 3 steps. Before a test touches a control,
+  // bring up the step that holds it, like a shopper tapping the stepper.
+  for (const m of ['click', 'type', 'select', 'tap', 'focus']) {
+    const orig = page[m].bind(page);
+    page[m] = async (sel, ...rest) => { await reveal(page, sel); return orig(sel, ...rest); };
+  }
   return page;
 }
+async function reveal(page, sel) {
+  if (typeof sel !== 'string') return;
+  await page.evaluate(s => {
+    try {
+      if (window.LumaSteps) window.LumaSteps.reveal(s);
+      const el = document.querySelector(s);
+      // Keep the control clear of the fixed order bar, as a shopper would scroll.
+      if (el && el.closest('.step') && !el.closest('#luma-studio')) el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    } catch (e) { /* not on this page */ }
+  }, sel).catch(() => {});
+}
 
-test('homepage lists all 21 sizes once, with no portrait or landscape split', { timeout: 120000 }, async () => {
+test('homepage lists all 21 sizes once, grouped, with Show all and no portrait or landscape split', { timeout: 120000 }, async () => {
   for (const [label, width, height] of [['desktop', 1280, 900], ['mobile', 390, 844]]) {
     const page = await pageAt(width, height, `http://127.0.0.1:${PORT}/`);
     await page.waitForSelector('#size-list a');
     const info = await page.$eval('#sizes', root => ({
       text: root.innerText,
       hrefs: [...root.querySelectorAll('a.size-option')].map(a => a.getAttribute('href')),
-      labels: [...root.querySelectorAll('a.size-option b')].map(b => b.textContent)
+      labels: [...root.querySelectorAll('a.size-option b')].map(b => b.textContent),
+      groups: [...root.querySelectorAll('.size-group h3')].map(h => h.textContent),
+      visible: [...root.querySelectorAll('a.size-option')].filter(a => a.offsetParent !== null).length
     }));
     assert.equal(info.hrefs.length, 21, label);
-    assert.deepEqual(info.hrefs.map(h => new URL(h, 'http://localhost').searchParams.get('size')), PHOTO);
+    assert.deepEqual([...info.hrefs.map(h => new URL(h, 'http://localhost').searchParams.get('size'))].sort(), [...PHOTO].sort());
+    assert.deepEqual(info.groups, ['Everyday', 'Frame & gift', 'Wall & poster']);
+    assert.equal(info.visible, 12, label + ' popular sizes first');
     assert.doesNotMatch(info.text, /Portrait|Landscape/);
-    const chips = await page.$$eval('#home-sizes button', bs => bs.map(b => b.dataset.s));
-    assert.deepEqual(chips, PHOTO);
-    await page.click('#home-sizes button[data-s="12x18"]');
-    const href = await page.$eval('#home-order', a => a.getAttribute('href'));
-    assert.match(href, /size=12x18/);
-    assert.match(href, /finish=Matte/);
-    await page.click('#home-sizes button[data-s="8x8"]');
-    const aspect = await page.$eval('#home-frame', el => el.dataset.aspect);
-    assert.equal(aspect, '8/8');
+    // Sizes and prices appear once on the homepage: no second size picker.
+    const pageWide = await page.evaluate(() => ({
+      options: document.querySelectorAll('a.size-option').length,
+      oldPicker: !!document.querySelector('#home-sizes, #home-order, #home-frame')
+    }));
+    assert.equal(pageWide.options, 21);
+    assert.equal(pageWide.oldPicker, false);
+    await page.click('#size-list-all');
+    const all = await page.$eval('#sizes', root => ({
+      visible: [...root.querySelectorAll('a.size-option')].filter(a => a.offsetParent !== null).length,
+      btn: document.querySelector('#size-list-all').textContent
+    }));
+    assert.equal(all.visible, 21);
+    assert.match(all.btn, /fewer/i);
     await shot(page, 'home-sizes-' + label);
     await page.close();
   }
+});
+
+test('the header links every product page, and each product page loads its prices', { timeout: 120000 }, async () => {
+  const page = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/`);
+  const nav = await page.$$eval('header .links a', as => as.map(a => [a.textContent.trim(), a.getAttribute('href')]));
+  for (const [name, href] of [['Photo Prints', 'photo-prints.html'], ['Holiday Cards', 'holiday-cards.html'], ['Invitations', 'invitations.html'], ['Posters', 'posters.html'], ['Flyers', 'flyers.html'], ['Design Studio', 'order.html?design=card']]) {
+    assert.ok(nav.some(([n, h]) => n === name && h === href), 'nav missing ' + name);
+  }
+  const footer = await page.$$eval('footer a', as => as.map(a => { const r = a.getBoundingClientRect(); return { text: a.textContent.trim(), h: Math.round(r.height), top: Math.round(r.top) }; }));
+  assert.ok(footer.length >= 8);
+  // Footer links sit on their own lines instead of running together.
+  const lists = await page.$$eval('footer ul', uls => uls.map(ul => [...ul.querySelectorAll('a')].map(a => Math.round(a.getBoundingClientRect().top))));
+  for (const tops of lists) assert.equal(new Set(tops).size, tops.length);
+  await page.close();
+  for (const [file, sel] of [['photo-prints.html', '#size-list a.size-option'], ['holiday-cards.html', '#p-inv .price-table li'], ['invitations.html', '#p-inv .price-table li'], ['posters.html', '#p-poster .price-table li'], ['flyers.html', '#p-fly .price-table li']]) {
+    const p = await pageAt(390, 844, `http://127.0.0.1:${PORT}/${file}`);
+    await p.waitForSelector(sel);
+    const info = await p.evaluate(() => ({
+      overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+      h1: document.querySelector('h1') && document.querySelector('h1').textContent,
+      text: document.body.innerText
+    }));
+    assert.equal(info.overflow, false, file);
+    assert.ok(info.h1, file + ' h1');
+    assert.match(info.text, /West Point, UT/);
+    assert.equal(p.__errors, undefined, file + ' ' + (p.__errors || []).join(','));
+    await p.close();
+  }
+  const posters = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/posters.html`);
+  const rows = await posters.$$eval('#p-poster .price-table li', lis => lis.map(li => li.innerText));
+  assert.ok(rows.some(r => /16×20[\s\S]*\$18\.00/.test(r)), rows.join('|'));
+  await posters.close();
+});
+
+test('business cards and brochures ask for a quote on the contact page', { timeout: 120000 }, async () => {
+  const page = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/`);
+  const href = await page.$eval('footer a[href*="topic=quote"]', a => a.getAttribute('href'));
+  assert.equal(href, 'contact.html?topic=quote');
+  await page.close();
+  const contact = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/contact.html?topic=quote`);
+  await contact.waitForSelector('form[name="contact"] textarea[name="message"]');
+  assert.match(await contact.$eval('form[name="contact"] textarea[name="message"]', el => el.value), /quote for business cards or brochures/i);
+  await contact.close();
+});
+
+test('ordering runs in 3 steps with a running total, grouped sizes and Back/Continue', { timeout: 180000 }, async () => {
+  for (const [label, width, height] of [['desktop', 1280, 900], ['phone', 390, 844]]) {
+    const page = await pageAt(width, height, `http://127.0.0.1:${PORT}/order.html`);
+    await page.waitForSelector('#studio-size button[data-size="4x6"]');
+    const stepState = () => page.evaluate(() => ({
+      current: window.LumaSteps.current(),
+      on: [...document.querySelectorAll('.step.on')].map(s => s.dataset.step),
+      aria: document.querySelector('#stepper [aria-current="step"]').dataset.go,
+      next: !document.querySelector('#step-next').hidden,
+      nextDisabled: document.querySelector('#step-next').disabled,
+      back: !document.querySelector('#step-back').hidden,
+      pay: !document.querySelector('#pay').hidden,
+      total: document.querySelector('#total').textContent
+    }));
+    let st = await stepState();
+    assert.deepEqual(st.on, ['1']);
+    assert.equal(st.aria, '1');
+    assert.equal(st.next, true);
+    assert.equal(st.back, false);
+    assert.equal(st.pay, false);
+    assert.equal(st.total, '$0.00');
+    // Step 2 cannot continue without photos.
+    await page.evaluate(() => document.querySelector('#step-next').click());
+    st = await stepState();
+    assert.equal(st.current, 2);
+    assert.equal(st.nextDisabled, true);
+    // Grouped sizes: Everyday / Frame & gift / Wall & poster, with Show all 21.
+    const groups = await page.$$eval('#studio-size .size-group-label', ls => ls.map(l => l.textContent));
+    assert.deepEqual(groups, ['Everyday', 'Frame & gift', 'Wall & poster']);
+    const counts = await page.evaluate(() => ({
+      all: document.querySelectorAll('#studio-size .size-opt').length,
+      shown: [...document.querySelectorAll('#studio-size .size-opt')].filter(b => b.offsetParent !== null).length,
+      toggle: document.querySelector('#studio-size .show-all-sizes').textContent
+    }));
+    assert.equal(counts.all, 21);
+    assert.equal(counts.shown, 12);
+    assert.equal(counts.toggle, 'Show all 21 sizes');
+    await page.click('#studio-size .show-all-sizes');
+    assert.equal(await page.$$eval('#studio-size .size-opt', bs => bs.filter(b => b.offsetParent !== null).length), 21);
+    await page.click('#studio-size .show-all-sizes');
+    // Back to step 1, upload, and the form moves on to sizes by itself.
+    await page.evaluate(() => document.querySelector('#step-back').click());
+    assert.equal((await stepState()).current, 1);
+    const photoPath = path.join(dir, 'steps-' + label + '.png');
+    writeSolidPng(photoPath, 1200, 1800, [80, 60, 40]);
+    await (await page.$('#files')).uploadFile(photoPath);
+    await page.waitForSelector('.item');
+    await page.waitForFunction(() => window.LumaSteps.current() === 2 && !document.querySelector('#step-next').disabled);
+    await page.waitForFunction(() => !document.querySelector('#step1-thumbs').hidden);
+    st = await stepState();
+    assert.equal(st.total, '$0.69');
+    await shot(page, 'steps-2-' + label);
+    // Running total follows quantity and size.
+    await setQty(page, 3);
+    await page.waitForFunction(() => document.querySelector('#total').textContent === '$2.07');
+    await page.click('#studio-size button[data-size="5x7"]');
+    await page.waitForFunction(() => document.querySelector('#total').textContent !== '$2.07');
+    const after = await page.$eval('#total', el => el.textContent);
+    assert.match(after, /^\$\d+\.\d\d$/);
+    // Enter in a step-2 field never places the order early.
+    const before = fs.readdirSync(path.join(dir, 'orders')).filter(f => f.endsWith('.json')).length;
+    await page.focus('.item .qty');
+    await page.keyboard.press('Enter');
+    await delay(400);
+    assert.equal(fs.readdirSync(path.join(dir, 'orders')).filter(f => f.endsWith('.json')).length, before);
+    assert.ok((await stepState()).current >= 2);
+    await page.evaluate(() => { if (window.LumaSteps.current() === 2) document.querySelector('#step-next').click(); });
+    await page.waitForFunction(() => window.LumaSteps.current() === 3);
+    st = await stepState();
+    assert.deepEqual(st.on, ['3']);
+    assert.equal(st.pay, true);
+    assert.equal(st.next, false);
+    assert.equal(st.total, after);
+    // Card / Apple Pay is offered first; Venmo stays the fallback while online payment is off.
+    const pays = await page.$$eval('input[name=payMethod]', is => is.map(i => [i.value, i.checked, i.disabled]));
+    assert.deepEqual(pays.map(p => p[0]), ['card', 'applepay', 'venmo', 'xmoney']);
+    assert.deepEqual(pays.find(p => p[1]).slice(0, 1), ['venmo']);
+    // The stepper jumps straight back to an earlier step.
+    await page.click('#stepper [data-go="1"]');
+    assert.equal((await stepState()).current, 1);
+    // The browser Back button walks back through steps.
+    await page.click('#stepper [data-go="2"]');
+    await page.click('#stepper [data-go="3"]');
+    await page.goBack();
+    await page.waitForFunction(() => window.LumaSteps.current() === 2);
+    assert.equal(page.__errors, undefined, (page.__errors || []).join(','));
+    await page.close();
+  }
+});
+
+test('card payment is the default whenever online payment is connected', { timeout: 120000 }, async () => {
+  const page = await browser.newPage();
+  await page.setRequestInterception(true);
+  page.on('request', req => {
+    if (req.url().endsWith('/api/config')) {
+      return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ shippingFee: 5, demo: false, stripe: true, venmoUsername: null, xMoneyHandle: null }) });
+    }
+    req.continue();
+  });
+  await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+  await page.goto(`http://127.0.0.1:${PORT}/order.html`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => document.querySelector('#pay-card') && !document.querySelector('#pay-card').disabled);
+  const checked = await page.$eval('input[name=payMethod]:checked', i => i.value);
+  assert.equal(checked, 'card');
+  await page.close();
+});
+
+test('a size picked deep in the list opens the picker expanded', { timeout: 120000 }, async () => {
+  const page = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/order.html?type=photo&size=13x19`);
+  await page.waitForSelector('#studio-size button[data-size="13x19"]');
+  const info = await page.$eval('#studio-size .size-picker', el => ({ all: el.classList.contains('all'), pressed: el.querySelector('[data-size="13x19"]').getAttribute('aria-checked') }));
+  assert.equal(info.all, true);
+  assert.equal(info.pressed, 'true');
+  await page.close();
 });
 
 test('direct order entry and homepage entry can change size before and after upload', { timeout: 120000 }, async () => {
@@ -325,7 +510,8 @@ test('static site mirrors the unified size list and flyer quote', { timeout: 120
 });
 
 async function tap(page, sel) {
-  await page.$eval(sel, el => { el.scrollIntoView({ block: 'center' }); el.click(); });
+  await reveal(page, sel);
+  await page.$eval(sel, el => { el.scrollIntoView({ block: 'center', behavior: 'instant' }); el.click(); });
 }
 async function studioClick(page, sel) {
   await page.evaluate((s) => {
@@ -439,12 +625,16 @@ test('photo finish choices include Satin at the same price; invitations offer Ma
   assert.equal(await inv.$('#studio-size .finish-tog button[data-fin="Glossy"]'), null);
   await inv.close();
 
-  const home = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/`);
+  const home = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/photo-prints.html`);
   await home.waitForSelector('.finish-tog button[data-fin="Satin"]');
   const homeFins = await home.$$eval('.finish-tog button[data-fin]', bs => bs.map(b => b.dataset.fin));
   assert.deepEqual(homeFins, ['Matte', 'Glossy', 'Satin']);
   const photoIntro = await home.$eval('#p-photo .intro', el => el.innerText);
   assert.match(photoIntro, /Matte, Glossy and Satin are the same price/);
+  await home.click('.finish-tog button[data-fin="Satin"]');
+  const links = await home.$$eval('#size-list a.size-option', as => as.map(a => a.getAttribute('href')));
+  assert.equal(links.length, 21);
+  assert.ok(links.every(h => /finish=Satin/.test(h)), links[0]);
   await home.close();
 });
 
@@ -524,10 +714,8 @@ test('invitation lines offer 100 lb or 120 lb card stock at the same pack price'
   assert.equal(order.total, 17);
   await desktop.close();
 
-  const menu = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/`);
-  await menu.waitForSelector('#menu button[data-t="p-inv"]');
-  await menu.click('#menu button[data-t="p-inv"]');
-  await menu.waitForSelector('#p-inv:not([hidden])');
+  const menu = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/invitations.html`);
+  await menu.waitForSelector('#p-inv .intro');
   const intro = await menu.$eval('#p-inv .intro', el => el.innerText);
   assert.match(intro, /100 lb or 120 lb card stock/i);
   assert.match(intro, /Matte or Satin/);
@@ -593,19 +781,21 @@ test('customers can message about a different paper type', { timeout: 120000 }, 
   assert.equal(await fly.$('#studio-size .paper-note'), null);
   await fly.close();
 
-  const home = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/`);
+  const home = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/photo-prints.html`);
   await home.waitForSelector('#p-photo .paper-note a');
   const photoIntro = await home.$eval('#p-photo .paper-note', el => ({ text: el.innerText, href: el.querySelector('a').getAttribute('href') }));
   assert.match(photoIntro.text, /Want a different paper type/i);
   assert.match(photoIntro.text, /we.?ll let you know what.?s possible/i);
   assert.equal(photoIntro.href, 'contact.html?topic=paper');
-  await home.click('#menu button[data-t="p-inv"]');
-  await home.waitForSelector('#p-inv:not([hidden]) .paper-note a');
-  assert.match(await home.$eval('#p-inv .paper-note', el => el.innerText), /Want a different paper type/i);
-  await home.click('#menu button[data-t="p-fly"]');
-  await home.waitForSelector('#p-fly:not([hidden])');
-  assert.equal(await home.$('#p-fly .paper-note'), null);
   await home.close();
+  const invPage = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/invitations.html`);
+  await invPage.waitForSelector('#p-inv .paper-note a');
+  assert.match(await invPage.$eval('#p-inv .paper-note', el => el.innerText), /Want a different paper type/i);
+  await invPage.close();
+  const flyPage = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/flyers.html`);
+  await flyPage.waitForSelector('#p-fly .price-table');
+  assert.equal(await flyPage.$('#p-fly .paper-note'), null);
+  await flyPage.close();
 
   const contact = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/contact.html?topic=paper`);
   await contact.waitForSelector('form[name="contact"] textarea[name="message"]');
@@ -845,11 +1035,12 @@ test('PDFs cannot be customized and the homepage mentions designing your own car
   assert.equal(hasCustomize, null);
   await page.close();
 
-  const home = await pageAt(1100, 900, `http://127.0.0.1:${PORT}/`);
-  await home.waitForSelector('#menu');
-  await home.click('[data-t="p-inv"]');
+  const home = await pageAt(1100, 900, `http://127.0.0.1:${PORT}/holiday-cards.html`);
+  await home.waitForSelector('#p-inv .intro p');
   const copy = await home.$eval('#p-inv .intro p', el => el.textContent);
-  assert.match(copy, /design your own holiday card in the order form/);
+  assert.match(copy, /design your own holiday card/);
+  const homeLink = await (await pageAt(1100, 900, `http://127.0.0.1:${PORT}/`)).$eval('a[href*="design=card"]', a => a.textContent);
+  assert.match(homeLink, /design/i);
   assert.doesNotMatch(copy, /we design/i);
   await home.close();
 });
@@ -949,7 +1140,9 @@ test('the font picker shows typefaces and export waits until fonts are loaded', 
       expected: LumaStudio.fonts().map(f => ({ id: f.id, label: f.label, family: f.family }))
     };
   });
-  assert.ok(picker.count >= 12 && picker.count <= 16, 'expected about 12-15 fonts, got ' + picker.count);
+  assert.ok(picker.count >= 12 && picker.count <= 18, 'expected about 12-18 fonts, got ' + picker.count);
+  assert.ok(picker.labels.includes('Inter'));
+  assert.ok(picker.labels.includes('Lato'));
   assert.ok(picker.labels.includes('Great Vibes'));
   assert.ok(picker.labels.includes('Dancing Script'));
   assert.ok(picker.labels.includes('Playfair Display'));
@@ -1292,21 +1485,13 @@ test('pages do not side-scroll at iPhone SE width and form text stays at 16px', 
 test('main phone tap targets stay at least 44px and the cart bar stays on screen', { timeout: 120000 }, async () => {
   const page = await pageAt(375, 667, `http://127.0.0.1:${PORT}/order.html`);
   await page.waitForSelector('#open-studio-card');
-  const photoPath = path.join(dir, 'mobile-usability.png');
-  writeSolidPng(photoPath, 900, 1350, [40, 90, 70]);
-  await (await page.$('#files')).uploadFile(photoPath);
-  await page.waitForSelector('.item .rm');
-  await page.evaluate(() => {
-    const s = document.querySelector('.summary');
-    if (s) s.scrollIntoView({ block: 'end' });
-  });
-  const info = await page.evaluate(() => {
+  const measure = () => page.evaluate(() => {
     function box(sel) {
       const el = document.querySelector(sel);
       if (!el) return null;
       const r = el.getBoundingClientRect();
       const st = getComputedStyle(el);
-      if (st.display === 'none' || st.visibility === 'hidden') return null;
+      if (st.display === 'none' || st.visibility === 'hidden' || el.hidden || !r.width) return null;
       return { w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top), bottom: Math.round(r.bottom), right: Math.round(r.right) };
     }
     const summary = document.querySelector('.summary');
@@ -1317,7 +1502,11 @@ test('main phone tap targets stay at least 44px and the cart bar stays on screen
       customize: box('.customize-btn'),
       rm: box('.item .rm'),
       studioCard: box('#open-studio-card'),
-      pay: box('.summary .btn'),
+      studioPhoto: box('#open-studio-photo'),
+      next: box('#step-next'),
+      back: box('#step-back'),
+      pay: box('#pay'),
+      steps: [...document.querySelectorAll('#stepper button')].map(b => { const r = b.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; }),
       product: [...document.querySelectorAll('#prodpick button, .prodpick .btn')].map(el => {
         const r = el.getBoundingClientRect();
         return { text: el.textContent.trim(), w: Math.round(r.width), h: Math.round(r.height) };
@@ -1325,15 +1514,44 @@ test('main phone tap targets stay at least 44px and the cart bar stays on screen
       summary: sr && { top: Math.round(sr.top), bottom: Math.round(sr.bottom), vh: innerHeight, fullyVisible: sr.top >= 0 && sr.bottom <= innerHeight + 1 }
     };
   });
+  const big = (info, keys, label) => {
+    for (const key of keys) {
+      assert.ok(info[key], label + ': ' + key + ' missing');
+      assert.ok(info[key].w >= 44 && info[key].h >= 44, label + ': ' + key + ' ' + JSON.stringify(info[key]));
+    }
+  };
+  // Step 1 · Photos
+  let info = await measure();
   assert.equal(info.overflowX, false);
-  for (const key of ['menu', 'customize', 'rm', 'studioCard', 'pay']) {
-    assert.ok(info[key], key + ' missing');
-    assert.ok(info[key].w >= 44 && info[key].h >= 44, key + ' ' + JSON.stringify(info[key]));
-  }
-  for (const b of info.product) {
-    assert.ok(b.h >= 44, 'product ' + b.text + ' ' + b.h);
-  }
+  big(info, ['menu', 'studioCard', 'studioPhoto', 'next'], 'step 1');
+  for (const b of info.product) assert.ok(b.h >= 44, 'product ' + b.text + ' ' + b.h);
+  for (const b of info.steps) assert.ok(b.h >= 44, 'stepper ' + JSON.stringify(b));
   assert.equal(info.summary.fullyVisible, true, JSON.stringify(info.summary));
+  // Step 2 · Size & finish (an upload moves the shopper here)
+  const photoPath = path.join(dir, 'mobile-usability.png');
+  writeSolidPng(photoPath, 900, 1350, [40, 90, 70]);
+  await (await page.$('#files')).uploadFile(photoPath);
+  await page.waitForSelector('.item .rm');
+  await page.waitForFunction(() => window.LumaSteps.current() === 2);
+  info = await measure();
+  assert.equal(info.overflowX, false);
+  big(info, ['customize', 'rm', 'next', 'back'], 'step 2');
+  assert.equal(info.summary.fullyVisible, true, JSON.stringify(info.summary));
+  // Step 3 · Pickup & pay
+  await page.evaluate(() => document.querySelector('#step-next').click());
+  info = await measure();
+  big(info, ['pay', 'back'], 'step 3');
+  assert.equal(info.next, null);
+  assert.equal(info.summary.fullyVisible, true, JSON.stringify(info.summary));
+  // Nothing in step 3 hides under the fixed bar once scrolled to the end.
+  const covered = await page.evaluate(async () => {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+    await new Promise(r => setTimeout(r, 100));
+    const bar = document.querySelector('.summary').getBoundingClientRect();
+    const last = [...document.querySelectorAll('.step.on fieldset')].pop().getBoundingClientRect();
+    return last.bottom > bar.top + 1;
+  });
+  assert.equal(covered, false);
   await page.close();
 });
 
@@ -1743,7 +1961,7 @@ test('a design template loads, accepts photos and text edits, and exports', { ti
   await desktop.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
   const catalog = await desktop.evaluate(() => LumaStudio.designTemplates());
   assert.ok(catalog.length >= 20, 'expected a full template set, got ' + catalog.length);
-  for (const group of ['holiday', 'prints', 'celebration']) {
+  for (const group of ['classic-holiday', 'modern-holiday', 'birthday', 'thank-you', 'baby', 'holiday', 'prints', 'celebration']) {
     assert.ok(catalog.some(t => t.category === group), 'missing category ' + group);
   }
   const classic = catalog.find(t => t.id === 'classic-christmas');
@@ -1755,7 +1973,7 @@ test('a design template loads, accepts photos and text edits, and exports', { ti
   assert.equal(/Smith Family/i.test(dump), false);
 
   const filters = await desktop.$$eval('#ls-tpl-filters [data-tpl-filter]', btns => btns.map(b => b.getAttribute('data-tpl-filter')));
-  assert.deepEqual(filters, ['all', 'holiday', 'prints', 'celebration']);
+  assert.deepEqual(filters, ['all', 'classic-holiday', 'modern-holiday', 'birthday', 'thank-you', 'baby', 'holiday', 'celebration', 'prints']);
   await desktop.click('[data-tpl-filter="holiday"]');
   await desktop.waitForFunction(() => [...document.querySelectorAll('#ls-tpl-grid [data-design-template]')].every(b => {
     const id = b.getAttribute('data-design-template');
@@ -1918,6 +2136,216 @@ function memInfo() {
   }
 }
 
+const CARD_TEMPLATES = {
+  'classic-holiday': ['classic-sage-gingham', 'classic-navy-tartan', 'classic-buffalo-check', 'classic-green-tartan', 'classic-candy-cane', 'classic-two-photo-plaid'],
+  'modern-holiday': ['holiday-style-1', 'holiday-style-2', 'holiday-style-3', 'holiday-style-4'],
+  'birthday': ['birthday-style-1', 'birthday-style-2', 'birthday-style-3', 'birthday-style-4'],
+  'thank-you': ['thank-you-modern'],
+  'baby': ['baby-announcement-modern']
+};
+const CARD_TEMPLATE_IDS = Object.values(CARD_TEMPLATES).flat();
+
+test('studio template artwork is original vector art with no copied design assets', { timeout: 60000 }, async () => {
+  const art = fs.readFileSync(path.join(__dirname, '..', 'public', 'studio-art.js'), 'utf8');
+  const tpl = fs.readFileSync(path.join(__dirname, '..', 'public', 'studio-templates.js'), 'utf8');
+  for (const src of [art, tpl]) {
+    assert.doesNotMatch(src, /\bcanva\b/i);
+    assert.doesNotMatch(src, /data:image\/(png|jpe?g|webp)/i, 'no embedded bitmaps');
+    assert.doesNotMatch(src, /templates\/personal|card-designs\//, 'studio never loads the sample previews');
+  }
+  // Only the SVG namespace URL appears; nothing is fetched from elsewhere.
+  const urls = art.match(/https?:\/\/[^\s"'<>]+/g) || [];
+  assert.deepEqual([...new Set(urls)], ['http://www.w3.org/2000/svg']);
+  for (const motif of ['function check(', 'function tartan(', 'function stripes(', 'function holly(', 'function mistletoe(', 'function bow(', 'function pine(', 'function pinecone(']) {
+    assert.ok(art.includes(motif), 'missing hand-drawn motif ' + motif);
+  }
+});
+
+test('Luma card templates load in their groups with art, empty photo frames and editable words', { timeout: 240000 }, async () => {
+  const page = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/order.html`);
+  page.on('dialog', d => d.dismiss());
+  await page.click('#open-studio-card');
+  await waitForStudio(page);
+  await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
+  const catalog = await page.evaluate(() => LumaStudio.designTemplates());
+  for (const [group, ids] of Object.entries(CARD_TEMPLATES)) {
+    for (const id of ids) {
+      const t = catalog.find(x => x.id === id);
+      assert.ok(t, 'missing template ' + id);
+      assert.equal(t.category, group, id);
+      assert.equal(t.product, 'card');
+      assert.equal(t.sizeKey, '5x7 (Pack of 25)');
+      assert.ok(t.art, id + ' has artwork');
+      assert.equal(t.photoCount, id === 'classic-two-photo-plaid' ? 2 : 1, id + ' photo frames');
+    }
+  }
+  // Each group filter shows exactly its templates (groups hold only Luma card designs).
+  for (const [group, ids] of Object.entries(CARD_TEMPLATES)) {
+    await page.click(`[data-tpl-filter="${group}"]`);
+    await page.waitForFunction(g => [...document.querySelectorAll('#ls-tpl-grid [data-design-template]')].every(b => LumaStudio.designTemplates().find(x => x.id === b.getAttribute('data-design-template')).category === g), {}, group);
+    const shown = await page.$$eval('#ls-tpl-grid [data-design-template]', bs => bs.map(b => b.getAttribute('data-design-template')));
+    assert.deepEqual(shown, ids);
+    const thumbs = await page.$$eval('#ls-tpl-grid img', is => is.map(i => i.getAttribute('src')));
+    assert.ok(thumbs.every(s => /img\/template-thumbs\/.+-front\.jpg$/.test(s)));
+  }
+  for (const id of CARD_TEMPLATE_IDS) {
+    for (const f of [id + '-front.jpg', id + '-front-lg.jpg']) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', 'img', 'template-thumbs', f)), f);
+    const info = await page.evaluate(tid => {
+      LumaStudio.applyDesignTemplate(tid);
+      const st = LumaStudio.getState();
+      const slots = Object.values(st.slots || {});
+      return {
+        id: st.designTemplateId,
+        art: st.art,
+        slots: slots.length,
+        empty: slots.every(s => !s.photoId),
+        stickers: (st.stickers || []).length,
+        roles: (st.texts || []).map(t => t.role),
+        texts: (st.texts || []).map(t => t.text),
+        artNodes: Konva.stages[0].find(n => /^art-/.test(String(n.name && n.name()))).length,
+        artLayoutsShown: (() => {
+          const names = (window.LUMA_ART_LAYOUTS || []).map(l => l.name || l.label || l.id);
+          return [...document.querySelectorAll('#ls-templates .ls-tpl')].filter(b => names.some(n => n && b.textContent.includes(n))).length;
+        })()
+      };
+    }, id);
+    assert.equal(info.id, id);
+    assert.ok(info.art && info.art.bg && info.art.decor, id + ' art on');
+    assert.equal(info.slots, id === 'classic-two-photo-plaid' ? 2 : 1);
+    assert.equal(info.empty, true, id + ' frames start empty');
+    assert.equal(info.stickers, 0, id + ' keeps the no-stickers-on-templates rule');
+    assert.ok(info.roles.includes('greeting'), id + ' greeting');
+    assert.ok(info.roles.includes('from') || info.roles.includes('name'), id + ' name');
+    if (/^(classic|holiday)-/.test(id)) assert.ok(info.texts.includes('2026'), id + ' year');
+    assert.equal(info.texts.some(t => /Guerrero/i.test(t)), false, id);
+    // Art layouts are offered only while in use, so the Layout list stays short.
+    assert.ok(info.artLayoutsShown <= 1, id + ' shows ' + info.artLayoutsShown + ' art layouts');
+  }
+  await page.waitForFunction(() => Konva.stages[0].find(n => /^art-/.test(String(n.name && n.name()))).length >= 2);
+
+  // Holiday Style 3: the photo area is an empty frame, not a stock photo.
+  await page.evaluate(() => LumaStudio.applyDesignTemplate('holiday-style-3'));
+  const h3 = await page.evaluate(() => { const st = LumaStudio.getState(); return { slot: Object.values(st.slots)[0], layout: LumaStudio.currentTemplate().slots[0] }; });
+  assert.equal(h3.slot.photoId, null);
+  assert.ok(h3.layout.w > 0.99 && h3.layout.h > 0.5, 'full-width photo frame');
+
+  // Two-Photo Plaid fills both frames and exports at print size with the art.
+  await page.evaluate(() => LumaStudio.applyDesignTemplate('classic-two-photo-plaid'));
+  const a = path.join(dir, 'plaid-a.png'); const b = path.join(dir, 'plaid-b.png');
+  writeSolidPng(a, 1200, 900, [180, 40, 40]);
+  writeSolidPng(b, 1400, 900, [40, 120, 60]);
+  await (await page.$('#ls-file')).uploadFile(a, b);
+  await page.waitForFunction(() => { const s = LumaStudio.getState().slots; return Object.values(s).filter(x => x.photoId).length === 2; }, { timeout: 30000 }).catch(async () => {
+    await page.evaluate(() => { const b = document.querySelector('#ls-autofill'); if (b) b.click(); });
+    await page.waitForFunction(() => Object.values(LumaStudio.getState().slots).filter(x => x.photoId).length === 2);
+  });
+  await page.evaluate(() => { const d = document.querySelector('#ls-crop-done'); const bar = document.querySelector('#ls-crop-bar'); if (d && bar && !bar.hidden) d.click(); });
+  // Edit the greeting, name and year through the studio's own text box.
+  for (const [role, value] of [['greeting', 'Happy Holidays'], ['from', 'The Lee Family'], ['year', '2027']]) {
+    await page.evaluate(r => {
+      const t = LumaStudio.getState().texts.find(x => x.role === r);
+      const node = Konva.stages[0].findOne(n => n.name && String(n.name()) === 'text-' + t.id);
+      node.fire('mousedown', { evt: new MouseEvent('mousedown') }, true);
+    }, role);
+    await page.waitForSelector('#ls-text-controls:not([hidden])');
+    await page.$eval('#ls-text', (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, value);
+  }
+  const texts = await page.evaluate(() => LumaStudio.getState().texts.map(t => t.text));
+  for (const v of ['Happy Holidays', 'The Lee Family', '2027']) assert.ok(texts.includes(v), v);
+  const out = await page.evaluate(async () => {
+    const o = await LumaStudio.exportDesign();
+    return { w: o.width, h: o.height, size: o.file && o.file.size, caps: LumaStudio.memoryCaps() };
+  });
+  assert.equal(out.w, 1500);
+  assert.equal(out.h, 2100);
+  assert.ok(out.size > 50000, 'export carries the patterned art, got ' + out.size);
+  assert.ok(out.w * out.h <= out.caps.maxCanvasPixels);
+
+  // Picking a plain background swaps out the pattern but keeps the label and ornaments.
+  await page.evaluate(() => LumaStudio.applyDesignTemplate('classic-buffalo-check'));
+  await page.evaluate(() => { if (LumaStudio.setMobileTab) LumaStudio.setMobileTab('bg'); document.querySelector('#ls-bgs .ls-swatch[aria-label="Navy"]').click(); });
+  const art = await page.evaluate(() => LumaStudio.getState().art);
+  assert.equal(art.bg, false);
+  assert.equal(art.decor, true);
+  assert.equal(page.__errors, undefined, (page.__errors || []).join(','));
+  await page.close();
+});
+
+test('a phone opens a Luma card template from a deep link and stays within memory limits', { timeout: 180000 }, async () => {
+  const page = await pageAt(390, 844, `http://127.0.0.1:${PORT}/order.html?type=invitations&design=card&template=classic-sage-gingham`);
+  await waitForStudio(page);
+  await page.waitForFunction(() => LumaStudio.getState() && LumaStudio.getState().designTemplateId === 'classic-sage-gingham', { timeout: 30000 });
+  await page.waitForFunction(() => Konva.stages[0] && Konva.stages[0].find(n => /^art-/.test(String(n.name && n.name()))).length >= 3, { timeout: 15000 });
+  const info = await page.evaluate(() => ({
+    caps: LumaStudio.memoryCaps(),
+    stages: Konva.stages.length,
+    canvasPx: [...document.querySelectorAll('canvas')].reduce((n, c) => n + c.width * c.height, 0),
+    overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+    shape: LumaStudio.currentTemplate().slots[0].shape
+  }));
+  assert.ok(info.stages <= 2);
+  assert.ok(info.caps.pixelRatio <= 2);
+  assert.ok(info.canvasPx < 4000000, 'live canvases stay small on a phone: ' + info.canvasPx);
+  assert.equal(info.overflow, false);
+  assert.equal(info.shape, 'oval');
+  await shot(page, 'studio-template-phone');
+  assert.equal(page.__errors, undefined, (page.__errors || []).join(','));
+  await page.close();
+});
+
+test('Holiday Cards shows the sample designs with a lightbox and studio links', { timeout: 120000 }, async () => {
+  for (const [label, width, height] of [['desktop', 1280, 900], ['phone', 390, 844]]) {
+    const page = await pageAt(width, height, `http://127.0.0.1:${PORT}/holiday-cards.html`);
+    await page.waitForSelector('#designs .design-card');
+    const cards = await page.$$eval('#designs .design-card', els => els.map(el => ({
+      id: el.querySelector('[data-lightbox]').getAttribute('data-lightbox'),
+      name: el.querySelector('.design-name').textContent,
+      webp: el.querySelector('source[type="image/webp"]').getAttribute('srcset'),
+      jpg: el.querySelector('img').getAttribute('src'),
+      lazy: el.querySelector('img').getAttribute('loading'),
+      href: el.querySelector('a').getAttribute('href'),
+      link: el.querySelector('a').textContent,
+      linkH: Math.round(el.querySelector('a').getBoundingClientRect().height)
+    })));
+    assert.equal(cards.length, 16);
+    assert.deepEqual([...cards.map(c => c.id)].sort(), [...CARD_TEMPLATE_IDS].sort());
+    for (const c of cards) {
+      assert.equal(c.href, `order.html?type=invitations&design=card&template=${c.id}`);
+      assert.equal(c.link, 'Design this in studio');
+      assert.equal(c.webp, `img/card-designs/${c.id}-480.webp`);
+      assert.equal(c.jpg, `img/card-designs/${c.id}-480.jpg`);
+      assert.equal(c.lazy, 'lazy');
+      assert.ok(c.linkH >= 44, c.id + ' link ' + c.linkH);
+      for (const f of [`${c.id}-480.webp`, `${c.id}-480.jpg`, `${c.id}-960.webp`, `${c.id}-960.jpg`]) {
+        const st = fs.statSync(path.join(__dirname, '..', 'public', 'img', 'card-designs', f));
+        assert.ok(st.size < (f.includes('960') ? 260000 : 90000), f + ' is compressed: ' + st.size);
+      }
+    }
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1), false);
+    await page.click('[data-lightbox="classic-candy-cane"]');
+    await page.waitForFunction(() => document.querySelector('#design-lightbox').open);
+    let lb = await page.evaluate(() => ({ name: document.querySelector('#lb-name').textContent, src: document.querySelector('#lb-img').getAttribute('src'), href: document.querySelector('#lb-link').getAttribute('href') }));
+    assert.equal(lb.name, 'Candy Cane Stripe');
+    assert.equal(lb.src, 'img/card-designs/classic-candy-cane-960.jpg');
+    assert.match(lb.href, /template=classic-candy-cane$/);
+    await page.click('.lightbox-nav[data-dir="1"]');
+    lb = await page.evaluate(() => document.querySelector('#lb-name').textContent);
+    assert.equal(lb, 'Two-Photo Plaid');
+    await page.waitForFunction(() => document.querySelector('#lb-img').complete);
+    await shot(page, 'holiday-lightbox-' + label);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('#design-lightbox').open);
+    assert.equal(page.__errors, undefined, (page.__errors || []).join(','));
+    await page.close();
+  }
+  // "Design this in studio" opens that template in the studio.
+  const go = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/holiday-cards.html`);
+  await go.click('#designs a[href$="template=holiday-style-4"]');
+  await go.waitForFunction(() => window.LumaStudio && LumaStudio.getState() && LumaStudio.getState().designTemplateId === 'holiday-style-4', { timeout: 45000 });
+  assert.equal(await go.evaluate(() => LumaStudio.getState().product), 'card');
+  await go.close();
+});
+
 test('the order form stays usable without loading the design studio', { timeout: 120000 }, async () => {
   const page = await pageAt(390, 844, `http://127.0.0.1:${PORT}/order.html`)
   const info = await page.evaluate(() => ({
@@ -1954,7 +2382,7 @@ test('template gallery uses static thumbnails and does not spawn a Konva stage p
       crashBanner: !!crash
     }
   })
-  assert.equal(info.count, 22)
+  assert.equal(info.count, 38)
   assert.equal(info.allStatic, true, 'gallery should use pre-rendered thumbs, got ' + info.thumbs.slice(0, 3).join(','))
   assert.ok(info.stages <= 2, 'too many Konva stages: ' + info.stages)
   assert.ok(info.pixelRatio <= 2)
