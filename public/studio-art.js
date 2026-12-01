@@ -455,45 +455,160 @@
   };
   layout("art-top-navy", "Top photo, framed", [slot("main", 58, 64, 392, 278)]);
 
-  ART["thank-you"] = {
-    bg: flat("#FBF7EF"),
-    over: svg(frameRect(117, 62, 266, 290, "#E1D9CA", 2) + rect(233, 504, 34, 2, "#D9764F"))
-  };
-  layout("art-square-center", "Centred photo", [slot("main", 122, 67, 256, 280)]);
+  /* ---------- Classic Occasions: birthday, thank-you and baby (classic style) ---------- */
 
-  ART["birthday-minimal"] = {
-    bg: flat("#FCF7EE"),
-    panel: svg(rect(22, 40, 40, 353, "#E8775A")),
-    over: svg(line(90, 47, 90, 265, "#BDB3A4", 1.4) + line(464, 47, 464, 265, "#BDB3A4", 1.4) + rect(126, 549, 112, 2.2, "#E8775A"))
-  };
-  layout("art-top-right", "Top photo, side bar", [slot("main", 90, 47, 374, 218)]);
+  // Five-point star.
+  function star(x, y, r, color) {
+    var d = "";
+    for (var i = 0; i < 10; i++) {
+      var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r;
+      d += (i ? " L" : "M") + (x + Math.cos(a) * rr).toFixed(1) + " " + (y + Math.sin(a) * rr).toFixed(1);
+    }
+    return path(d + " Z", color);
+  }
+  // Dotted line for little garlands.
+  function dots(x1, x2, y, color) { return line(x1, y, x2, y, color, 1.1, ' stroke-dasharray="1.2 3.4" stroke-linecap="round"'); }
+  // Small leaf (two arcs) at a point and angle.
+  function leaf(x, y, rot, s, color) {
+    return g("translate(" + x + " " + y + ") rotate(" + rot + ") scale(" + (s || 1) + ")",
+      path("M0 0 C 3 -5, 10 -5, 14 0 C 10 5, 3 5, 0 0 Z", color || "#4F6B3C") + line(1, 0, 12, 0, "#88A070", 0.5, ' opacity=".8"'));
+  }
+  // Round blossom: layered petals around a centre.
+  function blossom(x, y, r, petal, dark, centre) {
+    var body = "";
+    for (var i = 0; i < 5; i++) {
+      var a = i * 72 * Math.PI / 180;
+      body += '<circle cx="' + (Math.cos(a) * r * 0.55).toFixed(1) + '" cy="' + (Math.sin(a) * r * 0.55).toFixed(1) + '" r="' + (r * 0.55).toFixed(1) + '" fill="' + petal + '" stroke="' + dark + '" stroke-width=".6"/>';
+    }
+    body += '<circle cx="0" cy="0" r="' + (r * 0.42).toFixed(1) + '" fill="' + dark + '" opacity=".55"/>' +
+      '<circle cx="0" cy="0" r="' + (r * 0.2).toFixed(1) + '" fill="' + (centre || "#E7C46A") + '"/>';
+    return g("translate(" + x + " " + y + ")", body);
+  }
+  // A cluster of three blossoms with leaves, used as a top or corner spray.
+  function posy(x, y, s, leafColor) {
+    var lc = leafColor || "#4F6B3C";
+    return g("translate(" + x + " " + y + ") scale(" + (s || 1) + ")",
+      leaf(-20, 2, 190, 1.1, lc) + leaf(20, 2, -10, 1.1, lc) + leaf(-12, 8, 150, 0.9, lc) + leaf(12, 8, 30, 0.9, lc) +
+      blossom(-15, 0, 9, "#E9BDB5", "#B86F6E") + blossom(15, 0, 9, "#F3DCCB", "#C08A78") + blossom(0, -1, 12, "#C9585C", "#8E2E35"));
+  }
+  // Balloon on a curly string.
+  function balloon(x, y, s, color, dark) {
+    return g("translate(" + x + " " + y + ") scale(" + (s || 1) + ")",
+      ribbon("M0 13 C -4 20, 4 26, -1 34 S 3 44, 0 50", dark, 0.9) +
+      '<ellipse cx="0" cy="0" rx="9" ry="11.5" fill="' + color + '" stroke="' + dark + '" stroke-width=".7"/>' +
+      path("M-2.6 11 L2.6 11 L0 14 Z", dark) + '<ellipse cx="-3" cy="-4" rx="2.2" ry="3.4" fill="#fff" opacity=".45"/>');
+  }
+  function scallopCard(p, fill, stroke, sw) {
+    return svg(shadow(scallopRect(p.x, p.y, p.w, p.h, 9)) + path(scallopRect(p.x, p.y, p.w, p.h, 9), fill, stroke, sw), BLUR);
+  }
 
-  ART["birthday-playful"] = {
-    bg: flat("#EE5B42"),
-    panel: svg(path("M385 233 L385 700 L355 700 L200 538 Z", "#FBF1E2") + path("M150 511 L115 594 L115 700 L267 700 L267 553 Z", "#F7CF6B")),
-    over: svg(rect(150, 428, 210, 207, "none", ' stroke="#FBF1E2" stroke-width="8"') + rect(136, 352, 74, 2.4, "#F8D16C"))
-  };
-  layout("art-low-square", "Square photo", [slot("main", 154, 432, 202, 199)]);
+  // Birthday 1 · Blush Gingham Scallop
+  (function () {
+    var p = { x: 20, y: 18, w: 460, h: 664 };
+    var s = { x: 52, y: 66, w: 396, h: 520 };
+    ART["blush-gingham"] = {
+      bg: check(64, "#F3E6E1", "#D9B3B0", "#C08A88", "#5a2a2a"),
+      panel: scallopCard(p, "#F8F1E7", "#9A4F50", 2.4),
+      over: over(
+        mat(s, "#D9CDBF", 1.4) +
+        ribbon("M226 38 C 214 50, 206 58, 198 70", "#8E2E35", 2.4) + ribbon("M274 38 C 286 50, 294 58, 302 70", "#8E2E35", 2.4) +
+        bow(250, 36, 0.78, "#B04A50", "#822C32") +
+        balloon(52, 628, 0.95, "#C9585C", "#8E2E35") + balloon(448, 628, 0.95, "#C9585C", "#8E2E35") +
+        balloon(66, 642, 0.7, "#E9BDB5", "#B86F6E") + balloon(434, 642, 0.7, "#E9BDB5", "#B86F6E") +
+        dots(84, 150, 666, "#B86F6E") + dots(350, 416, 666, "#B86F6E"))
+    };
+    layout("art-occ-blush", "Large photo (bow)", [slot("main", s.x, s.y, s.w, s.h)]);
+  })();
 
-  ART["birthday-bleed"] = {
-    bg: flat("#E7DED2"),
-    panel: svg(rect(6, 476, 488, 224, "#0B2A5E")),
-    over: svg(path("M22 468 V47 H478 V468", null, "#BCAF9D", 2.2))
-  };
-  layout("art-tall-frame", "Tall photo", [slot("main", 26, 51, 448, 417)]);
+  // Birthday 2 · Navy Gold Ticket
+  (function () {
+    var p = { x: 16, y: 14, w: 468, h: 672 };
+    var s = { x: 40, y: 168, w: 420, h: 432 };
+    ART["navy-gold-ticket"] = {
+      bg: tartan("#101A33", [
+        { at: 0, w: 44, c: "#0B1328", o: 0.85 }, { at: 70, w: 28, c: "#1E3264", o: 0.5 },
+        { at: 58, w: 1.8, c: "#C4A35A", o: 0.95 }, { at: 112, w: 1.4, c: "#C4A35A", o: 0.8 },
+        { at: 22, w: 1.2, c: "#E6DCC8", o: 0.5 }, { at: 132, w: 8, c: "#0B1328", o: 0.6 }
+      ], 150, "#000"),
+      panel: svg(path(ticket(p.x, p.y, p.w, p.h, 18), "#F6EAD6") +
+        path(ticket(p.x + 8, p.y + 8, p.w - 16, p.h - 16, 12), null, "#18284E", 1.6)),
+      over: over(
+        mat(s, "#CFC3AE", 1.4) +
+        star(250, 56, 6.5, "#C4A35A") + star(230, 62, 3.6, "#C4A35A") + star(270, 62, 3.6, "#C4A35A") +
+        ribbon("M150 60 C 170 52, 196 66, 218 58", "#C4A35A", 1.2) + ribbon("M350 60 C 330 52, 304 66, 282 58", "#C4A35A", 1.2) +
+        diamondRule(250, 624, 150, "#C4A35A", 0.8) + star(92, 624, 2.6, "#C4A35A") + star(408, 624, 2.6, "#C4A35A"))
+    };
+    layout("art-occ-ticket", "Large photo (ticket)", [slot("main", s.x, s.y, s.w, s.h)]);
+  })();
 
-  ART["birthday-mono"] = {
-    bg: flat("#FBFAF7"),
-    over: svg(frameRect(97.5, 263, 304, 222, "#2B2B2E", 1.3) + rect(148, 515, 204, 1.2, "#8D8A86"))
-  };
-  layout("art-mid-frame", "Middle photo", [slot("main", 98, 263.5, 303, 221)]);
+  // Thank You 1 · Sage Gingham Floral
+  (function () {
+    var p = { x: 20, y: 18, w: 460, h: 664 };
+    var s = { x: 52, y: 76, w: 396, h: 512 };
+    ART["sage-floral"] = {
+      bg: check(64, "#ECF0E6", "#B0C4A8", "#849C7A", "#2f4a2a"),
+      panel: scallopCard(p, "#F8F1E5", "#2E5333", 2.4),
+      over: over(
+        mat(s, "#D6CDBE", 1.4) +
+        dots(150, 212, 48, "#5E7A4E") + dots(288, 350, 48, "#5E7A4E") + leaf(196, 48, 200, 1, "#3F6B3F") + leaf(304, 48, -20, 1, "#3F6B3F") +
+        posy(250, 46, 1.05) +
+        posy(66, 640, 0.8) + posy(434, 640, 0.8) + dots(92, 150, 646, "#5E7A4E") + dots(350, 408, 646, "#5E7A4E"))
+    };
+    layout("art-occ-sage", "Large photo (flowers)", [slot("main", s.x, s.y, s.w, s.h)]);
+  })();
 
-  ART["baby-modern"] = {
-    bg: flat("#FBF6EF"),
-    over: svg(rect(44, 88, 18, 1, "#CFC8BE") + rect(186, 88, 10, 1, "#CFC8BE") + rect(442, 88, 18, 1, "#CFC8BE") +
-      rect(100, 245, 300, 327, "none", ' stroke="#FFFFFF" stroke-width="6"') + rect(182, 592, 136, 2, "#B5B79A"))
-  };
-  layout("art-baby", "Tall centred photo", [slot("main", 103, 248, 294, 321)]);
+  // Thank You 2 · Caramel Stripe Arch
+  (function () {
+    var s = { x: 64, y: 252, w: 372, h: 336 };
+    ART["caramel-arch"] = {
+      bg: stripes("#C4966A", "#F8F0E3", 72, -40),
+      panel: svg(shadow(arch(40, 26, 420, 664)) + path(arch(40, 26, 420, 664), "#F8F0E3", "#B2914A", 1.4), BLUR),
+      over: over(
+        rect(s.x - 8, s.y - 8, s.w + 16, s.h + 16, "none", ' stroke="#B2914A" stroke-width="7"') + mat(s, "#E2D7C6", 1) +
+        posy(250, 62, 0.95) + dots(170, 220, 66, "#7C6A4E") + dots(280, 330, 66, "#7C6A4E") +
+        path("M250 610 L253 616 L250 622 L247 616 Z", "#B2914A") +
+        laurel(178, 616, 52, "#B2914A") + laurel(322, 616, 52, "#B2914A", true))
+    };
+    layout("art-occ-arch", "Large photo (arch)", [slot("main", s.x, s.y, s.w, s.h)]);
+  })();
+
+  // Baby 1 · Powder Blue Gingham
+  (function () {
+    var p = { x: 20, y: 18, w: 460, h: 664 };
+    var s = { x: 52, y: 66, w: 396, h: 520 };
+    ART["powder-blue"] = {
+      bg: check(64, "#F0F3F4", "#B8C9D2", "#8AA3B0", "#1e3440"),
+      panel: scallopCard(p, "#F8F3EA", "#5E7A88", 2.4),
+      over: over(
+        mat(s, "#D5CDC0", 1.4) +
+        ribbon("M226 38 C 214 50, 206 58, 198 70", "#506E7C", 2.4) + ribbon("M274 38 C 286 50, 294 58, 302 70", "#506E7C", 2.4) +
+        bow(250, 36, 0.78, "#7896A4", "#506E7C") +
+        star(54, 640, 7, "#D4B266") + star(74, 628, 4, "#D4B266") + star(446, 640, 7, "#D4B266") + star(426, 628, 4, "#D4B266") +
+        ribbon("M92 652 C 104 660, 116 646, 128 654", "#8AA3B0", 1.4) + ribbon("M408 652 C 396 660, 384 646, 372 654", "#8AA3B0", 1.4))
+    };
+    layout("art-occ-powder", "Large photo (blue bow)", [slot("main", s.x, s.y, s.w, s.h)]);
+  })();
+
+  // Baby 2 · Butter Sage Two-Photo
+  (function () {
+    var p = { x: 14, y: 14, w: 472, h: 672 };
+    var l = { x: 30, y: 186, w: 216, h: 420 }, r = { x: 254, y: 186, w: 216, h: 420 };
+    ART["butter-sage"] = {
+      bg: tartan("#F3ECD9", [
+        { at: 0, w: 30, c: "#E8D6A8", o: 0.8 }, { at: 48, w: 14, c: "#8C9E7A", o: 0.45 },
+        { at: 70, w: 2, c: "#5A7056", o: 0.55 }, { at: 96, w: 22, c: "#E8D6A8", o: 0.6 }, { at: 126, w: 1.6, c: "#8C9E7A", o: 0.6 }
+      ], 140, "#5a5032"),
+      panel: svg(path(ticket(p.x, p.y, p.w, p.h, 16), "#F6EAD3") +
+        path(ticket(p.x + 7, p.y + 7, p.w - 14, p.h - 14, 11), null, "#5A5032", 1.2) +
+        path(ticket(p.x + 12, p.y + 12, p.w - 24, p.h - 24, 8), null, "#5A5032", 0.6)),
+      over: over(
+        mat(l, "#D8CDB8", 1.2) + mat(r, "#D8CDB8", 1.2) +
+        star(250, 50, 7, "#D4B266") + star(226, 58, 4, "#D4B266") + star(274, 58, 4, "#D4B266") + star(206, 52, 2.6, "#D4B266") + star(294, 52, 2.6, "#D4B266") +
+        diamondRule(250, 164, 170, "#B8954A", 0.8) +
+        star(52, 646, 10, "#D4B266") + star(448, 646, 10, "#D4B266"))
+    };
+    layout("art-occ-two", "Two large photos (stars)", [slot("left", l.x, l.y, l.w, l.h), slot("right", r.x, r.y, r.w, r.h)]);
+  })();
 
   global.LUMA_TEMPLATE_ART = ART;
   global.LUMA_ART_LAYOUTS = LAYOUTS;

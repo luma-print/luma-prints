@@ -612,6 +612,13 @@ html{scroll-padding-bottom:calc(var(--bar-h) + 16px)}
 .design-card .btn{align-self:stretch;min-height:44px;font-size:.85rem;padding:8px 10px;line-height:1.2;text-align:center}
 @media (min-width:700px){.design-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:1060px){.design-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* Print templates (business cards, flyers, posters, brochure) */
+.tpl-how{margin:6px 0 0;max-width:640px}
+.tpl-facts{margin:6px 0 4px}
+.print-grid .design-thumb img{aspect-ratio:auto}
+.design-meta{margin:-4px 0 0;color:var(--mute);font-size:.84rem;line-height:1.35}
+.design-note{margin:-2px 0 0;color:var(--mute);font-size:.78rem;line-height:1.35;text-align:center}
+@media (min-width:1060px){.design-grid.print-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .lightbox{border:0;padding:0;background:rgba(28,25,23,.92);color:#fff;max-width:none;max-height:none;width:100%;height:100%;margin:0}
 .lightbox::backdrop{background:rgba(28,25,23,.82)}
 .lightbox-inner{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px 12px calc(16px + env(safe-area-inset-bottom,0px))}

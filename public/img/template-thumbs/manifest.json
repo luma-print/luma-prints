@@ -50,34 +50,34 @@
     "frontLg": "img/template-thumbs/holiday-style-4-front-lg.jpg"
   },
   {
-    "id": "thank-you-modern",
-    "front": "img/template-thumbs/thank-you-modern-front.jpg",
-    "frontLg": "img/template-thumbs/thank-you-modern-front-lg.jpg"
+    "id": "classic-blush-birthday",
+    "front": "img/template-thumbs/classic-blush-birthday-front.jpg",
+    "frontLg": "img/template-thumbs/classic-blush-birthday-front-lg.jpg"
   },
   {
-    "id": "birthday-style-1",
-    "front": "img/template-thumbs/birthday-style-1-front.jpg",
-    "frontLg": "img/template-thumbs/birthday-style-1-front-lg.jpg"
+    "id": "classic-navy-gold-birthday",
+    "front": "img/template-thumbs/classic-navy-gold-birthday-front.jpg",
+    "frontLg": "img/template-thumbs/classic-navy-gold-birthday-front-lg.jpg"
   },
   {
-    "id": "birthday-style-2",
-    "front": "img/template-thumbs/birthday-style-2-front.jpg",
-    "frontLg": "img/template-thumbs/birthday-style-2-front-lg.jpg"
+    "id": "classic-sage-thank-you",
+    "front": "img/template-thumbs/classic-sage-thank-you-front.jpg",
+    "frontLg": "img/template-thumbs/classic-sage-thank-you-front-lg.jpg"
   },
   {
-    "id": "birthday-style-3",
-    "front": "img/template-thumbs/birthday-style-3-front.jpg",
-    "frontLg": "img/template-thumbs/birthday-style-3-front-lg.jpg"
+    "id": "classic-caramel-thank-you",
+    "front": "img/template-thumbs/classic-caramel-thank-you-front.jpg",
+    "frontLg": "img/template-thumbs/classic-caramel-thank-you-front-lg.jpg"
   },
   {
-    "id": "birthday-style-4",
-    "front": "img/template-thumbs/birthday-style-4-front.jpg",
-    "frontLg": "img/template-thumbs/birthday-style-4-front-lg.jpg"
+    "id": "classic-powder-baby",
+    "front": "img/template-thumbs/classic-powder-baby-front.jpg",
+    "frontLg": "img/template-thumbs/classic-powder-baby-front-lg.jpg"
   },
   {
-    "id": "baby-announcement-modern",
-    "front": "img/template-thumbs/baby-announcement-modern-front.jpg",
-    "frontLg": "img/template-thumbs/baby-announcement-modern-front-lg.jpg"
+    "id": "classic-butter-baby",
+    "front": "img/template-thumbs/classic-butter-baby-front.jpg",
+    "frontLg": "img/template-thumbs/classic-butter-baby-front-lg.jpg"
   },
   {
     "id": "classic-christmas",
@@ -194,25 +194,11 @@
     "frontLg": "img/template-thumbs/year-in-review-front-lg.jpg"
   },
   {
-    "id": "birthday-bash",
-    "front": "img/template-thumbs/birthday-bash-front.jpg",
-    "frontLg": "img/template-thumbs/birthday-bash-front-lg.jpg",
-    "back": "img/template-thumbs/birthday-bash-back.jpg",
-    "backLg": "img/template-thumbs/birthday-bash-back-lg.jpg"
-  },
-  {
     "id": "graduation-2027",
     "front": "img/template-thumbs/graduation-2027-front.jpg",
     "frontLg": "img/template-thumbs/graduation-2027-front-lg.jpg",
     "back": "img/template-thumbs/graduation-2027-back.jpg",
     "backLg": "img/template-thumbs/graduation-2027-back-lg.jpg"
-  },
-  {
-    "id": "thank-you",
-    "front": "img/template-thumbs/thank-you-front.jpg",
-    "frontLg": "img/template-thumbs/thank-you-front-lg.jpg",
-    "back": "img/template-thumbs/thank-you-back.jpg",
-    "backLg": "img/template-thumbs/thank-you-back-lg.jpg"
   },
   {
     "id": "save-the-date",

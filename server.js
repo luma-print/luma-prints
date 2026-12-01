@@ -319,7 +319,7 @@ app.get('/index.html', sendPublicHtml('index.html'));
 app.get('/order.html', sendPublicHtml('order.html'));
 app.get('/contact.html', sendPublicHtml('contact.html'));
 app.get('/success.html', sendPublicHtml('success.html'));
-for (const page of ['photo-prints.html', 'holiday-cards.html', 'invitations.html', 'posters.html', 'flyers.html']) app.get('/' + page, sendPublicHtml(page));
+for (const page of ['photo-prints.html', 'holiday-cards.html', 'invitations.html', 'posters.html', 'flyers.html', 'templates.html']) app.get('/' + page, sendPublicHtml(page));
 app.use(express.static(PUBLIC));
 app.get('/api/config', (q, r) => r.json({ shippingFee: SHIPPING_FEE, demo: !stripe, stripe: !!stripe, venmoUsername: VENMO_USERNAME, xMoneyHandle: X_MONEY_HANDLE || null }));
 app.post('/api/contact', express.urlencoded({ extended: false }), express.json(), (req, res) => {
