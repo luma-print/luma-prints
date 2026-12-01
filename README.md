@@ -29,6 +29,14 @@ npm start              # http://localhost:3000   admin: http://localhost:3000/ad
 ```
 Node 18+. Without `STRIPE_SECRET_KEY` the site runs in **demo mode**: orders are saved and marked **"unpaid - payment pending (demo mode)"**, and customers see a banner saying so.
 
+## Design studio templates
+
+- Templates live in `public/studio-templates.js` (groups: Classic Holiday, Modern Holiday, Birthday, Thank You, Baby, More Holiday, Celebrations, Prints).
+- The Luma card designs draw their patterns and ornaments from `public/studio-art.js` (original SVG artwork, no third-party assets). Templates never include stickers.
+- Gallery thumbnails are static JPEGs in `public/img/template-thumbs/`. Rebuild with `node scripts/render-template-thumbs.js` (set `THUMB_ONLY=id1,id2` to redo only some).
+- Open a template directly: `order.html?type=invitations&design=card&template=<id>`.
+- Sample design previews on the Holiday Cards page are in `public/img/card-designs/` (480 and 960 px, JPEG + WebP).
+
 ## Environment variables
 | Var | Required | Purpose |
 |---|---|---|

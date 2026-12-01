@@ -58,7 +58,8 @@ fetch('/api/config').then(r => r.json()).then(c => {
   $('#demo').hidden = !c.demo;
   const xm = $('#pay-xmoney'), xn = $('#xmoney-note');
   if (c.xMoneyHandle) { xm.disabled = false; xn.textContent = '@' + c.xMoneyHandle; } else { xm.disabled = true; xn.textContent = 'coming soon'; }
-  if (c.stripe) { $('#pay-card').disabled = false; $('#pay-apple').disabled = false; }
+  // Card / Apple Pay is the default whenever online payment is connected.
+  if (c.stripe) { $('#pay-card').disabled = false; $('#pay-apple').disabled = false; $('#pay-card').checked = true; }
   else { $('#pay-card').parentElement.querySelector('small').textContent = 'Not available yet'; $('#pay-apple').parentElement.querySelector('small').textContent = 'Not available yet'; }
   render();
 }).catch(() => { cfg = { shippingFee: 5, demo: true, stripe: false, xMoneyHandle: null }; render(); });
@@ -238,13 +239,34 @@ function setCtxPaper(paper) {
   render();
 }
 
+// Photo sizes are grouped (Everyday / Frame & gift / Wall & poster). Less common
+// sizes stay in the page but hidden until "Show all 21 sizes"; a chosen size is
+// always visible because its picker opens expanded.
+let sizesExpanded = false;
 function sizeButtons(type, fin, current) {
   const k = PR[type].keys[fin];
   const pack = !!P[k].pack;
-  return `<div class="size-picker${pack ? ' packs' : ''}" role="radiogroup" aria-label="${pack ? 'Pack' : 'Print size'}">${Object.keys(P[k].sizes).map(s => {
+  const btn = (s, more) => {
     const on = s === current;
-    return `<button type="button" class="size-opt" role="radio" data-size="${esc(s)}" aria-checked="${on}" aria-pressed="${on}"><span>${esc(pretty(s))}</span><small>${esc(fmt(k, s))}</small></button>`;
-  }).join('')}</div>`;
+    return `<button type="button" class="size-opt" role="radio"${more ? ' data-more' : ''} data-size="${esc(s)}" aria-checked="${on}" aria-pressed="${on}"><span>${esc(pretty(s))}</span><small>${esc(fmt(k, s))}</small></button>`;
+  };
+  const sizes = Object.keys(P[k].sizes);
+  if (pack || type !== 'photo' || !RP.sizeGroups) {
+    return `<div class="size-picker${pack ? ' packs' : ''}" role="radiogroup" aria-label="${pack ? 'Pack' : 'Print size'}">${sizes.map(s => btn(s, false)).join('')}</div>`;
+  }
+  const groups = RP.sizeGroups(sizes);
+  const hiddenCount = groups.reduce((n, g) => n + g.sizes.filter(o => !o.popular).length, 0);
+  const currentHidden = groups.some(g => g.sizes.some(o => !o.popular && o.size === current));
+  const open = sizesExpanded || currentHidden;
+  return `<div class="size-picker grouped${open ? ' all' : ''}" role="radiogroup" aria-label="Print size">${groups.map(g =>
+    `<p class="size-group-label">${esc(g.label)}</p><div class="size-row">${g.sizes.map(o => btn(o.size, !o.popular)).join('')}</div>`
+  ).join('')}${hiddenCount ? `<button type="button" class="show-all-sizes" aria-expanded="${open}">${open ? 'Show fewer sizes' : 'Show all ' + sizes.length + ' sizes'}</button>` : ''}</div>`;
+}
+function expandSizes(picker, on) {
+  if (!picker) return;
+  picker.classList.toggle('all', on);
+  const b = picker.querySelector('.show-all-sizes');
+  if (b) { b.setAttribute('aria-expanded', on); b.textContent = on ? 'Show fewer sizes' : 'Show all ' + picker.querySelectorAll('.size-opt').length + ' sizes'; }
 }
 function flyerCard(qty, withInput) {
   const d = RP.describeFlyer(qty);
@@ -264,6 +286,11 @@ function flyerCard(qty, withInput) {
 function bindSizeGroup(root, onPick) {
   if (!root) return;
   root.querySelectorAll('.size-opt').forEach(b => b.onclick = () => onPick(b.dataset.size));
+  root.querySelectorAll('.show-all-sizes').forEach(b => b.onclick = () => {
+    const picker = b.closest('.size-picker');
+    sizesExpanded = !picker.classList.contains('all');
+    expandSizes(picker, sizesExpanded);
+  });
 }
 function renderStudio(force) {
   const c = ctx();
@@ -448,7 +475,7 @@ function updatePreview() {
   if (!frame || !img) return;
   const c = ctx();
   const it = c.item;
-  img.src = it ? (it.editUrl || it.url) : 'img/hero.jpg';
+  img.src = it ? (it.editUrl || it.url) : 'img/hero-640.jpg';
   const glossy = /glossy/i.test(c.fin || '');
   const satin = /satin/i.test(c.fin || '');
   frame.classList.toggle('glossy', glossy && c.type !== 'flyers');
@@ -655,7 +682,7 @@ function applyStudioResult(result, existing) {
   return it;
 }
 
-const STUDIO_SCRIPTS = ['vendor/konva.min.js', 'studio-stickers.js', 'studio-templates.js', 'design-studio.js'];
+const STUDIO_SCRIPTS = ['vendor/konva.min.js', 'studio-stickers.js', 'studio-art.js', 'studio-templates.js', 'design-studio.js'];
 function showOrderError(msg) {
   const err = $('#err');
   if (err) { err.hidden = false; err.textContent = msg; }
@@ -709,7 +736,7 @@ function openStudioForLine(i) {
     });
   }).catch(err => showOrderError(err.message || 'The design studio could not open. Your cart is still here.'));
 }
-function openStudioFresh(product) {
+function openStudioFresh(product, designTemplateId) {
   if (product === 'card') {
     defType = 'invitations';
     pending.fin = defaultFin('invitations');
@@ -725,6 +752,7 @@ function openStudioFresh(product) {
       finish: product === 'card' ? pending.fin : (active() ? active().fin : pending.fin),
       paper: product === 'card' ? pending.paper : undefined,
       photos: trayPhotos(),
+      designTemplateId: designTemplateId || undefined,
       onDone: result => { applyStudioResult(result, null); render(); }
     });
   }).catch(err => showOrderError(err.message || 'The design studio could not open. Your cart is still here.'));
@@ -800,9 +828,10 @@ const openPhotoBtn = $('#open-studio-photo');
 const openCardBtn = $('#open-studio-card');
 if (openPhotoBtn) openPhotoBtn.onclick = () => openStudioFresh('photo');
 if (openCardBtn) openCardBtn.onclick = () => openStudioFresh('card');
-if (new URLSearchParams(location.search).get('design') === 'card' && openCardBtn) {
-  setTimeout(() => openStudioFresh('card'), 0);
-}
+const designParam = new URLSearchParams(location.search).get('design');
+const templateParam = (new URLSearchParams(location.search).get('template') || '').replace(/[^a-z0-9-]/gi, '').slice(0, 60);
+if (designParam === 'card' && openCardBtn) setTimeout(() => openStudioFresh('card', templateParam), 0);
+else if (designParam === 'photo' && openPhotoBtn) setTimeout(() => openStudioFresh('photo'), 0);
 
 renderStudio(true);
 updatePreview();

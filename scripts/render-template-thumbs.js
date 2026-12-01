@@ -1,4 +1,5 @@
-/* Pre-render static JPEG thumbnails for the template gallery (phone-safe: no live Konva on open). */
+/* Pre-render static JPEG thumbnails for the template gallery (phone-safe: no live Konva on open).
+   THUMB_ONLY=id1,id2 re-renders just those templates and keeps the rest of the manifest. */
 const fs = require("fs");
 const path = require("path");
 const { spawn } = require("child_process");
@@ -52,11 +53,12 @@ function writeJpeg(dataUrl, dest) {
     page.setDefaultTimeout(180000);
     await page.setViewport({ width: 1280, height: 900 });
     await page.goto("http://127.0.0.1:" + PORT + "/order.html", { waitUntil: "domcontentloaded" });
-    await page.click("#open-studio-card");
+    await page.evaluate(() => document.querySelector("#open-studio-card").click());
     await page.waitForFunction(() => window.LumaStudio && document.querySelector("#ls-stage-host canvas"));
     await page.evaluate(() => LumaStudio.ensureFontsLoaded());
-    const items = await page.evaluate(async () => {
-      const list = LumaStudio.designTemplates();
+    const only = (process.env.THUMB_ONLY || "").split(",").map(s => s.trim()).filter(Boolean);
+    const items = await page.evaluate(async (only) => {
+      const list = LumaStudio.designTemplates().filter(t => !only.length || only.includes(t.id));
       const out = [];
       for (const t of list) {
         const front = await LumaStudio.renderTemplatePreview(t.id, { side: "front", maxEdge: 360, samples: true });
@@ -75,8 +77,10 @@ function writeJpeg(dataUrl, dest) {
         });
       }
       return out;
-    });
-    const manifest = [];
+    }, only);
+    const manifestPath = path.join(OUT, "manifest.json");
+    const previous = only.length && fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath, "utf8")) : [];
+    const manifest = previous.filter(r => !items.some(t => t.id === r.id));
     for (const t of items) {
       writeJpeg(t.front, path.join(OUT, t.id + "-front.jpg"));
       writeJpeg(t.frontLg, path.join(OUT, t.id + "-front-lg.jpg"));
@@ -90,7 +94,9 @@ function writeJpeg(dataUrl, dest) {
       manifest.push(rec);
       console.log("wrote", t.id);
     }
-    fs.writeFileSync(path.join(OUT, "manifest.json"), JSON.stringify(manifest, null, 2));
+    const order = await page.evaluate(() => LumaStudio.designTemplates().map(t => t.id));
+    manifest.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
     console.log("done", items.length, "templates ->", OUT);
   } finally {
     await browser.close();
