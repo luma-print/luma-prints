@@ -239,136 +239,193 @@
   }
   function frameRect(x, y, w, h, color, sw) { return rect(x, y, w, h, "none", ' stroke="' + color + '" stroke-width="' + (sw || 1) + '"'); }
 
-  // Classic 1 · Sage Gingham Mistletoe
+  /* Classic Holiday (v2): large photo frames that fill most of the card. */
+
+  // A loose ribbon curl (for bow tails and bottom flourishes).
+  function ribbon(d, color, sw) { return path(d, null, color, sw || 2, ' stroke-linecap="round" stroke-linejoin="round"'); }
+  // Thin photo mat line just outside a frame.
+  function mat(s, color, sw, gap) {
+    gap = gap == null ? 3 : gap;
+    return frameRect(s.x - gap, s.y - gap, s.w + gap * 2, s.h + gap * 2, color, sw || 1.2);
+  }
+
+  // Mistletoe garland: a curving stem (cubic Bezier) with paired leaves and
+  // white berry clusters placed along it.
+  function mistletoeArc(p0, c1, c2, p3, opts) {
+    opts = opts || {};
+    function pt(t) {
+      var u = 1 - t;
+      return [u * u * u * p0[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * p3[0],
+        u * u * u * p0[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * p3[1]];
+    }
+    var out = path("M" + p0.join(" ") + " C " + c1.join(" ") + ", " + c2.join(" ") + ", " + p3.join(" "), null, "#6F7F45", 2.2, ' stroke-linecap="round"');
+    var n = opts.leaves || 14, size = opts.size || 1;
+    for (var i = 1; i < n; i++) {
+      var t = i / n, a = pt(t), b = pt(Math.min(1, t + 0.01));
+      var ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+      for (var side = -1; side <= 1; side += 2) {
+        var k = size * (0.8 + 0.25 * Math.sin(i * 1.7 + side));
+        out += g("translate(" + a[0].toFixed(1) + " " + a[1].toFixed(1) + ") rotate(" + (ang + side * (48 + (i % 3) * 8)).toFixed(1) + ") scale(" + k.toFixed(2) + ")",
+          line(0, 0, 8, 0, "#6F7F45", 1.2) +
+          path("M6 0 C 12 -8, 30 -9, 40 0 C 30 9, 12 8, 6 0 Z", (i + side) % 3 ? "#7E9653" : "#6A8146", "#4E6235", 0.6) +
+          line(9, 0, 36, 0, "#B7C58E", 0.7, ' opacity=".7"'));
+      }
+      if (i % 3 === 1) {
+        [[4, -5], [-3, 3], [6, 4]].forEach(function (d) {
+          out += '<circle cx="' + (a[0] + d[0] * size).toFixed(1) + '" cy="' + (a[1] + d[1] * size).toFixed(1) + '" r="' + (3.4 * size).toFixed(1) + '" fill="#F6F3E6" stroke="#C9CDB0" stroke-width=".6"/>';
+        });
+      }
+    }
+    return out;
+  }
+
+  // Classic 1 · Sage Gingham Mistletoe (v2)
   (function () {
-    var px = 31, py = 156, pw = 438, ph = 390;
-    var oval = { cx: 250, cy: 274, rx: 107, ry: 78 };
+    var p = { x: 20, y: 18, w: 460, h: 664 };
+    var s = { x: 50, y: 58, w: 400, h: 470 };
     ART["sage-gingham"] = {
-      bg: check(58, "#F2EEE2", "#BDC1A6", "#949C7B", "#3d4a2a"),
-      panel: svg(shadow(wavyRect(px, py, pw, ph, 4.5, 21)) + path(wavyRect(px, py, pw, ph, 4.5, 21), "#F8F2E6", "#3F5A2C", 2.4), BLUR),
+      bg: check(64, "#ECF0E6", "#B0C4A8", "#849C7A", "#2f4a2a"),
+      panel: svg(shadow(scallopRect(p.x, p.y, p.w, p.h, 9)) + path(scallopRect(p.x, p.y, p.w, p.h, 9), "#F8F1E5", "#2E5333", 2.6), BLUR),
       over: over(
-        '<ellipse cx="' + oval.cx + '" cy="' + oval.cy + '" rx="' + oval.rx + '" ry="' + oval.ry + '" fill="none" stroke="#4D6438" stroke-width="1.6"/>' +
-        mistletoe(214, 360, 1.15, 6, true) + mistletoe(286, 360, 1.15, -6, false) +
-        mistletoe(226, 190, 0.78, 0, true, true) + mistletoe(274, 190, 0.78, 0, false, true) +
-        // ribbon tails trailing down the sides of the frame
-        path("M236 182 C 196 196, 170 230, 168 290", null, "#B31B22", 3.2, ' stroke-linecap="round"') +
-        path("M264 182 C 304 196, 330 230, 332 290", null, "#B31B22", 3.2, ' stroke-linecap="round"') +
-        bow(250, 180, 0.62, "#C0222B", "#86121A") +
-        laurel(140, 469, 60, "#8A9A62") + laurel(360, 469, 60, "#8A9A62", true) +
-        laurel(180, 530, 38, "#8A9A62") + laurel(320, 530, 38, "#8A9A62", true))
+        // mistletoe garlands curving down both sides of the photo
+        mistletoeArc([176, 146], [64, 196], [40, 420], [150, 540], { leaves: 14, size: 1.12 }) +
+        mistletoeArc([92, 300], [120, 310], [140, 330], [150, 356], { leaves: 4, size: 0.8 }) +
+        mistletoeArc([324, 146], [436, 196], [460, 420], [350, 540], { leaves: 14, size: 1.12 }) +
+        mistletoeArc([408, 300], [380, 310], [360, 330], [350, 356], { leaves: 4, size: 0.8 }) +
+        // red bow at the top with a tail falling down the left
+        ribbon("M244 60 C 220 80, 190 92, 172 130 C 164 146, 160 160, 158 172", "#B31B22", 3) +
+        ribbon("M256 60 C 282 74, 318 82, 336 96", "#B31B22", 3) +
+        bow(250, 56, 0.95, "#C0222B", "#86121A") +
+        laurel(150, 614, 56, "#8A9A62") + laurel(350, 614, 56, "#8A9A62", true) +
+        laurel(196, 662, 34, "#8A9A62") + laurel(304, 662, 34, "#8A9A62", true))
     };
-    layout("art-oval-mistletoe", "Oval photo (mistletoe)", [slot("main", oval.cx - oval.rx, oval.cy - oval.ry, oval.rx * 2, oval.ry * 2, "oval")]);
+    layout("art-oval-mistletoe", "Large photo (mistletoe)", [slot("main", s.x, s.y, s.w, s.h)]);
   })();
 
-  // Classic 2 · Navy Tartan Ticket
+  // Classic 2 · Navy Tartan Ticket (v2)
   (function () {
-    var px = 25, py = 143, pw = 450, ph = 418;
+    var p = { x: 8, y: 6, w: 484, h: 688 };
+    var s = { x: 34, y: 116, w: 432, h: 492 };
     ART["navy-tartan"] = {
       bg: tartan("#121C33", [
         { at: 0, w: 46, c: "#0D162B", o: 0.85 }, { at: 70, w: 30, c: "#24406A", o: 0.38 },
         { at: 58, w: 2.2, c: "#E6E6E2", o: 0.9 }, { at: 112, w: 2, c: "#A3303A", o: 0.95 },
         { at: 22, w: 1.6, c: "#A3303A", o: 0.9 }, { at: 132, w: 10, c: "#0D162B", o: 0.6 }
       ], 150, "#000"),
-      panel: svg(shadow(ticket(px, py, pw, ph, 22)) + path(ticket(px, py, pw, ph, 22), "#F4E8D6") +
-        path(ticket(px + 9, py + 9, pw - 18, ph - 18, 16), null, "#8B2A2A", 1, ' stroke-dasharray="5 3.5"'), BLUR),
+      panel: svg(path(ticket(p.x, p.y, p.w, p.h, 20), "#F5E8D5") +
+        path(ticket(p.x + 6, p.y + 6, p.w - 12, p.h - 12, 15), null, "#8B2A2A", 2.4) +
+        path(ticket(p.x + 12, p.y + 12, p.w - 24, p.h - 24, 10), null, "#8B2A2A", 0.9)),
       over: over(
-        frameRect(62.5, 284, 383.5, 169, "#CFC4B2", 1.4) +
-        pine(244, 166, 74, 186, 1, "#B69A62") + pine(256, 166, 74, -6, 1, "#B69A62") + pinecone(250, 166, 0.7, 0) +
-        arrowRule(110, 160, 164, "#B69A62", 1) + arrowRule(340, 390, 164, "#B69A62", -1) +
-        line(86, 473, 225, 473, "#B69A62", 0.9) + line(275, 473, 414, 473, "#B69A62", 0.9) +
-        g("translate(250 471)", hollyLeaf(0, 0, -160, 0.75, "#B69A62") + hollyLeaf(0, 0, -20, 0.75, "#B69A62")) +
-        berry(246, 476, 3.4) + berry(254, 476, 3.4) + berry(250, 470, 3.4))
+        mat(s, "#CFC4B2", 1.4) +
+        pine(244, 46, 66, 186, 0.9, "#B69A62") + pine(256, 46, 66, -6, 0.9, "#B69A62") + pinecone(250, 46, 0.62, 0) +
+        arrowRule(122, 170, 44, "#B69A62", 1) + arrowRule(330, 378, 44, "#B69A62", -1) +
+        line(80, 632, 226, 632, "#B69A62", 0.9) + line(274, 632, 420, 632, "#B69A62", 0.9) +
+        g("translate(250 630)", hollyLeaf(0, 0, -160, 0.8, "#B69A62") + hollyLeaf(0, 0, -20, 0.8, "#B69A62")) +
+        berry(246, 634, 3.4) + berry(254, 634, 3.4))
     };
-    layout("art-wide-ticket", "Wide photo (ticket)", [slot("main", 62.5, 284, 383.5, 169)]);
+    layout("art-wide-ticket", "Large photo (ticket)", [slot("main", s.x, s.y, s.w, s.h)]);
   })();
 
-  // Classic 3 · Buffalo Check Holly
+  // Classic 3 · Buffalo Check Holly (v2)
   (function () {
-    var px = 29, py = 166, pw = 442, ph = 356;
-    var a = { x: 157, y: 169, w: 193, h: 202 };
+    var p = { x: 22, y: 22, w: 456, h: 656 };
+    var s = { x: 62, y: 56, w: 376, h: 522 };
     ART["buffalo-check"] = {
-      bg: check(130, "#F3EBDF", "#B4262E", "#78121A", "#3a0a0a"),
-      panel: svg(shadow(scallopRect(px, py, pw, ph, 8)) + path(scallopRect(px, py, pw, ph, 8), "#F7EFE3") +
-        rect(px + 9, py + 9, pw - 18, ph - 18, "none", ' stroke="#C6474D" stroke-width=".8" rx="6"'), BLUR),
+      bg: check(130, "#F3EBDF", "#B02A30", "#7A141C", "#3a0a0a"),
+      panel: svg(shadow(scallopRect(p.x, p.y, p.w, p.h, 9)) + path(scallopRect(p.x, p.y, p.w, p.h, 9), "#F8F0E4"), BLUR),
       over: over(
-        path(arch(a.x - 5, a.y - 5, a.w + 10, a.h + 10), null, "#D3CBBF", 1.2) + path(arch(a.x, a.y, a.w, a.h), null, "#BDB4A6", 1) +
-        // garland over the arch top
-        holly(205, 152, 1.25, -20) + holly(250, 142, 1.4, 0) + holly(295, 152, 1.25, 20) +
-        holly(168, 176, 1.15, -40) + holly(332, 176, 1.15, 40) +
-        hollyLeaf(150, 165, -170, 1.3) + hollyLeaf(350, 165, -10, 1.3) +
-        // side clusters
-        holly(118, 238, 1.3, -60) + holly(382, 238, 1.3, 60) + hollyLeaf(108, 262, 110, 1.3) + hollyLeaf(392, 262, 70, 1.3) +
-        holly(134, 205, 1.0, -80) + holly(366, 205, 1.0, 80) +
-        diamondRule(250, 398, 92, "#A3202A", 0.9) +
-        laurel(182, 502, 30, "#3E6B46") + laurel(318, 502, 30, "#3E6B46", true) + berry(216, 502, 2.6) + berry(284, 502, 2.6))
+        mat(s, "#BDB4A6", 1.6) +
+        // corner and side holly
+        holly(58, 92, 1.25, -30) + hollyLeaf(40, 74, -140, 1.1) +
+        ribbon("M92 98 C 110 108, 126 92, 140 100 S 160 112, 174 98", "#D2463F", 1.4) +
+        holly(84, 180, 1.4, -70) + hollyLeaf(66, 166, -120, 1.2) +
+        holly(74, 262, 1.3, -100) + hollyLeaf(60, 280, 160, 1.2) +
+        // top-right garland
+        laurel(218, 70, 56, "#C9A96A") + laurel(330, 70, 56, "#C9A96A", true) +
+        holly(278, 64, 1.35, 0) + hollyLeaf(262, 52, -150, 1.2) + hollyLeaf(296, 52, -30, 1.2) +
+        ribbon("M318 68 C 336 56, 352 80, 370 66 S 398 60, 412 66", "#D2463F", 1.4) +
+        holly(424, 64, 1.1, 20) + hollyLeaf(440, 52, -40, 1.1) +
+        diamondRule(250, 600, 104, "#A3202A", 0.9) +
+        laurel(170, 668, 30, "#3E6B46") + laurel(330, 668, 30, "#3E6B46", true) + berry(204, 668, 2.6) + berry(296, 668, 2.6))
     };
-    layout("art-arch-holly", "Arched photo (holly)", [slot("main", a.x, a.y, a.w, a.h, "arch")]);
+    layout("art-arch-holly", "Large photo (holly)", [slot("main", s.x, s.y, s.w, s.h)]);
   })();
 
-  // Classic 4 · Green Tartan Gold
+  // Classic 4 · Green Tartan Gold (v2)
   (function () {
-    var px = 87.5, py = 156, pw = 325, ph = 396;
-    var a = { x: 158, y: 278, w: 188, h: 207 };
+    var s = { x: 40, y: 196, w: 420, h: 418 };
+    function archPanel(x0, top, x1, spring, bottom) {
+      var cx = (x0 + x1) / 2;
+      return "M" + x0 + " " + bottom + " V" + spring + " C " + x0 + " " + (top + 70) + ", " + (cx - 120) + " " + top + ", " + cx + " " + top +
+        " C " + (cx + 120) + " " + top + ", " + x1 + " " + (top + 70) + ", " + x1 + " " + spring + " V" + bottom + " Z";
+    }
+    function sprig(x, flip) {
+      var f = flip ? -1 : 1;
+      return g("translate(" + x + " 0) scale(" + f + " 1)",
+        pine(0, 410, 150, -84, 1.3, "#2F5A3A") + pine(2, 392, 110, -66, 1.2, "#4A7A52") + pine(-2, 372, 90, -100, 1.15, "#6C8F5E") +
+        pine(4, 300, 70, -52, 1.1, "#55805A") + pine(6, 330, 60, -118, 1.05, "#3E6B46") +
+        pinecone(12, 352, 1.25, 8) + holly(8, 300, 0.7, -30) + holly(14, 380, 0.55, 40) +
+        ribbon("M2 404 C -10 420, 4 432, 12 422", "#B8954A", 1.2));
+    }
     ART["green-tartan"] = {
-      bg: tartan("#1C3E29", [
-        { at: 0, w: 52, c: "#11291A", o: 0.85 }, { at: 80, w: 34, c: "#2F5C3C", o: 0.7 },
-        { at: 66, w: 2.2, c: "#D4B460", o: 0.9 }, { at: 120, w: 2, c: "#B4402F", o: 0.9 },
-        { at: 30, w: 1.4, c: "#B4402F", o: 0.8 }, { at: 140, w: 3, c: "#8FB08A", o: 0.45 }
+      bg: tartan("#10281C", [
+        { at: 0, w: 52, c: "#0A1912", o: 0.85 }, { at: 80, w: 34, c: "#2A5236", o: 0.7 },
+        { at: 66, w: 2.2, c: "#D4B460", o: 0.8 }, { at: 120, w: 2, c: "#9C3A2C", o: 0.8 },
+        { at: 30, w: 1.4, c: "#9C3A2C", o: 0.7 }, { at: 140, w: 3, c: "#8FB08A", o: 0.35 }
       ], 160, "#000"),
-      panel: svg(shadow(arch(px, py, pw, ph)) + path(arch(px, py, pw, ph), "#F3EFE4") + path(arch(px + 6, py + 6, pw - 12, ph - 12), null, "#B8954A", 1.2), BLUR),
+      panel: svg(shadow(archPanel(22, 12, 478, 210, 690)) + path(archPanel(22, 12, 478, 210, 690), "#F6EFE3", "#B8954A", 1.4), BLUR),
       over: over(
-        path(arch(a.x - 4, a.y - 4, a.w + 8, a.h + 8), null, "#B8954A", 1.4) +
-        holly(250, 176, 0.9, 0) + laurel(212, 178, 24, "#C2A15C") + laurel(288, 178, 24, "#C2A15C", true) +
-        pine(127, 440, 115, -82, 1, "#3E6B46") + pine(130, 430, 70, -60, 0.9, "#55805A") + pinecone(130, 405, 0.85, 8) + holly(124, 380, 0.6, -30) +
-        pine(373, 440, 115, -98, 1, "#3E6B46") + pine(370, 430, 70, -120, 0.9, "#55805A") + pinecone(370, 405, 0.85, -8) + holly(376, 380, 0.6, 30) +
-        diamondRule(250, 494, 52, "#B8954A", 0.8) +
-        laurel(194, 540, 24, "#B8954A") + laurel(306, 540, 24, "#B8954A", true))
+        rect(s.x - 5, s.y - 5, s.w + 10, s.h + 10, "none", ' stroke="#B08D45" stroke-width="5"') +
+        holly(250, 46, 0.9, 0) + laurel(208, 52, 30, "#C2A15C") + laurel(292, 52, 30, "#C2A15C", true) +
+        sprig(58, false) + sprig(442, true) +
+        diamondRule(250, 626, 58, "#B8954A", 0.8) +
+        laurel(188, 668, 24, "#B8954A") + laurel(312, 668, 24, "#B8954A", true))
     };
-    layout("art-arch-pine", "Arched photo (pine)", [slot("main", a.x, a.y, a.w, a.h, "arch")]);
+    layout("art-arch-pine", "Large photo (gold frame)", [slot("main", s.x, s.y, s.w, s.h)]);
   })();
 
-  // Classic 5 · Candy Cane Stripe
+  // Classic 5 · Candy Cane Stripe (v2)
   (function () {
-    var px = 31, py = 190, pw = 440, ph = 318;
+    var p = { x: 22, y: 22, w: 456, h: 656 };
+    var s = { x: 56, y: 64, w: 386, h: 534 };
     ART["candy-cane"] = {
-      bg: stripes("#E04A33", "#F6E5CE", 66, -38),
-      panel: svg(shadow(bracket(px, py, pw, ph, 26)) + path(bracket(px, py, pw, ph, 26), "#F8EEDD") +
-        path(bracket(px + 8, py + 8, pw - 16, ph - 16, 20), null, "#E37465", 0.9), BLUR),
+      bg: stripes("#C41E32", "#F8F0E3", 64, -40),
+      panel: svg(path(scallopRect(p.x - 3, p.y - 3, p.w + 6, p.h + 6, 10), "#D9584C") + path(scallopRect(p.x, p.y, p.w, p.h, 9), "#F8F0E4")),
       over: over(
-        frameRect(83, 250, 334, 144, "#DCCFBE", 1) +
-        bow(250, 226, 1.05, "#D2232C", "#8F1219") +
-        holly(130, 488, 0.9, -15) + holly(370, 488, 0.9, 15) +
-        path("M160 494 C 175 482, 190 500, 205 490 S 225 486, 232 494", null, "#D25145", 1, ' stroke-linecap="round"') +
-        path("M340 494 C 325 482, 310 500, 295 490 S 275 486, 268 494", null, "#D25145", 1, ' stroke-linecap="round"'))
+        mat(s, "#D8CCBC", 1.4) +
+        bow(250, 60, 1.45, "#D2232C", "#8F1219") +
+        holly(58, 662, 1.0, -15) + holly(442, 662, 1.0, 15) +
+        ribbon("M80 668 C 100 656, 116 676, 134 664 S 152 656, 160 666", "#D25145", 1.2) +
+        ribbon("M420 668 C 400 656, 384 676, 366 664 S 348 656, 340 666", "#D25145", 1.2))
     };
-    layout("art-wide-bow", "Wide photo (bow)", [slot("main", 83, 250, 334, 144)]);
+    layout("art-wide-bow", "Large photo (bow)", [slot("main", s.x, s.y, s.w, s.h)]);
   })();
 
-  // Classic 6 · Two-Photo Plaid
+  // Classic 6 · Two-Photo Plaid (v2)
   (function () {
-    var px = 25, py = 148, pw = 450, ph = 409;
-    var l = { x: 52, y: 327, w: 152, h: 142 }, r = { x: 225, y: 327, w: 223, h: 142 };
+    var p = { x: 10, y: 8, w: 480, h: 684 };
+    var l = { x: 28, y: 164, w: 219, h: 454 }, r = { x: 253, y: 164, w: 219, h: 454 };
     function corners(b) {
       return cornerFlourish(b.x + 5, b.y + 5, 0, "#B8954A") + cornerFlourish(b.x + b.w - 5, b.y + 5, 90, "#B8954A") +
         cornerFlourish(b.x + b.w - 5, b.y + b.h - 5, 180, "#B8954A") + cornerFlourish(b.x + 5, b.y + b.h - 5, 270, "#B8954A");
     }
     ART["royal-plaid"] = {
-      bg: tartan("#B0222B", [
-        { at: 0, w: 40, c: "#7A121A", o: 0.85 }, { at: 54, w: 16, c: "#1F3A2A", o: 0.85 }, { at: 76, w: 8, c: "#1C2742", o: 0.85 },
-        { at: 47, w: 2, c: "#E2B748", o: 0.95 }, { at: 96, w: 1.6, c: "#F2EEE4", o: 0.9 }, { at: 122, w: 12, c: "#7A121A", o: 0.6 },
-        { at: 140, w: 2, c: "#E2B748", o: 0.85 }
+      bg: tartan("#9A1822", [
+        { at: 0, w: 40, c: "#6E0F17", o: 0.9 }, { at: 54, w: 16, c: "#1F3A2A", o: 0.85 }, { at: 76, w: 8, c: "#1C2742", o: 0.85 },
+        { at: 47, w: 2, c: "#E2B748", o: 0.9 }, { at: 96, w: 1.6, c: "#F2EEE4", o: 0.85 }, { at: 122, w: 12, c: "#6E0F17", o: 0.6 },
+        { at: 140, w: 2, c: "#E2B748", o: 0.8 }
       ], 156, "#000"),
-      panel: svg(shadow(ticket(px, py, pw, ph, 24)) + path(ticket(px, py, pw, ph, 24), "#EFE9DE") +
-        path(ticket(px + 8, py + 8, pw - 16, ph - 16, 18), null, "#9C2A2E", 1.1), BLUR),
+      panel: svg(path(ticket(p.x, p.y, p.w, p.h, 20), "#F5E8D5") +
+        path(ticket(p.x + 7, p.y + 7, p.w - 14, p.h - 14, 14), null, "#8E1B22", 1.6)),
       over: over(
-        frameRect(l.x - 3, l.y - 3, l.w + 6, l.h + 6, "#D6CCBC", 1.2) + frameRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6, "#D6CCBC", 1.2) +
-        corners(l) + corners(r) +
-        pine(250, 184, 50, 180, 1, "#3E6B46") + pine(250, 184, 50, 0, 1, "#3E6B46") + holly(250, 182, 0.85, 0) +
-        diamondRule(250, 312, 160, "#B8954A", 0.8) +
-        holly(88, 494, 0.75, -20) + holly(412, 494, 0.75, 20) +
-        arrowRule(170, 212, 531, "#B8954A", 1) + arrowRule(288, 330, 531, "#B8954A", -1))
+        mat(l, "#D6CCBC", 1.2) + mat(r, "#D6CCBC", 1.2) + corners(l) + corners(r) +
+        pine(246, 62, 56, 184, 1, "#3E6B46") + pine(254, 62, 56, -4, 1, "#3E6B46") +
+        pine(246, 58, 40, 200, 0.85, "#55805A") + pine(254, 58, 40, -20, 0.85, "#55805A") + holly(250, 60, 0.85, 0) +
+        diamondRule(250, 148, 176, "#B8954A", 0.8) + cornerFlourish(78, 144, 0, "#B8954A") + cornerFlourish(422, 144, 90, "#B8954A") +
+        holly(58, 648, 0.85, -20) + holly(442, 648, 0.85, 20) +
+        arrowRule(150, 200, 676, "#B8954A", 1) + arrowRule(300, 350, 676, "#B8954A", -1))
     };
-    layout("art-two-plaid", "Two photos (plaid)", [slot("left", l.x, l.y, l.w, l.h), slot("right", r.x, r.y, r.w, r.h)]);
+    layout("art-two-plaid", "Two large photos (plaid)", [slot("left", l.x, l.y, l.w, l.h), slot("right", r.x, r.y, r.w, r.h)]);
   })();
 
   /* ---------- Modern sets: colour blocks and fine rules ---------- */

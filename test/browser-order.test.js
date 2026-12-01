@@ -2271,6 +2271,83 @@ test('Luma card templates load in their groups with art, empty photo frames and 
   await page.close();
 });
 
+test('Classic Holiday v2 templates use large photo frames and nothing is stretched', { timeout: 180000 }, async () => {
+  const page = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/order.html`);
+  page.on('dialog', d => d.dismiss());
+  await page.click('#open-studio-card');
+  await waitForStudio(page);
+  await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
+  // Minimum frame size per template, as fractions of the 5x7 card (v1 frames were about a quarter of the card).
+  const expected = {
+    'classic-sage-gingham': { slots: 1, minW: 0.78, minH: 0.66 },
+    'classic-navy-tartan': { slots: 1, minW: 0.84, minH: 0.68 },
+    'classic-buffalo-check': { slots: 1, minW: 0.72, minH: 0.72 },
+    'classic-green-tartan': { slots: 1, minW: 0.80, minH: 0.57 },
+    'classic-candy-cane': { slots: 1, minW: 0.75, minH: 0.74 },
+    'classic-two-photo-plaid': { slots: 2, minW: 0.42, minH: 0.63 }
+  };
+  for (const [id, want] of Object.entries(expected)) {
+    const info = await page.evaluate(tid => {
+      LumaStudio.applyDesignTemplate(tid);
+      const tpl = LumaStudio.currentTemplate();
+      const st = LumaStudio.getState();
+      return { slots: tpl.slots, empty: Object.values(st.slots).every(s => !s.photoId), stickers: (st.stickers || []).length, texts: st.texts.map(t => ({ role: t.role, text: t.text, y: t.y })) };
+    }, id);
+    assert.equal(info.slots.length, want.slots, id);
+    let area = 0;
+    for (const s of info.slots) {
+      assert.equal(s.shape, undefined, id + ' frames are plain rectangles');
+      assert.ok(s.w >= want.minW && s.h >= want.minH, id + ' frame too small ' + JSON.stringify(s));
+      assert.ok(s.x >= 0 && s.y >= 0 && s.x + s.w <= 1 && s.y + s.h <= 1, id + ' frame on the card');
+      area += s.w * s.h;
+    }
+    assert.ok(area >= 0.5, id + ' photos fill most of the card: ' + area.toFixed(2));
+    assert.equal(info.empty, true, id);
+    assert.equal(info.stickers, 0, id);
+    assert.ok(info.texts.some(t => t.role === 'from' && t.text === 'Your Family Name'), id);
+    // Words sit outside the photo frames so the photo is never covered.
+    for (const t of info.texts) {
+      for (const s of info.slots) assert.ok(t.y + 0.01 < s.y || t.y >= s.y + s.h - 0.005, `${id} ${t.role} overlaps the photo`);
+    }
+  }
+  // A photo dropped in keeps its aspect ratio (cropped to fill, never stretched), and the export is print size.
+  await page.evaluate(() => LumaStudio.applyDesignTemplate('classic-candy-cane'));
+  const wide = path.join(dir, 'v2-wide.png');
+  writeSolidPng(wide, 1800, 900, [120, 30, 40]);
+  await (await page.$('#ls-file')).uploadFile(wide);
+  await page.waitForFunction(() => Object.values(LumaStudio.getState().slots).some(s => s.photoId), { timeout: 30000 });
+  const fit = await page.evaluate(() => {
+    const node = Konva.stages[0].find(n => n.getClassName && n.getClassName() === 'Image' && !/^art-/.test(String(n.name && n.name())))
+      .filter(n => n.image() && n.image().width >= 100)[0];
+    const img = node.image();
+    return { src: img.width / img.height, drawn: (node.width() * node.scaleX()) / (node.height() * node.scaleY()) };
+  });
+  assert.ok(Math.abs(fit.src - fit.drawn) < 0.02, 'photo is not stretched ' + JSON.stringify(fit));
+  const out = await page.evaluate(async () => { const o = await LumaStudio.exportDesign(); return { w: o.width, h: o.height }; });
+  assert.deepEqual(out, { w: 1500, h: 2100 });
+  // The public sample previews are the v2 renders (5:7, sized for the gallery and the lightbox).
+  for (const id of Object.keys(expected)) {
+    for (const [f, w] of [[`${id}-480.jpg`, 480], [`${id}-960.jpg`, 960]]) {
+      const buf = fs.readFileSync(path.join(__dirname, '..', 'public', 'img', 'card-designs', f));
+      const dims = jpegSize(buf);
+      assert.deepEqual(dims, { w, h: Math.round(w * 1.4) }, f);
+    }
+  }
+  assert.equal(page.__errors, undefined, (page.__errors || []).join(','));
+  await page.close();
+});
+
+function jpegSize(buf) {
+  let i = 2;
+  while (i < buf.length) {
+    if (buf[i] !== 0xFF) { i++; continue; }
+    const m = buf[i + 1];
+    if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return { w: buf.readUInt16BE(i + 7), h: buf.readUInt16BE(i + 5) };
+    i += 2 + buf.readUInt16BE(i + 2);
+  }
+  return null;
+}
+
 test('a phone opens a Luma card template from a deep link and stays within memory limits', { timeout: 180000 }, async () => {
   const page = await pageAt(390, 844, `http://127.0.0.1:${PORT}/order.html?type=invitations&design=card&template=classic-sage-gingham`);
   await waitForStudio(page);
@@ -2281,13 +2358,14 @@ test('a phone opens a Luma card template from a deep link and stays within memor
     stages: Konva.stages.length,
     canvasPx: [...document.querySelectorAll('canvas')].reduce((n, c) => n + c.width * c.height, 0),
     overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
-    shape: LumaStudio.currentTemplate().slots[0].shape
+    slot: LumaStudio.currentTemplate().slots[0]
   }));
   assert.ok(info.stages <= 2);
   assert.ok(info.caps.pixelRatio <= 2);
   assert.ok(info.canvasPx < 4000000, 'live canvases stay small on a phone: ' + info.canvasPx);
   assert.equal(info.overflow, false);
-  assert.equal(info.shape, 'oval');
+  assert.equal(info.slot.shape, undefined, 'v2 uses a large rectangular frame');
+  assert.ok(info.slot.w >= 0.78 && info.slot.h >= 0.66, JSON.stringify(info.slot));
   await shot(page, 'studio-template-phone');
   assert.equal(page.__errors, undefined, (page.__errors || []).join(','));
   await page.close();
