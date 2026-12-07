@@ -610,6 +610,57 @@
     layout("art-occ-two", "Two large photos (stars)", [slot("left", l.x, l.y, l.w, l.h), slot("right", r.x, r.y, r.w, r.h)]);
   })();
 
+
+  // Radiating starburst (New Year fireworks), drawn from simple lines and a centre diamond.
+  function starburst(x, y, r, color) {
+    var body = "";
+    for (var i = 0; i < 16; i++) {
+      var a = -Math.PI / 2 + i * Math.PI / 8;
+      var len = i % 2 ? r * 0.55 : r;
+      var sw = i % 2 ? 0.9 : 1.3;
+      body += line(x, y, +(x + Math.cos(a) * len).toFixed(1), +(y + Math.sin(a) * len).toFixed(1), color, sw, ' stroke-linecap="round"');
+    }
+    body += path("M" + (x - 3.2) + " " + y + " L" + x + " " + (y - 3.2) + " L" + (x + 3.2) + " " + y + " L" + x + " " + (y + 3.2) + " Z", color);
+    return body;
+  }
+  function sparkle(x, y, r, color) {
+    return path("M" + (x - r) + " " + y + " L" + x + " " + (y - r) + " L" + (x + r) + " " + y + " L" + x + " " + (y + r) + " Z", color);
+  }
+  // Vertical awning pinstripes: wide navy bands with a double gold hairline.
+  function pinstripes(base, band, gold, period) {
+    var defs = '<pattern id="ps" width="' + period + '" height="8" patternUnits="userSpaceOnUse">' +
+      rect(0, 0, period, 8, base) +
+      rect(0, 0, period / 2, 8, band) +
+      rect((period * 0.55).toFixed(2), 0, 0.9, 8, gold) +
+      rect((period * 0.68).toFixed(2), 0, 0.9, 8, gold) +
+      "</pattern>";
+    return svg(rect(0, 0, W, H, "url(#ps)"), defs);
+  }
+
+  // New Year · Navy Gold Stripe Scallop
+  (function () {
+    var p = { x: 19, y: 19, w: 462, h: 662 };
+    var s = { x: 48, y: 115, w: 404, h: 428 };
+    ART["navy-gold-stripe"] = {
+      bg: pinstripes("#16223E", "#1F2F54", "#C9A35A", 25),
+      panel: svg(
+        shadow(scallopRect(p.x - 2, p.y - 2, p.w + 4, p.h + 4, 9)) +
+        path(scallopRect(p.x - 2, p.y - 2, p.w + 4, p.h + 4, 9), "#C9A35A") +
+        path(scallopRect(p.x, p.y, p.w, p.h, 9), "#FAF4E8") +
+        frameRect(34, 34, 432, 632, "#C9A35A", 1.2),
+        BLUR),
+      over: over(
+        frameRect(s.x - 8, s.y - 8, s.w + 16, s.h + 16, "#C9A35A", 1.6) +
+        frameRect(s.x - 4, s.y - 4, s.w + 8, s.h + 8, "#C9A35A", 1.0) +
+        starburst(62, 70, 16, "#C9A35A") + starburst(438, 70, 16, "#C9A35A") +
+        sparkle(66, 562, 4, "#C9A35A") + sparkle(84, 586, 3, "#1F2F54") + sparkle(60, 612, 3, "#E2C88C") + sparkle(96, 630, 2.5, "#C9A35A") +
+        sparkle(434, 562, 4, "#C9A35A") + sparkle(416, 586, 3, "#1F2F54") + sparkle(440, 612, 3, "#E2C88C") + sparkle(404, 630, 2.5, "#C9A35A") +
+        sparkle(170, 571, 2.4, "#C9A35A") + sparkle(330, 571, 2.4, "#C9A35A") +
+        sparkle(186, 571, 2.0, "#1F2F54") + sparkle(314, 571, 2.0, "#1F2F54"))
+    };
+    layout("art-nye-scallop", "Large photo (new year)", [slot("main", s.x, s.y, s.w, s.h)]);
+  })();
+
   global.LUMA_TEMPLATE_ART = ART;
   global.LUMA_ART_LAYOUTS = LAYOUTS;
 })(window);

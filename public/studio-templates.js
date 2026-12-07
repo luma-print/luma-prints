@@ -673,6 +673,12 @@
       tx("from", "from", FAMILY, 0.16, 0.9, 0.68, "great-vibes", 0.038, "#9C1E24"),
       tx("year", "year", YEAR, 0.38, 0.943, 0.24, "playfair", 0.024, "#8E1B22", "center", { weight: 700 })
     ]),
+    artCard("classic-navy-gold-new-year", "Navy Gold Stripe · New Year", "classic-holiday", "Navy and gold vertical stripes, a cream scalloped card, gold starbursts and a large photo.", "navy-gold-stripe", "art-nye-scallop", "navy", ["cocoa.jpg"], [
+      tx("intro", "text", "cheers to a", 0.22, 0.082, 0.56, "great-vibes", 0.028, "#C9A35A", "center"),
+      tx("greeting", "greeting", "HAPPY NEW YEAR", 0.10, 0.118, 0.80, "playfair", 0.042, "#16223E", "center", { weight: 700, ls: 0.04 }),
+      tx("year", "year", "2027", 0.28, 0.816, 0.44, "playfair", 0.052, "#C9A35A", "center"),
+      tx("from", "from", "Love, " + FAMILY, 0.12, 0.888, 0.76, "playfair", 0.028, "#16223E", "center")
+    ]),
     artCard("holiday-style-1", "Holiday Style 1 · Minimal", "modern-holiday", "Quiet cream, a wide photo and bold green type.", "modern-minimal", "art-top-wide", "ivory", ["path.jpg"], [
       tx("greeting", "greeting", "Merry\nChristmas", 0.07, 0.47, 0.86, "montserrat", 0.066, "#163626", "left", { weight: 700, lh: 1.0 }),
       tx("from", "from", "from " + FAMILY, 0.07, 0.663, 0.86, "montserrat", 0.022, "#163626", "left", { weight: 700 }),

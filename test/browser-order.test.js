@@ -2137,7 +2137,7 @@ function memInfo() {
 }
 
 const CARD_TEMPLATES = {
-  'classic-holiday': ['classic-sage-gingham', 'classic-navy-tartan', 'classic-buffalo-check', 'classic-green-tartan', 'classic-candy-cane', 'classic-two-photo-plaid'],
+  'classic-holiday': ['classic-sage-gingham', 'classic-navy-tartan', 'classic-buffalo-check', 'classic-green-tartan', 'classic-candy-cane', 'classic-two-photo-plaid', 'classic-navy-gold-new-year'],
   'modern-holiday': ['holiday-style-1', 'holiday-style-2', 'holiday-style-3', 'holiday-style-4'],
   'birthday': ['classic-blush-birthday', 'classic-navy-gold-birthday'],
   'thank-you': ['classic-sage-thank-you', 'classic-caramel-thank-you'],
@@ -2218,7 +2218,8 @@ test('Luma card templates load in their groups with art, empty photo frames and 
     assert.equal(info.stickers, 0, id + ' keeps the no-stickers-on-templates rule');
     assert.ok(info.roles.includes('greeting'), id + ' greeting');
     assert.ok(info.roles.includes('from') || info.roles.includes('name'), id + ' name');
-    if (CARD_TEMPLATES['classic-holiday'].concat(CARD_TEMPLATES['modern-holiday']).includes(id)) assert.ok(info.texts.includes('2026'), id + ' year');
+    if (id === 'classic-navy-gold-new-year') assert.ok(info.texts.includes('2027'), id + ' year');
+    else if (CARD_TEMPLATES['classic-holiday'].concat(CARD_TEMPLATES['modern-holiday']).includes(id)) assert.ok(info.texts.includes('2026'), id + ' year');
     assert.equal(info.texts.some(t => /Guerrero/i.test(t)), false, id);
     // Art layouts are offered only while in use, so the Layout list stays short.
     assert.ok(info.artLayoutsShown <= 1, id + ' shows ' + info.artLayoutsShown + ' art layouts');
@@ -2387,7 +2388,7 @@ test('Classic occasion cards replace the modern birthday, thank-you and baby tem
 const PRINT_TEMPLATES = {
   'business-cards': ['business-card-classic-elegant', 'business-card-bold-modern', 'business-card-photo-led'],
   'flyers': ['flyer-classic-elegant', 'flyer-bold-modern', 'flyer-photo-led'],
-  'posters': ['poster-event-11x17', 'poster-sale-11x17'],
+  'posters': ['poster-event-11x17', 'poster-sale-11x17', 'poster-winter-open-house-11x17'],
   'brochure': ['brochure-trifold']
 };
 
@@ -2485,7 +2486,7 @@ test('Holiday Cards shows the sample designs with a lightbox and studio links', 
       link: el.querySelector('a').textContent,
       linkH: Math.round(el.querySelector('a').getBoundingClientRect().height)
     })));
-    assert.equal(cards.length, 16);
+    assert.equal(cards.length, 17);
     assert.deepEqual([...cards.map(c => c.id)].sort(), [...CARD_TEMPLATE_IDS].sort());
     for (const c of cards) {
       assert.equal(c.href, `order.html?type=invitations&design=card&template=${c.id}`);
@@ -2560,7 +2561,7 @@ test('template gallery uses static thumbnails and does not spawn a Konva stage p
       crashBanner: !!crash
     }
   })
-  assert.equal(info.count, 36)
+  assert.equal(info.count, 37)
   assert.equal(info.allStatic, true, 'gallery should use pre-rendered thumbs, got ' + info.thumbs.slice(0, 3).join(','))
   assert.ok(info.stages <= 2, 'too many Konva stages: ' + info.stages)
   assert.ok(info.pixelRatio <= 2)
