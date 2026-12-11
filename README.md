@@ -29,6 +29,12 @@ npm start              # http://localhost:3000   admin: http://localhost:3000/ad
 ```
 Node 18+. Without `STRIPE_SECRET_KEY` the site runs in **demo mode**: orders are saved and marked **"unpaid - payment pending (demo mode)"**, and customers see a banner saying so.
 
+## Photo books
+
+`/photo-books.html` sells single, 60-page photo books (no subscription), pickup only in West Point, UT. Sizes and prices live in `public/prices.js` (`photobook_hard`, `photobook_soft`): hardcover 6x6 $35, 7.5x8 $50, 10x10 $95; softcover is $10 less ($25 / $40 / $85). The size list, page count and photo limits are in `LUMA_PRICING.BOOK` (`public/pricing.js`).
+
+On the order form, **Photo Book** (or `order.html?type=photobook&size=7.5x8&cover=Hardcover`) switches to a book flow (`public/order-book.js`): size and cover, up to about 60 photos (hard limit 80), an optional title or month, and an optional note about photo order or captions. Photos upload one by one through `/api/uploads`, then `/api/orders` receives one book line. The server prices the book from size and cover only, forces quantity 1 and pickup (no shipping fee, no address kept), and rejects mixed carts. Each photo is stored in the order's file manifest (`PHOTOBOOK_<size>_<cover>_photoNN_<name>`), so the confirm-received flow works as usual. Tests: `test/photobooks.test.js` and `test/photobooks-stripe.test.js` (Stripe mocked, nothing is sent to Stripe).
+
 ## Design studio templates
 
 - Templates live in `public/studio-templates.js` (groups: Classic Holiday, Modern Holiday, Birthday, Thank You, Baby, More Holiday, Celebrations, Prints).

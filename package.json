@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/pricing.test.js test/orders.test.js test/browser-order.test.js"
+    "test": "node --test test/pricing.test.js test/orders.test.js test/photobooks.test.js test/photobooks-stripe.test.js test/browser-order.test.js"
   },
   "keywords": [],
   "author": "",

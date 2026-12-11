@@ -13,7 +13,10 @@
   const pay = document.getElementById('pay');
   const strip = document.getElementById('step1-thumbs');
   const LAST = steps.length;
-  const nextLabels = { 1: 'Continue to size & finish', 2: 'Continue to pickup & pay' };
+  const printLabels = { 1: 'Continue to size & finish', 2: 'Continue to pickup & pay' };
+  const bookLabels = { 1: 'Continue to photos', 2: 'Continue to pickup & pay' };
+  const bookOn = () => !!(window.LumaBook && window.LumaBook.active());
+  const nextLabels = () => (bookOn() ? bookLabels : printLabels);
   const shortLabels = { 1: 'Continue', 2: 'Continue' };
   let current = 1;
   let lastCount = 0;
@@ -31,9 +34,9 @@
     back.hidden = current === 1;
     next.hidden = current === LAST;
     pay.hidden = current !== LAST;
-    next.textContent = narrow() ? shortLabels[current] || 'Continue' : nextLabels[current] || 'Continue';
+    next.textContent = narrow() ? shortLabels[current] || 'Continue' : nextLabels()[current] || 'Continue';
     // Size & finish needs at least one photo before checkout details make sense.
-    next.disabled = current === 2 && itemCount() === 0;
+    next.disabled = current === 2 && (bookOn() ? window.LumaBook.count() === 0 : itemCount() === 0);
     // order.js reports upload progress on the Place order button; mirror it
     // while that button is hidden so shoppers still see "Uploading 2 of 5…".
     const busy = /^(Uploading|Updating)/.test(pay.textContent.trim());
@@ -100,6 +103,7 @@
     go(n, { push: false });
   });
   window.addEventListener('resize', paint);
+  document.addEventListener('lumabook:change', paint);
 
   if (items) new MutationObserver(() => {
     const n = itemCount();
