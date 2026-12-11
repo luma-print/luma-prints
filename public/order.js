@@ -36,8 +36,12 @@ let studioMode = '';
 
 const pp = $('#prodpick');
 function renderPick() {
-  pp.innerHTML = '<span class="mute" style="align-self:center;font-size:.88rem;margin-right:4px">New uploads:</span>' + Object.entries(PR).map(([k, v]) => `<button type="button" class="btn sm ${k === defType ? '' : 'ghost'}" data-t="${k}" aria-pressed="${k === defType}">${esc(v.label)}</button>`).join('');
+  const bookOn = !!(window.LumaBook && LumaBook.active());
+  pp.innerHTML = `<span class="mute" style="align-self:center;font-size:.88rem;margin-right:4px">${bookOn ? 'Ordering:' : 'New uploads:'}</span>` + Object.entries(PR).map(([k, v]) => `<button type="button" class="btn sm ${k === defType && !bookOn ? '' : 'ghost'}" data-t="${k}" aria-pressed="${k === defType && !bookOn}">${esc(v.label)}</button>`).join('') +
+    (window.LumaBook ? `<button type="button" class="btn sm ${bookOn ? '' : 'ghost'}" data-book="1" aria-pressed="${bookOn}">Photo Book</button>` : '');
   pp.querySelectorAll('button').forEach(b => b.onclick = () => {
+    if (b.dataset.book) { LumaBook.setActive(true); renderPick(); return; }
+    if (window.LumaBook && LumaBook.active()) LumaBook.setActive(false);
     defType = b.dataset.t;
     pending.fin = defaultFin(defType);
     pending.size = defaultSize(defType, pending.fin);
@@ -50,6 +54,7 @@ function renderPick() {
     updatePreview();
   });
 }
+document.addEventListener('lumabook:mode', renderPick);
 renderPick();
 
 fetch('/api/config').then(r => r.json()).then(c => {

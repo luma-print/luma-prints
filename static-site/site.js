@@ -65,6 +65,7 @@ document.querySelectorAll('[data-from]').forEach(function(el){
   if(k==='photo')v=Math.min.apply(null,Object.keys(P.standard.sizes).map(function(s){return P.standard.sizes[s]}));
   if(k==='poster'){var w=groupsOf(Object.keys(P.standard.sizes)).filter(function(g){return g.id==='wall'})[0];if(w)v=Math.min.apply(null,w.sizes.map(function(o){return P.standard.sizes[o.size]}))}
   if(k==='invitations')v=Math.min.apply(null,Object.keys(P.invitations_matte.sizes).map(function(s){return P.invitations_matte.sizes[s]}));
+  if(k==='photobook')v=Math.min.apply(null,Object.keys(P.photobook_soft.sizes).map(function(s){return P.photobook_soft.sizes[s]}));
   if(v!=null&&isFinite(v))el.textContent=f(v);
 });
 })();

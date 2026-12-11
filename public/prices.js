@@ -10,6 +10,10 @@ var LUMA_PRICES = {
   invitations_satin:  { label: "Invitations & Announcements (Satin)", product: "invitations", finish: "Satin", pack: true, papers: LUMA_INVITATION_PAPERS, desc: "Same price as matte. Printed on 100 lb or 120 lb card stock, same price.", sizes: null },
   /* Kept so older orders stored as invitations_glossy still display their finish and pack price. Not offered on new orders. */
   invitations_glossy: { label: "Invitations & Announcements (Glossy)", product: "invitations", finish: "Glossy", pack: true, papers: LUMA_INVITATION_PAPERS, desc: "Same price as matte. Printed on 100 lb or 120 lb card stock, same price.", sizes: null },
+  /* Photo books: one book per order, 60 pages, pickup only (West Point, UT). The cover is the
+     "finish": Hardcover or Softcover (softcover is $10 less). Prices are per book. */
+  photobook_hard: { label: "Photo Book (Hardcover, 60 pages)", product: "photobooks", finish: "Hardcover", desc: "60-page hardcover photo book. Pickup only.", sizes: { "6x6": 35.00, "7.5x8": 50.00, "10x10": 95.00 } },
+  photobook_soft: { label: "Photo Book (Softcover, 60 pages)", product: "photobooks", finish: "Softcover", desc: "60-page softcover photo book, $10 less than hardcover. Pickup only.", sizes: { "6x6": 25.00, "7.5x8": 40.00, "10x10": 85.00 } },
   /* Flyer size values stay null on purpose. The site only publishes per-flyer ranges
      (see tiers.unitLow/unitHigh, copied from the existing rate card). exactUnit is null
      for every tier — do not charge a midpoint or an endpoint. Gaps have no published rate. */

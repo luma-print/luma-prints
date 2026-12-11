@@ -1,0 +1,11 @@
+Fonts used by the photo book builder and its print-ready PDFs.
+All are licensed under the SIL Open Font License 1.1 (https://openfontlicense.org).
+
+playfair-600.ttf      Playfair Display, Copyright The Playfair Display Project Authors
+cormorant-italic.ttf  Cormorant Garamond, Copyright The Cormorant Project Authors
+dancing-600.ttf       Dancing Script, Copyright The Dancing Script Project Authors
+dmsans-400.ttf,
+dmsans-600.ttf        DM Sans, Copyright The DM Sans Project Authors
+
+Downloaded from Google Fonts. The fonts are unmodified, apart from being subset when
+they are embedded in a PDF.

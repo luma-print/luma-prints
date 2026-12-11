@@ -77,6 +77,7 @@
       };
     }
     var qty = whole(src.qty);
+    if (spec.product === 'photobooks' && qty !== 1) return { ok: false, error: 'Photo books are ordered one book at a time.' };
     if (qty == null || qty < 1 || qty > 999) return { ok: false, error: 'Quantity must be a whole number from 1 to 999.' };
     var size = src.size;
     if (typeof size !== 'string' || !Object.prototype.hasOwnProperty.call(spec.sizes, size)) return { ok: false, error: 'Invalid size/finish' };
@@ -107,5 +108,18 @@
     extra.forEach(function (s) { groups[2].sizes.push({ size: s, popular: false }); });
     return groups.filter(function (g) { return g.sizes.length; });
   }
-  return { money: money, describeFlyer: describeFlyer, priceOrderItem: priceOrderItem, sizeGroups: sizeGroups };
+  // Photo books: sizes and covers offered, and the price of one book. The price always
+  // comes from prices.js (photobook_hard / photobook_soft); nothing is hard-coded here.
+  var BOOK = {
+    pages: 60,
+    guidePhotos: 60,
+    maxPhotos: 80,
+    sizes: ['6x6', '7.5x8', '10x10'],
+    covers: { Hardcover: 'photobook_hard', Softcover: 'photobook_soft' }
+  };
+  function priceBook(size, cover) {
+    var finish = Object.prototype.hasOwnProperty.call(BOOK.covers, cover) ? BOOK.covers[cover] : '';
+    return priceOrderItem({ finish: finish, size: size, qty: 1 });
+  }
+  return { money: money, describeFlyer: describeFlyer, priceOrderItem: priceOrderItem, sizeGroups: sizeGroups, BOOK: BOOK, priceBook: priceBook };
 });

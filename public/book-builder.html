@@ -1,0 +1,104 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><title>Photo Book Builder | Luma Prints West Point, UT</title><meta name="description" content="Design your own 60-page photo book on your phone or computer: add photos, pick layouts, add a cover title and captions, preview every spread, then order for pickup in West Point, UT."><link rel="canonical" href="https://www.lumaprintshop.com/book-builder.html"><meta name="theme-color" content="#FAF7F2"><meta property="og:type" content="website"><meta property="og:site_name" content="Luma Prints"><meta property="og:locale" content="en_US"><meta property="og:title" content="Photo Book Builder | Luma Prints West Point, UT"><meta property="og:description" content="Design your own 60-page photo book on your phone or computer: add photos, pick layouts, add a cover title and captions, preview every spread, then order for pickup in West Point, UT."><meta property="og:url" content="https://www.lumaprintshop.com/book-builder.html"><meta property="og:image" content="https://www.lumaprintshop.com/img/photobook-hero.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Photo Book Builder | Luma Prints West Point, UT"><meta name="twitter:description" content="Design your own 60-page photo book on your phone or computer: add photos, pick layouts, add a cover title and captions, preview every spread, then order for pickup in West Point, UT."><meta name="twitter:image" content="https://www.lumaprintshop.com/img/photobook-hero.jpg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="book-builder.css"></head><body class="bb-body">
+<header class="bb-top">
+  <a class="bb-back" href="photo-books.html" aria-label="Back to Photo Books"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <a class="bb-logo" href="index.html"><img src="img/logo-horizontal-light.svg" width="120" height="28" alt="Luma Prints"></a>
+  <span class="bb-saved" id="bb-saved" aria-live="polite"></span>
+  <div class="bb-price"><b id="bb-price">$35.00</b><small id="bb-spec">6×6 · Hardcover</small></div>
+</header>
+<nav class="bb-tabs" id="bb-tabs" aria-label="Book builder steps">
+  <button type="button" data-view="photos" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg><span>Photos</span></button>
+  <button type="button" data-view="cover"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 15h8M8 18h5"/></svg><span>Cover</span></button>
+  <button type="button" data-view="pages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h8v14H3zM13 5h8v14h-8z"/></svg><span>Pages</span></button>
+  <button type="button" data-view="preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Preview</span></button>
+  <button type="button" data-view="order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l-1.5 12h-11zM9 7a3 3 0 016 0"/></svg><span>Order</span></button>
+</nav>
+<main class="bb-main" id="bb-main">
+<section class="bb-view on" data-view="photos" aria-labelledby="bb-h-photos">
+  <h1 class="bb-h" id="bb-h-photos">Make your photo book</h1>
+  <p class="bb-lead">Every book has 60 pages. Pick a size and cover, add your photos, then lay out the pages yourself or auto-fill them.</p>
+  <div class="bb-card">
+    <div class="bb-label">Size</div><div class="bb-chips" id="bb-sizes" role="radiogroup" aria-label="Book size"></div>
+    <div class="bb-label">Cover</div><div class="bb-chips" id="bb-covers" role="radiogroup" aria-label="Cover"></div>
+  </div>
+  <label class="btn block bb-add"><input type="file" id="bb-files" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple hidden>＋ Add photos</label>
+  <p class="bb-progress" id="bb-progress" hidden></p>
+  <div class="bb-row bb-sortrow"><span class="bb-label" style="margin:0">Photo order</span><div class="bb-seg" id="bb-sort" role="radiogroup" aria-label="Photo order"><button type="button" data-sort="added">Order added</button><button type="button" data-sort="date">Date taken</button></div></div>
+  <button type="button" class="btn block gold" id="bb-autofill">Auto-fill all 60 pages</button>
+  <p class="bb-small" id="bb-photo-count">No photos yet.</p>
+  <div class="bb-tray" id="bb-tray" aria-label="Your photos"></div>
+  <p class="bb-alt">Rather not lay it out yourself? <a href="order.html?type=photobook">Just upload your photos</a> and add a note about the order you want.</p>
+  <p class="bb-alt"><button type="button" class="bb-link" id="bb-reset">Start a new book</button></p>
+</section>
+<section class="bb-view" data-view="cover" aria-labelledby="bb-h-cover">
+  <h2 class="bb-h2" id="bb-h-cover">Cover</h2>
+  <div class="bb-edit">
+    <div class="bb-stage"><div class="bb-pagebox" id="bb-cover-stage"></div></div>
+    <div class="bb-panel">
+      <div class="bb-label">Cover style</div><div class="bb-chips" id="bb-cover-styles" role="radiogroup" aria-label="Cover style"></div>
+      <div class="bb-row"><button type="button" class="btn sm ghost" id="bb-cover-photo">Choose cover photo</button><button type="button" class="btn sm ghost" id="bb-cover-crop">Crop</button></div>
+      <div class="bb-cropbar" id="bb-cover-cropbar" hidden></div>
+      <label class="f" for="bb-title">Title</label><input id="bb-title" maxlength="50" placeholder="e.g. Our December" autocomplete="off">
+      <label class="f" for="bb-subtitle">Subtitle</label><input id="bb-subtitle" maxlength="60" placeholder="e.g. 2026" autocomplete="off">
+      <div class="bb-label">Title font</div><div class="bb-chips" id="bb-fonts" role="radiogroup" aria-label="Title font"></div>
+      <div class="bb-label">Background</div><div class="bb-swatches" id="bb-cover-bg" role="radiogroup" aria-label="Cover background"></div>
+    </div>
+  </div>
+</section>
+<section class="bb-view" data-view="pages" aria-labelledby="bb-h-pages">
+  <h2 class="bb-h2 sr-only" id="bb-h-pages">Pages</h2>
+  <div class="bb-strip" id="bb-strip" aria-label="All 60 pages"></div>
+  <div class="bb-edit">
+    <div class="bb-stage">
+      <div class="bb-pagebox" id="bb-page-stage"></div>
+      <div class="bb-pagenav"><button type="button" class="bb-round" id="bb-prev" aria-label="Previous page">‹</button><span id="bb-pageno">Page 1 of 60</span><button type="button" class="bb-round" id="bb-next" aria-label="Next page">›</button></div>
+      <div class="bb-bars"><div class="bb-slotbar" id="bb-slotbar" hidden></div><div class="bb-cropbar" id="bb-page-cropbar" hidden></div></div>
+    </div>
+    <div class="bb-panel">
+      <div class="bb-label">Layout</div><div class="bb-layouts" id="bb-layouts" role="radiogroup" aria-label="Page layout"></div>
+      <label class="f" for="bb-caption" id="bb-caption-label">Caption (optional)</label><textarea id="bb-caption" rows="2" maxlength="140" placeholder="Add a caption for this page"></textarea>
+      <p class="bb-small" id="bb-caption-note" hidden>Captions don't show on full-bleed pages.</p>
+      <div class="bb-label">Background</div><div class="bb-swatches" id="bb-page-bg" role="radiogroup" aria-label="Page background"></div>
+      <div class="bb-row bb-pageacts"><button type="button" class="btn sm ghost" id="bb-move-left">◀ Move earlier</button><button type="button" class="btn sm ghost" id="bb-move-right">Move later ▶</button><button type="button" class="btn sm ghost" id="bb-clear">Clear page</button></div>
+    </div>
+  </div>
+</section>
+<section class="bb-view" data-view="preview" aria-labelledby="bb-h-preview">
+  <h2 class="bb-h2" id="bb-h-preview">Preview</h2>
+  <div class="bb-spread" id="bb-spread"></div>
+  <div class="bb-pagenav"><button type="button" class="bb-round" id="bb-sp-prev" aria-label="Previous spread">‹</button><span id="bb-sp-label">Cover</span><button type="button" class="bb-round" id="bb-sp-next" aria-label="Next spread">›</button></div>
+  <div id="bb-preview-warn"></div>
+  <button type="button" class="btn block" data-go="order">Continue to order</button>
+</section>
+<section class="bb-view" data-view="order" aria-labelledby="bb-h-order">
+  <h2 class="bb-h2" id="bb-h-order">Order your book</h2>
+  <div class="bb-card bb-summary"><div><b id="bb-ord-spec">6×6 · Hardcover · 60 pages</b><span class="bb-small" id="bb-ord-photos"></span></div><div class="bb-bigprice" id="bb-ord-price">$35.00</div></div>
+  <div id="bb-ord-warn"></div>
+  <form id="bb-form" novalidate>
+    <fieldset><legend>Your details</legend>
+      <label class="f" for="bb-name">Full name</label><input id="bb-name" name="name" required autocomplete="name">
+      <label class="f" for="bb-email">Email</label><input id="bb-email" name="email" type="email" required autocomplete="email">
+      <label class="f" for="bb-phone">Phone (optional)</label><input id="bb-phone" name="phone" type="tel" autocomplete="tel">
+    </fieldset>
+    <fieldset><legend>Pickup</legend><p class="bb-pickup">Photo books are pickup only in West Point, UT. They aren't shipped.</p>
+      <textarea name="notes" rows="2" placeholder="Notes (optional)"></textarea></fieldset>
+    <fieldset><legend>Pay with</legend><div class="choices">
+      <label class="opt"><input type="radio" name="payMethod" value="card" id="bb-pay-card" disabled><span><b>Card</b><small>Secure Stripe Checkout</small></span></label>
+      <label class="opt"><input type="radio" name="payMethod" value="applepay" id="bb-pay-apple" disabled><span><b>Apple Pay</b><small>via Stripe Checkout</small></span></label>
+      <label class="opt"><input type="radio" name="payMethod" value="venmo" id="bb-pay-venmo" checked><span><b>Venmo</b><small>Pay after you order</small></span></label>
+      <label class="opt"><input type="radio" name="payMethod" value="xmoney" id="bb-pay-xmoney"><span><b>X Money</b><small id="bb-xmoney-note"></small></span></label>
+    </div></fieldset>
+    <p id="bb-err" class="banner" hidden></p>
+    <button class="btn block bb-pay" id="bb-pay" type="submit">Place order</button>
+    <p class="bb-small">Card and Apple Pay are paid at checkout. Venmo and X Money are paid after you order. We print from the layout you made.</p>
+  </form>
+</section>
+</main>
+<div class="bb-sheet" id="bb-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="bb-sheet-h">
+  <div class="bb-sheet-card">
+    <div class="bb-sheet-head"><b id="bb-sheet-h">Choose a photo</b><button type="button" class="bb-round" id="bb-sheet-close" aria-label="Close">×</button></div>
+    <div class="bb-tray" id="bb-sheet-tray"></div>
+    <label class="btn ghost block" for="bb-files">＋ Add more photos</label>
+  </div>
+</div>
+<div class="bb-toast" id="bb-toast" role="status" aria-live="polite"></div>
+<script src="prices.js"></script><script src="pricing.js"></script><script src="book-layouts.js"></script><script src="book-builder.js"></script></body></html>
