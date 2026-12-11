@@ -9,6 +9,8 @@ const BASE_URL = process.env.BASE_URL || `http://localhost:${PORT}`;
 const SHIPPING_FEE = parseFloat(process.env.SHIPPING_FEE || '5.00');
 const PRICES = require('./public/prices.js');
 const { priceOrderItem, BOOK } = require('./public/pricing.js');
+const BOOKLAYOUT = require('./public/book-layouts.js');
+const { writeBook } = require('./book-pdf.js');
 const MESSAGES = path.join(DATA, 'messages'); fs.mkdirSync(MESSAGES, { recursive: true });
 // details for photos uploaded one at a time before the order is placed
 const UPLOAD_META = path.join(DATA, 'upload-meta'); fs.mkdirSync(UPLOAD_META, { recursive: true });
@@ -79,10 +81,10 @@ const bookNote = v => String(v == null ? '' : v).replace(/\r\n/g, '\n').trim().s
 const bookDescribe = i => `PHOTO BOOK · ${pretty(i.size)} ${i.cover} · ${i.pages} pages · ${i.photoCount} photo${i.photoCount === 1 ? '' : 's'}`;
 function pretty(s) { return String(s || '').replace(/x/, '×'); }
 const lineTag = i => `${i.qty}x_${i.size}_${i.finish}${i.paper ? '_' + i.paper : ''}`;
-const groupTag = g => g.lines[0] && g.lines[0].photobook ? `PHOTOBOOK_${g.lines[0].size}_${g.lines[0].cover}_photo${String(g.photo).padStart(2, '0')}` : g.lines.map(lineTag).join('+');
+const groupTag = g => g.kind === 'bookpdf' ? 'photobook' : g.lines[0] && g.lines[0].photobook ? `PHOTOBOOK_${g.lines[0].size}_${g.lines[0].cover}_photo${String(g.photo).padStart(2, '0')}` : g.lines.map(lineTag).join('+');
 const printAsIs = i => i.customerDesigned ? ('CUSTOMER-DESIGNED, print as-is' + (i.doubleSided ? ' · double-sided' : '')) : i.customerEdited ? 'CUSTOMER-EDITED, print as-is' : '';
 const lowResNote = i => i.acceptedLowRes ? 'customer accepted low resolution' : '';
-const itemLine = i => i.photobook ? `${bookDescribe(i)}${i.bookTitle ? ' – title: ' + i.bookTitle : ''}${i.bookNote ? ' – photo order/caption note: ' + i.bookNote.replace(/\n+/g, ' / ') : ''} – ${money(i.lineTotal)}` : `${i.photo ? 'Photo ' + i.photo + ': ' : ''}${i.qty} x ${i.size} – ${(PRICES[i.finish] || {}).label || i.finish}${i.paper ? ' – ' + i.paper : ''}${printAsIs(i) ? ' – ' + printAsIs(i) : ''}${lowResNote(i) ? ' – ' + lowResNote(i) : ''} – ${i.originalName}${i.backOriginalName ? ' – back: ' + i.backOriginalName : ''}${i.editedOriginalName ? ' – print file: ' + i.editedOriginalName : ''} – ${i.priceTBD ? 'price TBD' + (i.unitText ? ' (' + i.unitText + (i.totalText ? '; published total ' + i.totalText : '') + ')' : '') : money(i.lineTotal)}`;
+const itemLine = i => i.photobook ? `${bookDescribe(i)}${i.builder ? ' · CUSTOMER-DESIGNED in the book builder' + ((i.printFiles || []).length ? ' · print-ready PDFs: ' + i.printFiles.map(p => p.originalName).join(', ') : ' · PRINT PDF NOT GENERATED' + (i.printError ? ' (' + i.printError + ')' : '')) : ''}${i.bookTitle ? ' – title: ' + i.bookTitle : ''}${i.bookNote ? ' – photo order/caption note: ' + i.bookNote.replace(/\n+/g, ' / ') : ''} – ${money(i.lineTotal)}` : `${i.photo ? 'Photo ' + i.photo + ': ' : ''}${i.qty} x ${i.size} – ${(PRICES[i.finish] || {}).label || i.finish}${i.paper ? ' – ' + i.paper : ''}${printAsIs(i) ? ' – ' + printAsIs(i) : ''}${lowResNote(i) ? ' – ' + lowResNote(i) : ''} – ${i.originalName}${i.backOriginalName ? ' – back: ' + i.backOriginalName : ''}${i.editedOriginalName ? ' – print file: ' + i.editedOriginalName : ''} – ${i.priceTBD ? 'price TBD' + (i.unitText ? ' (' + i.unitText + (i.totalText ? '; published total ' + i.totalText : '') + ')' : '') : money(i.lineTotal)}`;
 const summary = o => `Order: ${o.id}\nCustomer: ${o.customer.name}\nEmail: ${o.customer.email}\nPhone: ${o.customer.phone || '-'}\n` +
   `Delivery: ${o.delivery === 'shipping' ? 'SHIPPING to:\n' + o.address : 'PICKUP'}\n${o.notes ? 'Notes: ' + o.notes + '\n' : ''}\nItems:\n` +
   o.items.map(itemLine).join('\n') + `\n\nSubtotal: ${money(o.subtotal)}\nShipping: ${money(o.shipping)}\nTotal: ${money(o.total)}${o.items.some(i => i.priceTBD) ? ' (quote items are not included in this dollar total)' : ''}\nPayment: ${o.payment}`;
@@ -199,6 +201,7 @@ function photoGroups(items) {
     map.get(file).lines.push(line);
   };
   items.forEach(i => {
+    (i.printFiles || []).forEach(pf => add(pf.file, pf.originalName, 0, i, 'bookpdf'));
     add(i.file, i.originalName, i.photobook ? 1 : i.photo, i, i.customerDesigned ? 'designed' : '');
     (i.bookFiles || []).forEach((bf, n) => add(bf.file, bf.originalName, n + 2, i, ''));
     if (i.editedFile) add(i.editedFile, i.editedOriginalName || i.originalName, i.photo, i, 'edited');
@@ -209,21 +212,61 @@ function photoGroups(items) {
 function asIsPrefix(kind) {
   if (kind === 'edited') return 'PRINT-AS-IS_customer-edited_';
   if (kind === 'designed') return 'PRINT-AS-IS_customer-designed_';
+  if (kind === 'bookpdf') return 'PRINT-READY_';
   return '';
 }
 // Each submitted line names the uploaded file it uses (fileIndex), so one photo can be
 // ordered in several sizes while the file is uploaded once. Old clients sent one file per
 // line with no fileIndex; that still works.
+// Make the print-ready cover + interior PDFs for a builder book and keep them with the order's files.
+async function attachBookPdfs(order, line) {
+  try {
+    const photoFiles = {};
+    line.layout.photos.forEach(p => { photoFiles[p.id] = path.join(UPLOADS, path.basename(p.file)); });
+    const tag = `${order.id}_${line.size}_${line.cover}_${BOOKLAYOUT.PAGES}p`;
+    const names = { cover: crypto.randomBytes(8).toString('hex') + '.pdf', interior: crypto.randomBytes(8).toString('hex') + '.pdf' };
+    let r;
+    try { r = await writeBook(line.layout, photoFiles, { cover: path.join(UPLOADS, names.cover), interior: path.join(UPLOADS, names.interior) }, { orderId: order.id }); }
+    catch (e) { for (const f of Object.values(names)) fs.rmSync(path.join(UPLOADS, f), { force: true }); throw e; }
+    const out = [];
+    for (const part of ['cover', 'interior']) {
+      const file = names[part], originalName = `${tag}_${part}_trim+bleed.pdf`;
+      fs.writeFileSync(metaPath(file), JSON.stringify({ id: file, file, originalName, mimetype: 'application/pdf', size: r[part].bytes, sha256: r[part].sha256, order: order.id, createdAt: new Date().toISOString() }));
+      out.push({ file, originalName, part, pageWidthIn: r.pageSize.w, pageHeightIn: r.pageSize.h });
+    }
+    line.printFiles = out;
+    delete line.printError;
+  } catch (e) {
+    console.error('Book PDF failed for', order.id, e.message);
+    line.printError = e.message;
+  }
+}
 function buildBookLines(files, items, info) {
   if (items.length !== 1) throw new Error('A photo book is ordered on its own. Please order prints and cards in a separate order.');
   const uniq = [...new Map(files.map(f => [f.filename, f])).values()];
   if (!uniq.length) throw new Error('Please upload the photos for your book.');
-  if (uniq.length > BOOK.maxPhotos) throw new Error(`A photo book can have up to ${BOOK.maxPhotos} photos. Please remove a few.`);
+  const built = info && info.project != null && info.project !== '';
+  const maxPhotos = built ? BOOKLAYOUT.MAX_PHOTOS : BOOK.maxPhotos;
+  if (uniq.length > maxPhotos) throw new Error(`A photo book can have up to ${maxPhotos} photos. Please remove a few.`);
   if (uniq.some(f => /\.pdf$/i.test(f.originalname || ''))) throw new Error('Photo books use photos (JPG, PNG or WebP), not PDF files.');
   const src = items[0] || {};
   // the client's quantity and price are ignored: one book, priced from size and cover only
   const priced = priceOrderItem({ finish: src.finish, size: src.size, qty: 1 });
   if (!priced.ok) throw new Error(priced.error);
+  let layout = null;
+  if (built) {
+    let raw = info.project;
+    if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch { throw new Error('The book layout could not be read. Please try again.'); } }
+    if (uniq.length !== files.length) throw new Error('Each book photo should be uploaded once.');
+    const ids = Array.isArray(raw && raw.photos) ? raw.photos.map(p => p && p.id) : [];
+    if (ids.length !== uniq.length) throw new Error('The book layout and the uploaded photos do not match. Please try again.');
+    const v = BOOKLAYOUT.validateProject(raw, { photoIds: ids });
+    if (!v.ok) throw new Error('Book layout: ' + v.errors.join(' '));
+    if (v.project.size !== priced.size || v.project.cover !== PRICES[priced.finish].finish) throw new Error('The book size or cover does not match the layout.');
+    // photo i in the layout is upload i
+    v.project.photos.forEach((p, i) => { p.file = uniq[i].filename; });
+    layout = v.project;
+  }
   const [first, ...rest] = uniq;
   const line = { file: first.filename, originalName: first.originalname, finish: priced.finish, size: priced.size, qty: 1, unit: priced.unit, lineTotal: priced.lineTotal, priceTBD: false, quoteGap: false, unitText: priced.unitText || '', totalText: priced.totalText || '',
     photobook: true, cover: PRICES[priced.finish].finish, pages: BOOK.pages, photoCount: uniq.length, photo: 1,
@@ -231,6 +274,7 @@ function buildBookLines(files, items, info) {
   const title = bookText(info && info.title).slice(0, 80), note = bookNote(info && info.note);
   if (title) line.bookTitle = title;
   if (note) line.bookNote = note;
+  if (layout) { line.builder = true; line.layout = layout; if (!title && layout.front.title) line.bookTitle = layout.front.title; }
   return [line];
 }
 function buildLines(files, items, bookInfo) {
@@ -310,7 +354,7 @@ function cleanupStaged() {
     if (!(UPLOAD_TTL_DAYS > 0)) return;
     const used = new Set();
     for (const f of fs.readdirSync(ORDERS)) if (f.endsWith('.json')) {
-      try { const o = JSON.parse(fs.readFileSync(path.join(ORDERS, f), 'utf8')); (o.items || []).forEach(i => { used.add(i.file); if (i.editedFile) used.add(i.editedFile); if (i.backFile) used.add(i.backFile); (i.bookFiles || []).forEach(bf => used.add(bf.file)); }); (o.files || []).forEach(x => used.add(x.file)); }
+      try { const o = JSON.parse(fs.readFileSync(path.join(ORDERS, f), 'utf8')); (o.items || []).forEach(i => { used.add(i.file); if (i.editedFile) used.add(i.editedFile); if (i.backFile) used.add(i.backFile); (i.bookFiles || []).forEach(bf => used.add(bf.file)); (i.printFiles || []).forEach(pf => used.add(pf.file)); }); (o.files || []).forEach(x => used.add(x.file)); }
       catch { return; /* an unreadable order: skip cleanup entirely rather than risk its files */ }
     }
     const cutoff = Date.now() - UPLOAD_TTL_DAYS * 86400000;
@@ -347,7 +391,7 @@ app.get('/index.html', sendPublicHtml('index.html'));
 app.get('/order.html', sendPublicHtml('order.html'));
 app.get('/contact.html', sendPublicHtml('contact.html'));
 app.get('/success.html', sendPublicHtml('success.html'));
-for (const page of ['photo-books.html', 'photo-prints.html', 'holiday-cards.html', 'invitations.html', 'posters.html', 'flyers.html', 'templates.html']) app.get('/' + page, sendPublicHtml(page));
+for (const page of ['book-builder.html', 'photo-books.html', 'photo-prints.html', 'holiday-cards.html', 'invitations.html', 'posters.html', 'flyers.html', 'templates.html']) app.get('/' + page, sendPublicHtml(page));
 app.use(express.static(PUBLIC));
 app.get('/api/config', (q, r) => r.json({ shippingFee: SHIPPING_FEE, demo: !stripe, stripe: !!stripe, venmoUsername: VENMO_USERNAME, xMoneyHandle: X_MONEY_HANDLE || null }));
 app.post('/api/contact', express.urlencoded({ extended: false }), express.json(), (req, res) => {
@@ -389,7 +433,7 @@ app.post('/api/orders', (req, res, next) => upload.array('photos')(req, res, err
     const bookOrder = items.some(it => isBookFinish((it || {}).finish));
     const delivery = !bookOrder && b.delivery === 'shipping' ? 'shipping' : 'pickup';
     if (delivery === 'shipping' && !b.address) throw new Error('Shipping address is required.');
-    const lines = buildLines(files, items, { title: b.bookTitle, note: b.bookNote });
+    const lines = buildLines(files, items, { title: b.bookTitle, note: b.bookNote, project: b.bookProject });
     const tbd = lines.some(l => l.priceTBD);
     const subtotal = +lines.reduce((s, l) => s + l.lineTotal, 0).toFixed(2);
     const shipping = delivery === 'shipping' ? SHIPPING_FEE : 0;
@@ -407,6 +451,7 @@ app.post('/api/orders', (req, res, next) => upload.array('photos')(req, res, err
       delivery, address: delivery === 'shipping' ? b.address : '', notes: b.notes || '', items: lines, subtotal, shipping,
       total: +(subtotal + shipping).toFixed(2), payment: paymentStatus, paymentMethod: payMethod, accessToken, status: 'new' };
     // record size + sha256 of every file; files stay on disk until confirm-received
+    for (const l of lines) if (l.builder) await attachBookPdfs(order, l);
     order.files = await buildManifest(lines);
     order.filesDeleted = false;
     saveOrder(order);
@@ -532,7 +577,10 @@ app.get('/files/:id/:f', (req, res) => {
 function bookAdminLi(o, i) {
   const files = [{ file: i.file, originalName: i.originalName }, ...(i.bookFiles || [])];
   const links = files.map((f, n) => o.filesDeleted ? `${n + 1}. ${esc(f.originalName)}` : `${n + 1}. <a href="/admin/file/${esc(f.file)}" download="${esc(f.originalName)}">${esc(f.originalName)}</a>`).join('<br>');
-  return `<li><b>${esc(bookDescribe(i))}</b>${i.bookTitle ? '<br>Title: ' + esc(i.bookTitle) : ''}${i.bookNote ? '<br><i>Photo order / captions:</i> <span style="white-space:pre-wrap">' + esc(i.bookNote) + '</span>' : ''}<br>${links}${o.filesDeleted ? ' <span class="mute">(files deleted after confirmed received)</span>' : ''} ($${i.lineTotal.toFixed(2)})</li>`;
+  const pdfs = (i.printFiles || []).map(pf => o.filesDeleted ? esc(pf.originalName) : `<a href="/admin/file/${esc(pf.file)}" download="${esc(pf.originalName)}"><b>${esc(pf.originalName)}</b></a>`).join('<br>');
+  const built = i.builder ? `<br><b>Built in the book builder.</b> Print-ready PDFs (trim + 0.125 in bleed, print at 100%):<br>${pdfs || '<b>Not generated</b>' + (i.printError ? ' (' + esc(i.printError) + ')' : '')}
+    <br><a href="/admin/orders/${esc(o.id)}/layout.json">Layout (JSON)</a>${o.filesDeleted ? '' : ` · <form method="post" action="/admin/orders/${esc(o.id)}/book-pdf" style="display:inline"><button>Regenerate PDFs</button></form>`}<br>Photos:` : '';
+  return `<li><b>${esc(bookDescribe(i))}</b>${built}${i.bookTitle ? '<br>Title: ' + esc(i.bookTitle) : ''}${i.bookNote ? '<br><i>Photo order / captions:</i> <span style="white-space:pre-wrap">' + esc(i.bookNote) + '</span>' : ''}<br>${links}${o.filesDeleted ? ' <span class="mute">(files deleted after confirmed received)</span>' : ''} ($${i.lineTotal.toFixed(2)})</li>`;
 }
 function auth(req, res, next) {
   const [u, p] = Buffer.from((req.headers.authorization || '').split(' ')[1] || '', 'base64').toString().split(':');
@@ -540,6 +588,27 @@ function auth(req, res, next) {
   if (p === ADMIN_PASSWORD) return next();
   res.set('WWW-Authenticate', 'Basic realm="Luma Prints Admin"').status(401).send('Authentication required');
 }
+app.get('/admin/orders/:id/layout.json', auth, (req, res) => {
+  const id = cleanId(req.params.id);
+  if (!orderExists(id)) return res.status(404).send('Order not found.');
+  const line = loadOrder(id).items.find(i => i.builder);
+  if (!line) return res.status(404).send('No book layout on this order.');
+  res.type('application/json').set('Content-Disposition', `attachment; filename="${id}_layout.json"`).send(JSON.stringify(line.layout, null, 2));
+});
+app.post('/admin/orders/:id/book-pdf', auth, async (req, res) => {
+  const id = cleanId(req.params.id);
+  if (!orderExists(id)) return res.status(404).send('Order not found.');
+  const o = loadOrder(id);
+  if (o.filesDeleted) return res.status(410).send('The photos for this order were already deleted.');
+  for (const l of o.items) if (l.builder) {
+    for (const pf of l.printFiles || []) { fs.rmSync(path.join(UPLOADS, path.basename(pf.file)), { force: true }); fs.rmSync(metaPath(path.basename(pf.file)), { force: true }); }
+    delete l.printFiles;
+    await attachBookPdfs(o, l);
+  }
+  o.files = await buildManifest(o.items);
+  saveOrder(o);
+  res.redirect('/admin#' + id);
+});
 function diskUsage() {
   let uploadBytes = 0, uploadCount = 0;
   for (const f of fs.readdirSync(UPLOADS)) { try { uploadBytes += fs.statSync(path.join(UPLOADS, f)).size; uploadCount++; } catch { /* gone */ } }
@@ -587,7 +656,7 @@ app.post('/admin/orders/:id/confirm-received', auth, async (req, res) => {
 app.get('/admin/file/:f', auth, (req, res) => {
   const f = path.basename(req.params.f), p = path.join(UPLOADS, f);
   if (fs.existsSync(p)) return res.download(p);
-  const o = allOrders().find(x => (x.files || []).some(y => y.file === f) || x.items.some(i => i.file === f || i.editedFile === f || i.backFile === f || (i.bookFiles || []).some(bf => bf.file === f)));
+  const o = allOrders().find(x => (x.files || []).some(y => y.file === f) || x.items.some(i => i.file === f || i.editedFile === f || i.backFile === f || (i.bookFiles || []).some(bf => bf.file === f) || (i.printFiles || []).some(pf => pf.file === f)));
   if (o && o.filesDeleted) return res.status(410).send(`This file (order ${esc(o.id)}) was confirmed received on ${esc(new Date(o.filesReceivedAt).toLocaleString())} and has been deleted from the website.`);
   res.status(404).send('File not found.');
 });

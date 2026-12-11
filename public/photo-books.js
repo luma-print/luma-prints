@@ -23,7 +23,7 @@
     }).join('');
     document.getElementById('bk-price').textContent = money(price(state.size, state.cover));
     document.getElementById('bk-summary').textContent = pretty(state.size) + ' · ' + state.cover + ' · ' + B.pages + ' pages';
-    document.getElementById('bk-go').href = 'order.html?type=photobook&size=' + encodeURIComponent(state.size) + '&cover=' + encodeURIComponent(state.cover);
+    document.getElementById('bk-go').href = 'book-builder.html?size=' + encodeURIComponent(state.size) + '&cover=' + encodeURIComponent(state.cover);
     sizesEl.querySelectorAll('input').forEach(function (i) { i.onchange = function () { state.size = i.value; paint(); }; });
     coversEl.querySelectorAll('input').forEach(function (i) { i.onchange = function () { state.cover = i.value; paint(); }; });
   }

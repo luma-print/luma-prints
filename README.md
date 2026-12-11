@@ -35,6 +35,23 @@ Node 18+. Without `STRIPE_SECRET_KEY` the site runs in **demo mode**: orders are
 
 On the order form, **Photo Book** (or `order.html?type=photobook&size=7.5x8&cover=Hardcover`) switches to a book flow (`public/order-book.js`): size and cover, up to about 60 photos (hard limit 80), an optional title or month, and an optional note about photo order or captions. Photos upload one by one through `/api/uploads`, then `/api/orders` receives one book line. The server prices the book from size and cover only, forces quantity 1 and pickup (no shipping fee, no address kept), and rejects mixed carts. Each photo is stored in the order's file manifest (`PHOTOBOOK_<size>_<cover>_photoNN_<name>`), so the confirm-received flow works as usual. Tests: `test/photobooks.test.js` and `test/photobooks-stripe.test.js` (Stripe mocked, nothing is sent to Stripe).
 
+### Book builder (`/book-builder.html`)
+
+The main way to order a book. Customers design it on a phone or computer, like Shutterfly or Social Print Studio:
+
+- **Photos:** size and cover (same prices), add up to 120 photos, sort by date taken (EXIF) or the order added, and **auto-fill** all 60 pages (photos are spread evenly, 1 to 4 per page; the first photo goes on the cover).
+- **Cover:** cover photo, title, subtitle, 3 cover styles, 4 title fonts, background colour.
+- **Pages:** always 60. Layouts for 1, 2, 3 and 4 photos, full bleed and text only. Tap a slot to replace, crop (drag, pinch, wheel or slider) or remove a photo; optional caption; background colour; move a page earlier or later. The photo tray shows which photos are used. Photos under 200 DPI at their printed size get a "Low res" badge, but the customer can still order.
+- **Preview:** flip through two-page spreads from the cover to the back. Empty pages are listed, and must be confirmed before checkout.
+- **Autosave:** the project and the photos stay in IndexedDB (`luma-photobook`), so a refresh loses nothing. Thumbnails are made one photo at a time; the originals are only read again for upload.
+- **Order:** only the photos used in the book are uploaded (3 at a time, with retries) through `/api/uploads`, then `/api/orders` gets the book line plus `bookProject` (the layout). The server checks the layout (`validateProject`: exactly 60 pages, known layouts, photo references), checks that size and cover match the priced line, and keeps the usual book rules (price from size and cover, one book, pickup only).
+- **Print files:** the server makes two PDFs with `book-pdf.js` (pdf-lib): a 1-page front cover and a 60-page interior. Every page is the trim size plus 0.125 in bleed on each side, with TrimBox and BleedBox set (6x6 → 6.25 x 6.25 in, 7.5x8 → 7.75 x 8.25 in, 10x10 → 10.25 x 10.25 in). Photos are the original JPEG bytes (full resolution, EXIF rotation applied), streamed from disk so a big book doesn't need much server memory. Text uses the OFL fonts in `public/fonts/book/`, the same files the browser uses, so line breaks match. The PDFs are listed first in the order's files as `PRINT-READY_…_trim+bleed.pdf`, so they show in the admin and the order email like other files. Admin also has **Layout (JSON)** and **Regenerate PDFs** links on builder orders. If making the PDFs fails, the order still goes through and the admin shows the error.
+- Layout maths, validation and auto-fill are in `public/book-layouts.js`, shared by the browser and the server.
+- The simple upload flow below is still there as a secondary option ("Just upload your photos").
+- The static fallback site (`static-site/`) has no builder; its Photo Books page still links to the simple order form.
+
+Tests: `test/photobooks-builder.test.js` (layouts, validation, auto-fill, PDFs, orders, and a browser run that builds and orders a small book).
+
 ## Design studio templates
 
 - Templates live in `public/studio-templates.js` (groups: Classic Holiday, Modern Holiday, Birthday, Thank You, Baby, More Holiday, Celebrations, Prints).

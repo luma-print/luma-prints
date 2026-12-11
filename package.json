@@ -5,16 +5,18 @@
   "main": "index.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/pricing.test.js test/orders.test.js test/photobooks.test.js test/photobooks-stripe.test.js test/browser-order.test.js"
+    "test": "node --test test/pricing.test.js test/orders.test.js test/photobooks.test.js test/photobooks-stripe.test.js test/photobooks-builder.test.js test/browser-order.test.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
     "express": "^5.3.0",
     "multer": "^2.5.0",
     "nodemailer": "^10.2.1",
+    "pdf-lib": "^1.17.1",
     "stripe": "^23.0.1"
   },
   "engines": {

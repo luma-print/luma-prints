@@ -95,3 +95,30 @@ test('Venmo and X Money book orders are saved with the same book total', async (
     assert.equal(o.delivery, 'pickup');
   }
 });
+
+test('a book made in the builder is charged the catalog price by card, with no shipping line', async () => {
+  const B = require('../public/book-layouts.js');
+  const P = B.newProject('10x10', 'Softcover');
+  P.photos = [0, 1].map(i => ({ id: 'b' + i, name: `b${i}.jpg`, w: 1200, h: 900, taken: null, added: i }));
+  B.autoFill(P);
+  const ups = [];
+  for (const f of ['photo1.jpg', 'photo2.jpg']) {
+    const fd = new FormData();
+    fd.append('photo', new Blob([fs.readFileSync(path.join(__dirname, 'fixtures', 'book', f))], { type: 'image/jpeg' }), f);
+    ups.push((await (await fetch(base + '/api/uploads', { method: 'POST', body: fd })).json()).id);
+  }
+  created.length = 0;
+  const fd = new FormData();
+  fd.set('name', 'QA Stripe'); fd.set('email', 'qa-stripe@example.com'); fd.set('delivery', 'shipping'); fd.set('address', '1 Example Road');
+  fd.set('payMethod', 'card'); fd.set('uploads', JSON.stringify(ups));
+  fd.set('items', JSON.stringify([{ finish: 'photobook_soft', size: '10x10', qty: 2, unit: 1, lineTotal: 2 }]));
+  fd.set('bookProject', JSON.stringify(P));
+  const res = await fetch(base + '/api/orders', { method: 'POST', body: fd });
+  const json = await res.json();
+  assert.equal(res.status, 200, JSON.stringify(json));
+  assert.match(json.redirect, /^https:\/\/checkout\.stripe\.test\//);
+  assert.equal(created.length, 1);
+  assert.equal(created[0].line_items.length, 1);
+  assert.equal(created[0].line_items[0].quantity, 1);
+  assert.equal(created[0].line_items[0].price_data.unit_amount, 8500);
+});
