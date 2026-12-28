@@ -629,3 +629,19 @@ html{scroll-padding-bottom:calc(var(--bar-h) + 16px)}
 .lightbox-copy p{margin:0 0 8px;font-weight:600}
 .lightbox-nav,.lightbox-close{width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;font-size:1.6rem;line-height:1;cursor:pointer;flex:0 0 auto}
 .lightbox-close{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px}
+
+/* Free downloadable templates (Dec 28 batch) */
+.free-templates{padding-top:8px}
+.free-grid{grid-template-columns:minmax(0,1fr)}
+.free-card{background:#fff;border:1px solid rgba(28,25,23,.08);border-radius:16px;padding:14px;gap:8px}
+.free-sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.free-sides figure,.free-pages figure{margin:0;min-width:0}
+.free-sides figcaption,.free-pages figcaption{margin-top:4px;text-align:center;color:var(--mute);font-size:.76rem}
+.free-sides .design-thumb img{aspect-ratio:auto}
+.design-desc{margin:0;font-size:.9rem;line-height:1.45}
+.free-dl{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:4px}
+.free-card .btn{display:flex;align-items:center;justify-content:center}
+.free-book-main .design-thumb img{aspect-ratio:auto}
+.free-pages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0}
+.free-pages img{display:block;width:100%;height:auto;border-radius:6px;border:1px solid rgba(28,25,23,.1)}
+@media (min-width:700px){.free-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.free-dl{grid-template-columns:repeat(2,minmax(0,1fr))}.free-book{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px 22px;align-items:start}.free-book-copy{display:flex;flex-direction:column;gap:8px;min-width:0}}

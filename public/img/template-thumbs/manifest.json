@@ -1,55 +1,5 @@
 [
   {
-    "id": "classic-sage-gingham",
-    "front": "img/template-thumbs/classic-sage-gingham-front.jpg",
-    "frontLg": "img/template-thumbs/classic-sage-gingham-front-lg.jpg"
-  },
-  {
-    "id": "classic-navy-tartan",
-    "front": "img/template-thumbs/classic-navy-tartan-front.jpg",
-    "frontLg": "img/template-thumbs/classic-navy-tartan-front-lg.jpg"
-  },
-  {
-    "id": "classic-buffalo-check",
-    "front": "img/template-thumbs/classic-buffalo-check-front.jpg",
-    "frontLg": "img/template-thumbs/classic-buffalo-check-front-lg.jpg"
-  },
-  {
-    "id": "classic-green-tartan",
-    "front": "img/template-thumbs/classic-green-tartan-front.jpg",
-    "frontLg": "img/template-thumbs/classic-green-tartan-front-lg.jpg"
-  },
-  {
-    "id": "classic-candy-cane",
-    "front": "img/template-thumbs/classic-candy-cane-front.jpg",
-    "frontLg": "img/template-thumbs/classic-candy-cane-front-lg.jpg"
-  },
-  {
-    "id": "classic-two-photo-plaid",
-    "front": "img/template-thumbs/classic-two-photo-plaid-front.jpg",
-    "frontLg": "img/template-thumbs/classic-two-photo-plaid-front-lg.jpg"
-  },
-  {
-    "id": "holiday-style-1",
-    "front": "img/template-thumbs/holiday-style-1-front.jpg",
-    "frontLg": "img/template-thumbs/holiday-style-1-front-lg.jpg"
-  },
-  {
-    "id": "holiday-style-2",
-    "front": "img/template-thumbs/holiday-style-2-front.jpg",
-    "frontLg": "img/template-thumbs/holiday-style-2-front-lg.jpg"
-  },
-  {
-    "id": "holiday-style-3",
-    "front": "img/template-thumbs/holiday-style-3-front.jpg",
-    "frontLg": "img/template-thumbs/holiday-style-3-front-lg.jpg"
-  },
-  {
-    "id": "holiday-style-4",
-    "front": "img/template-thumbs/holiday-style-4-front.jpg",
-    "frontLg": "img/template-thumbs/holiday-style-4-front-lg.jpg"
-  },
-  {
     "id": "classic-blush-birthday",
     "front": "img/template-thumbs/classic-blush-birthday-front.jpg",
     "frontLg": "img/template-thumbs/classic-blush-birthday-front-lg.jpg"
@@ -80,13 +30,6 @@
     "frontLg": "img/template-thumbs/classic-butter-baby-front-lg.jpg"
   },
   {
-    "id": "classic-christmas",
-    "front": "img/template-thumbs/classic-christmas-front.jpg",
-    "frontLg": "img/template-thumbs/classic-christmas-front-lg.jpg",
-    "back": "img/template-thumbs/classic-christmas-back.jpg",
-    "backLg": "img/template-thumbs/classic-christmas-back-lg.jpg"
-  },
-  {
     "id": "modern-minimal",
     "front": "img/template-thumbs/modern-minimal-front.jpg",
     "frontLg": "img/template-thumbs/modern-minimal-front-lg.jpg",
@@ -115,13 +58,6 @@
     "backLg": "img/template-thumbs/navy-winter-back-lg.jpg"
   },
   {
-    "id": "feliz-navidad",
-    "front": "img/template-thumbs/feliz-navidad-front.jpg",
-    "frontLg": "img/template-thumbs/feliz-navidad-front-lg.jpg",
-    "back": "img/template-thumbs/feliz-navidad-back.jpg",
-    "backLg": "img/template-thumbs/feliz-navidad-back-lg.jpg"
-  },
-  {
     "id": "family-collage",
     "front": "img/template-thumbs/family-collage-front.jpg",
     "frontLg": "img/template-thumbs/family-collage-front-lg.jpg",
@@ -148,13 +84,6 @@
     "frontLg": "img/template-thumbs/kids-playful-front-lg.jpg",
     "back": "img/template-thumbs/kids-playful-back.jpg",
     "backLg": "img/template-thumbs/kids-playful-back-lg.jpg"
-  },
-  {
-    "id": "photo-overlay",
-    "front": "img/template-thumbs/photo-overlay-front.jpg",
-    "frontLg": "img/template-thumbs/photo-overlay-front-lg.jpg",
-    "back": "img/template-thumbs/photo-overlay-back.jpg",
-    "backLg": "img/template-thumbs/photo-overlay-back-lg.jpg"
   },
   {
     "id": "peace-and-joy",
