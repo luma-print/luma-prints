@@ -1961,11 +1961,11 @@ test('a design template loads, accepts photos and text edits, and exports', { ti
   await desktop.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
   const catalog = await desktop.evaluate(() => LumaStudio.designTemplates());
   assert.ok(catalog.length >= 20, 'expected a full template set, got ' + catalog.length);
-  for (const group of ['classic-holiday', 'modern-holiday', 'birthday', 'thank-you', 'baby', 'holiday', 'prints', 'celebration']) {
+  for (const group of ['birthday', 'thank-you', 'baby', 'holiday', 'prints', 'celebration']) {
     assert.ok(catalog.some(t => t.category === group), 'missing category ' + group);
   }
-  const classic = catalog.find(t => t.id === 'classic-christmas');
-  assert.ok(classic, 'missing classic-christmas');
+  const classic = catalog.find(t => t.id === 'navy-winter');
+  assert.ok(classic, 'missing navy-winter');
   assert.equal(classic.product, 'card');
   assert.ok(classic.hasBack);
   const dump = JSON.stringify(catalog);
@@ -1973,7 +1973,7 @@ test('a design template loads, accepts photos and text edits, and exports', { ti
   assert.equal(/Smith Family/i.test(dump), false);
 
   const filters = await desktop.$$eval('#ls-tpl-filters [data-tpl-filter]', btns => btns.map(b => b.getAttribute('data-tpl-filter')));
-  assert.deepEqual(filters, ['all', 'classic-holiday', 'modern-holiday', 'birthday', 'thank-you', 'baby', 'holiday', 'celebration', 'prints']);
+  assert.deepEqual(filters, ['all', 'birthday', 'thank-you', 'baby', 'holiday', 'celebration', 'prints']);
   await desktop.click('[data-tpl-filter="holiday"]');
   await desktop.waitForFunction(() => [...document.querySelectorAll('#ls-tpl-grid [data-design-template]')].every(b => {
     const id = b.getAttribute('data-design-template');
@@ -1981,10 +1981,10 @@ test('a design template loads, accepts photos and text edits, and exports', { ti
     return t && t.category === 'holiday';
   }));
 
-  await desktop.click('[data-design-template="classic-christmas"]');
+  await desktop.click('[data-design-template="navy-winter"]');
   await desktop.waitForSelector('#ls-tpl-preview:not([hidden])');
   await desktop.click('#ls-tpl-use');
-  await desktop.waitForFunction(() => LumaStudio.getState() && LumaStudio.getState().designTemplateId === 'classic-christmas');
+  await desktop.waitForFunction(() => LumaStudio.getState() && LumaStudio.getState().designTemplateId === 'navy-winter');
   const loaded = await desktop.evaluate(() => {
     const st = LumaStudio.getState();
     const slots = st.slots || {};
@@ -1994,7 +1994,7 @@ test('a design template loads, accepts photos and text edits, and exports', { ti
       product: st.product,
       sizeKey: st.sizeKey,
       empty,
-      greeting: texts.includes('Merry Christmas'),
+      greeting: texts.includes('Happy Holidays'),
       family: texts.includes('Your Family Name'),
       stickers: (st.stickers || []).length,
       backDesigned: LumaStudio.isBackDesigned(),
@@ -2039,9 +2039,9 @@ test('a design template loads, accepts photos and text edits, and exports', { ti
     }, value);
   }
   await editText('from', 'Your Family Name');
-  await editText('greeting', 'Merry Christmas');
+  await editText('greeting', 'Happy Holidays');
   const afterEdit = await desktop.evaluate(() => (LumaStudio.getState().texts || []).map(t => t.text));
-  assert.ok(afterEdit.includes('Merry Christmas'));
+  assert.ok(afterEdit.includes('Happy Holidays'));
   assert.ok(afterEdit.includes('Your Family Name'));
 
   const exported = await desktop.evaluate(async () => {
@@ -2137,14 +2137,13 @@ function memInfo() {
 }
 
 const CARD_TEMPLATES = {
-  'classic-holiday': ['classic-sage-gingham', 'classic-navy-tartan', 'classic-buffalo-check', 'classic-green-tartan', 'classic-candy-cane', 'classic-two-photo-plaid'],
-  'modern-holiday': ['holiday-style-1', 'holiday-style-2', 'holiday-style-3', 'holiday-style-4'],
   'birthday': ['classic-blush-birthday', 'classic-navy-gold-birthday'],
   'thank-you': ['classic-sage-thank-you', 'classic-caramel-thank-you'],
   'baby': ['classic-powder-baby', 'classic-butter-baby']
 };
 const CARD_TEMPLATE_IDS = Object.values(CARD_TEMPLATES).flat();
-const TWO_PHOTO_TEMPLATES = ['classic-two-photo-plaid', 'classic-butter-baby'];
+const TWO_PHOTO_TEMPLATES = ['classic-butter-baby'];
+const CHRISTMAS_TEMPLATE_IDS = ['classic-christmas', 'feliz-navidad', 'photo-overlay', 'classic-sage-gingham', 'classic-navy-tartan', 'classic-buffalo-check', 'classic-green-tartan', 'classic-candy-cane', 'classic-two-photo-plaid', 'holiday-style-1', 'holiday-style-2', 'holiday-style-3', 'holiday-style-4'];
 const RETIRED_TEMPLATE_IDS = ['birthday-style-1', 'birthday-style-2', 'birthday-style-3', 'birthday-style-4', 'thank-you-modern', 'baby-announcement-modern', 'birthday-bash', 'thank-you'];
 
 test('studio template artwork is original vector art with no copied design assets', { timeout: 60000 }, async () => {
@@ -2218,21 +2217,20 @@ test('Luma card templates load in their groups with art, empty photo frames and 
     assert.equal(info.stickers, 0, id + ' keeps the no-stickers-on-templates rule');
     assert.ok(info.roles.includes('greeting'), id + ' greeting');
     assert.ok(info.roles.includes('from') || info.roles.includes('name'), id + ' name');
-    if (CARD_TEMPLATES['classic-holiday'].concat(CARD_TEMPLATES['modern-holiday']).includes(id)) assert.ok(info.texts.includes('2026'), id + ' year');
     assert.equal(info.texts.some(t => /Guerrero/i.test(t)), false, id);
     // Art layouts are offered only while in use, so the Layout list stays short.
     assert.ok(info.artLayoutsShown <= 1, id + ' shows ' + info.artLayoutsShown + ' art layouts');
   }
   await page.waitForFunction(() => Konva.stages[0].find(n => /^art-/.test(String(n.name && n.name()))).length >= 2);
 
-  // Holiday Style 3: the photo area is an empty frame, not a stock photo.
-  await page.evaluate(() => LumaStudio.applyDesignTemplate('holiday-style-3'));
+  // Blush Gingham Scallop: the photo area is an empty frame, not a stock photo.
+  await page.evaluate(() => LumaStudio.applyDesignTemplate('classic-blush-birthday'));
   const h3 = await page.evaluate(() => { const st = LumaStudio.getState(); return { slot: Object.values(st.slots)[0], layout: LumaStudio.currentTemplate().slots[0] }; });
   assert.equal(h3.slot.photoId, null);
-  assert.ok(h3.layout.w > 0.99 && h3.layout.h > 0.5, 'full-width photo frame');
+  assert.ok(h3.layout.w >= 0.78 && h3.layout.h >= 0.72, 'large photo frame');
 
-  // Two-Photo Plaid fills both frames and exports at print size with the art.
-  await page.evaluate(() => LumaStudio.applyDesignTemplate('classic-two-photo-plaid'));
+  // Butter Sage Two-Photo fills both frames and exports at print size with the art.
+  await page.evaluate(() => LumaStudio.applyDesignTemplate('classic-butter-baby'));
   const a = path.join(dir, 'plaid-a.png'); const b = path.join(dir, 'plaid-b.png');
   writeSolidPng(a, 1200, 900, [180, 40, 40]);
   writeSolidPng(b, 1400, 900, [40, 120, 60]);
@@ -2243,7 +2241,7 @@ test('Luma card templates load in their groups with art, empty photo frames and 
   });
   await page.evaluate(() => { const d = document.querySelector('#ls-crop-done'); const bar = document.querySelector('#ls-crop-bar'); if (d && bar && !bar.hidden) d.click(); });
   // Edit the greeting, name and year through the studio's own text box.
-  for (const [role, value] of [['greeting', 'Happy Holidays'], ['from', 'The Lee Family'], ['year', '2027']]) {
+  for (const [role, value] of [['greeting', 'WELCOME HOME'], ['name', 'Baby Lee'], ['text', 'BORN 2027']]) {
     await page.evaluate(r => {
       const t = LumaStudio.getState().texts.find(x => x.role === r);
       const node = Konva.stages[0].findOne(n => n.name && String(n.name()) === 'text-' + t.id);
@@ -2253,7 +2251,7 @@ test('Luma card templates load in their groups with art, empty photo frames and 
     await page.$eval('#ls-text', (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, value);
   }
   const texts = await page.evaluate(() => LumaStudio.getState().texts.map(t => t.text));
-  for (const v of ['Happy Holidays', 'The Lee Family', '2027']) assert.ok(texts.includes(v), v);
+  for (const v of ['WELCOME HOME', 'Baby Lee', 'BORN 2027']) assert.ok(texts.includes(v), v);
   const out = await page.evaluate(async () => {
     const o = await LumaStudio.exportDesign();
     return { w: o.width, h: o.height, size: o.file && o.file.size, caps: LumaStudio.memoryCaps() };
@@ -2264,7 +2262,7 @@ test('Luma card templates load in their groups with art, empty photo frames and 
   assert.ok(out.w * out.h <= out.caps.maxCanvasPixels);
 
   // Picking a plain background swaps out the pattern but keeps the label and ornaments.
-  await page.evaluate(() => LumaStudio.applyDesignTemplate('classic-buffalo-check'));
+  await page.evaluate(() => LumaStudio.applyDesignTemplate('classic-blush-birthday'));
   await page.evaluate(() => { if (LumaStudio.setMobileTab) LumaStudio.setMobileTab('bg'); document.querySelector('#ls-bgs .ls-swatch[aria-label="Navy"]').click(); });
   const art = await page.evaluate(() => LumaStudio.getState().art);
   assert.equal(art.bg, false);
@@ -2273,67 +2271,39 @@ test('Luma card templates load in their groups with art, empty photo frames and 
   await page.close();
 });
 
-test('Classic Holiday v2 templates use large photo frames and nothing is stretched', { timeout: 180000 }, async () => {
+test('Christmas templates are removed from the studio and the Holiday Cards page', { timeout: 120000 }, async () => {
   const page = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/order.html`);
   page.on('dialog', d => d.dismiss());
   await page.click('#open-studio-card');
   await waitForStudio(page);
   await page.waitForFunction(() => document.querySelector('#ls-stage-host canvas'));
-  // Minimum frame size per template, as fractions of the 5x7 card (v1 frames were about a quarter of the card).
-  const expected = {
-    'classic-sage-gingham': { slots: 1, minW: 0.78, minH: 0.66 },
-    'classic-navy-tartan': { slots: 1, minW: 0.84, minH: 0.68 },
-    'classic-buffalo-check': { slots: 1, minW: 0.72, minH: 0.72 },
-    'classic-green-tartan': { slots: 1, minW: 0.80, minH: 0.57 },
-    'classic-candy-cane': { slots: 1, minW: 0.75, minH: 0.74 },
-    'classic-two-photo-plaid': { slots: 2, minW: 0.42, minH: 0.63 }
-  };
-  for (const [id, want] of Object.entries(expected)) {
-    const info = await page.evaluate(tid => {
-      LumaStudio.applyDesignTemplate(tid);
-      const tpl = LumaStudio.currentTemplate();
-      const st = LumaStudio.getState();
-      return { slots: tpl.slots, empty: Object.values(st.slots).every(s => !s.photoId), stickers: (st.stickers || []).length, texts: st.texts.map(t => ({ role: t.role, text: t.text, y: t.y })) };
-    }, id);
-    assert.equal(info.slots.length, want.slots, id);
-    let area = 0;
-    for (const s of info.slots) {
-      assert.equal(s.shape, undefined, id + ' frames are plain rectangles');
-      assert.ok(s.w >= want.minW && s.h >= want.minH, id + ' frame too small ' + JSON.stringify(s));
-      assert.ok(s.x >= 0 && s.y >= 0 && s.x + s.w <= 1 && s.y + s.h <= 1, id + ' frame on the card');
-      area += s.w * s.h;
-    }
-    assert.ok(area >= 0.5, id + ' photos fill most of the card: ' + area.toFixed(2));
-    assert.equal(info.empty, true, id);
-    assert.equal(info.stickers, 0, id);
-    assert.ok(info.texts.some(t => t.role === 'from' && t.text === 'Your Family Name'), id);
-    // Words sit outside the photo frames so the photo is never covered.
-    for (const t of info.texts) {
-      for (const s of info.slots) assert.ok(t.y + 0.01 < s.y || t.y >= s.y + s.h - 0.005, `${id} ${t.role} overlaps the photo`);
+  const info = await page.evaluate(() => ({
+    ids: LumaStudio.designTemplates().map(t => t.id),
+    groups: [...document.querySelectorAll('#ls-tpl-filters [data-tpl-filter]')].map(b => b.getAttribute('data-tpl-filter'))
+  }));
+  assert.equal(info.ids.length, 23);
+  for (const id of CHRISTMAS_TEMPLATE_IDS) {
+    assert.equal(info.ids.includes(id), false, id + ' is removed from the studio');
+    for (const f of [`img/template-thumbs/${id}-front.jpg`, `img/template-thumbs/${id}-front-lg.jpg`]) {
+      assert.equal(fs.existsSync(path.join(__dirname, '..', 'public', f)), false, f + ' removed');
     }
   }
-  // A photo dropped in keeps its aspect ratio (cropped to fill, never stretched), and the export is print size.
-  await page.evaluate(() => LumaStudio.applyDesignTemplate('classic-candy-cane'));
-  const wide = path.join(dir, 'v2-wide.png');
-  writeSolidPng(wide, 1800, 900, [120, 30, 40]);
-  await (await page.$('#ls-file')).uploadFile(wide);
-  await page.waitForFunction(() => Object.values(LumaStudio.getState().slots).some(s => s.photoId), { timeout: 30000 });
-  const fit = await page.evaluate(() => {
-    const node = Konva.stages[0].find(n => n.getClassName && n.getClassName() === 'Image' && !/^art-/.test(String(n.name && n.name())))
-      .filter(n => n.image() && n.image().width >= 100)[0];
-    const img = node.image();
-    return { src: img.width / img.height, drawn: (node.width() * node.scaleX()) / (node.height() * node.scaleY()) };
-  });
-  assert.ok(Math.abs(fit.src - fit.drawn) < 0.02, 'photo is not stretched ' + JSON.stringify(fit));
-  const out = await page.evaluate(async () => { const o = await LumaStudio.exportDesign(); return { w: o.width, h: o.height }; });
-  assert.deepEqual(out, { w: 1500, h: 2100 });
-  // The public sample previews are the v2 renders (5:7, sized for the gallery and the lightbox).
-  for (const id of Object.keys(expected)) {
-    for (const [f, w] of [[`${id}-480.jpg`, 480], [`${id}-960.jpg`, 960]]) {
-      const buf = fs.readFileSync(path.join(__dirname, '..', 'public', 'img', 'card-designs', f));
-      const dims = jpegSize(buf);
-      assert.deepEqual(dims, { w, h: Math.round(w * 1.4) }, f);
-    }
+  for (const g of ['classic-holiday', 'modern-holiday']) assert.equal(info.groups.includes(g), false, g + ' filter removed');
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'img', 'template-thumbs', 'manifest.json'), 'utf8'));
+  assert.deepEqual(manifest.map(m => m.id).sort(), [...info.ids].sort(), 'thumbnail manifest matches the studio catalog');
+  for (const m of manifest) for (const k of ['front', 'frontLg', 'back', 'backLg']) if (m[k]) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', m[k])), m[k]);
+  // An old deep link to a removed template still opens the studio, just without that template.
+  const old = await pageAt(390, 844, `http://127.0.0.1:${PORT}/order.html?type=invitations&design=card&template=classic-christmas`);
+  await waitForStudio(old);
+  await old.waitForSelector('#luma-studio:not([hidden])');
+  assert.notEqual(await old.evaluate(() => LumaStudio.getState() && LumaStudio.getState().designTemplateId), 'classic-christmas');
+  assert.equal(old.__errors, undefined, (old.__errors || []).join(','));
+  await old.close();
+  for (const root of ['public', 'static-site']) {
+    const html = fs.readFileSync(path.join(__dirname, '..', root, 'holiday-cards.html'), 'utf8');
+    for (const id of CHRISTMAS_TEMPLATE_IDS) assert.equal(html.includes(id), false, root + ' holiday-cards ' + id);
+    assert.doesNotMatch(html, /merry christmas|feliz navidad|classic holiday|modern holiday/i, root);
+    assert.match(html, /23 templates/);
   }
   assert.equal(page.__errors, undefined, (page.__errors || []).join(','));
   await page.close();
@@ -2438,6 +2408,9 @@ test('print templates show on their pages with compressed previews and real orde
     }
   }
   const page = await pageAt(390, 844, `http://127.0.0.1:${PORT}/templates.html`);
+  // The poster sits further down now that the free templates are above it; let its lazy preview load first.
+  await page.$eval('[data-lightbox="poster-sale-11x17"]', el => el.scrollIntoView({ block: 'center' }));
+  await page.waitForFunction(() => { const i = document.querySelector('[data-lightbox="poster-sale-11x17"] img'); return i.complete && i.naturalWidth > 0; });
   await page.click('[data-lightbox="poster-sale-11x17"]');
   await page.waitForFunction(() => document.querySelector('#design-lightbox').open && document.querySelector('#lb-img').complete);
   const lb = await page.evaluate(() => ({ name: document.querySelector('#lb-name').textContent, src: document.querySelector('#lb-img').getAttribute('src'), cta: document.querySelector('#lb-link').textContent, w: document.querySelector('#lb-img').naturalWidth }));
@@ -2449,9 +2422,9 @@ test('print templates show on their pages with compressed previews and real orde
 });
 
 test('a phone opens a Luma card template from a deep link and stays within memory limits', { timeout: 180000 }, async () => {
-  const page = await pageAt(390, 844, `http://127.0.0.1:${PORT}/order.html?type=invitations&design=card&template=classic-sage-gingham`);
+  const page = await pageAt(390, 844, `http://127.0.0.1:${PORT}/order.html?type=invitations&design=card&template=classic-blush-birthday`);
   await waitForStudio(page);
-  await page.waitForFunction(() => LumaStudio.getState() && LumaStudio.getState().designTemplateId === 'classic-sage-gingham', { timeout: 30000 });
+  await page.waitForFunction(() => LumaStudio.getState() && LumaStudio.getState().designTemplateId === 'classic-blush-birthday', { timeout: 30000 });
   await page.waitForFunction(() => Konva.stages[0] && Konva.stages[0].find(n => /^art-/.test(String(n.name && n.name()))).length >= 3, { timeout: 15000 });
   const info = await page.evaluate(() => ({
     caps: LumaStudio.memoryCaps(),
@@ -2485,7 +2458,7 @@ test('Holiday Cards shows the sample designs with a lightbox and studio links', 
       link: el.querySelector('a').textContent,
       linkH: Math.round(el.querySelector('a').getBoundingClientRect().height)
     })));
-    assert.equal(cards.length, 16);
+    assert.equal(cards.length, 6);
     assert.deepEqual([...cards.map(c => c.id)].sort(), [...CARD_TEMPLATE_IDS].sort());
     for (const c of cards) {
       assert.equal(c.href, `order.html?type=invitations&design=card&template=${c.id}`);
@@ -2500,15 +2473,15 @@ test('Holiday Cards shows the sample designs with a lightbox and studio links', 
       }
     }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1), false);
-    await page.click('[data-lightbox="classic-candy-cane"]');
+    await page.click('[data-lightbox="classic-blush-birthday"]');
     await page.waitForFunction(() => document.querySelector('#design-lightbox').open);
     let lb = await page.evaluate(() => ({ name: document.querySelector('#lb-name').textContent, src: document.querySelector('#lb-img').getAttribute('src'), href: document.querySelector('#lb-link').getAttribute('href') }));
-    assert.equal(lb.name, 'Candy Cane Stripe');
-    assert.equal(lb.src, 'img/card-designs/classic-candy-cane-960.jpg');
-    assert.match(lb.href, /template=classic-candy-cane$/);
+    assert.equal(lb.name, 'Blush Gingham Scallop · Birthday');
+    assert.equal(lb.src, 'img/card-designs/classic-blush-birthday-960.jpg');
+    assert.match(lb.href, /template=classic-blush-birthday$/);
     await page.click('.lightbox-nav[data-dir="1"]');
     lb = await page.evaluate(() => document.querySelector('#lb-name').textContent);
-    assert.equal(lb, 'Two-Photo Plaid');
+    assert.equal(lb, 'Navy Gold Ticket · Birthday');
     await page.waitForFunction(() => document.querySelector('#lb-img').complete);
     await shot(page, 'holiday-lightbox-' + label);
     await page.keyboard.press('Escape');
@@ -2518,8 +2491,8 @@ test('Holiday Cards shows the sample designs with a lightbox and studio links', 
   }
   // "Design this in studio" opens that template in the studio.
   const go = await pageAt(1280, 900, `http://127.0.0.1:${PORT}/holiday-cards.html`);
-  await go.click('#designs a[href$="template=holiday-style-4"]');
-  await go.waitForFunction(() => window.LumaStudio && LumaStudio.getState() && LumaStudio.getState().designTemplateId === 'holiday-style-4', { timeout: 45000 });
+  await go.click('#designs a[href$="template=classic-butter-baby"]');
+  await go.waitForFunction(() => window.LumaStudio && LumaStudio.getState() && LumaStudio.getState().designTemplateId === 'classic-butter-baby', { timeout: 45000 });
   assert.equal(await go.evaluate(() => LumaStudio.getState().product), 'card');
   await go.close();
 });
@@ -2560,7 +2533,7 @@ test('template gallery uses static thumbnails and does not spawn a Konva stage p
       crashBanner: !!crash
     }
   })
-  assert.equal(info.count, 36)
+  assert.equal(info.count, 23)
   assert.equal(info.allStatic, true, 'gallery should use pre-rendered thumbs, got ' + info.thumbs.slice(0, 3).join(','))
   assert.ok(info.stages <= 2, 'too many Konva stages: ' + info.stages)
   assert.ok(info.pixelRatio <= 2)
@@ -2568,10 +2541,10 @@ test('template gallery uses static thumbnails and does not spawn a Konva stage p
   assert.equal(info.cap.maxLongEdge, 4096)
   assert.ok(info.cap.maxCanvasPixels <= 16000000)
   assert.equal(info.crashBanner, true)
-  await page.click('#ls-tpl-grid [data-design-template="classic-christmas"]')
+  await page.click('#ls-tpl-grid [data-design-template="navy-winter"]')
   await page.waitForSelector('#ls-tpl-preview:not([hidden])')
   const previewSrc = await page.$eval('#ls-tpl-preview-img', el => el.getAttribute('src'))
-  assert.match(previewSrc, /img\/template-thumbs\/classic-christmas-front-lg\.jpg/)
+  assert.match(previewSrc, /img\/template-thumbs\/navy-winter-front-lg\.jpg/)
   await page.close()
 })
 
@@ -2651,3 +2624,83 @@ test('large phone-studio photos are downscaled for editing and export stays with
   await page.screenshot({ path: '/workspace/editor-shots/phone-studio-stress.png', fullPage: false })
   await page.close()
 })
+
+const DEC28_TEMPLATES = [
+  { slug: 'valentine-arch-card-5x7', pages: 2, pdfPages: 2, order: 'order.html?type=invitations' },
+  { slug: 'birthday-citrus-riso-card-5x7', pages: 2, pdfPages: 2, order: 'order.html?type=invitations' },
+  { slug: 'mini-photo-book-2026-year-in-review-5.5x8.5', pages: 8, pdfPages: 8, order: 'contact.html' }
+];
+
+test('Dec 28 free templates offer print-ready PDFs and editable .docx files with clean metadata', { timeout: 180000 }, async () => {
+  for (const root of ['public', 'static-site']) {
+    const base = path.join(__dirname, '..', root);
+    const html = fs.readFileSync(path.join(base, 'templates.html'), 'utf8');
+    assert.match(html, /id="free-templates"/);
+    assert.doesNotMatch(html, /luma-social|PHOTO BOOKS FROM|guerrero/i, root + ' skips the internal social set and personal names');
+    for (const t of DEC28_TEMPLATES) {
+      for (const ext of ['proof.pdf', 'editable.docx']) {
+        const rel = `templates/dec28/${t.slug}-${ext}`;
+        assert.ok(html.includes(`href="${rel}" download`), root + ' links ' + rel);
+        const buf = fs.readFileSync(path.join(base, rel));
+        assert.doesNotMatch(buf.toString('latin1'), /guerrero|moroni/i, rel + ' carries no personal name');
+        if (ext === 'proof.pdf') {
+          assert.equal(buf.subarray(0, 5).toString(), '%PDF-');
+          assert.equal(buf.includes(Buffer.from('DCTDecode')), false, rel + ' has no JPEG streams');
+          const info = buf.toString('latin1').match(/\/(Title|Author|Creator|Producer|Subject|Keywords)\s*\(/g) || [];
+          assert.deepEqual(info, [], rel + ' metadata stripped');
+        } else {
+          const core = buf.toString('latin1');
+          assert.ok(core.startsWith('PK'), rel + ' is a docx zip');
+        }
+      }
+    }
+    for (const f of fs.readdirSync(path.join(base, 'templates', 'dec28'))) assert.equal(DEC28_TEMPLATES.some(t => f.startsWith(t.slug)), true, 'unexpected file ' + f);
+  }
+  for (const base of [`http://127.0.0.1:${PORT}`, `http://127.0.0.1:${STATIC_PORT}`]) {
+    for (const t of DEC28_TEMPLATES) {
+      for (const ext of ['proof.pdf', 'editable.docx']) {
+        const res = await fetch(`${base}/templates/dec28/${t.slug}-${ext}`);
+        assert.equal(res.status, 200, `${base} ${t.slug} ${ext}`);
+      }
+    }
+  }
+  for (const [width, height] of [[1280, 900], [390, 844]]) {
+    const page = await pageAt(width, height, `http://127.0.0.1:${PORT}/templates.html`);
+    await page.waitForSelector('#free-templates .free-card');
+    const shown = await page.evaluate(() => ({
+      cards: [...document.querySelectorAll('#free-templates .free-card')].map(c => ({
+        name: c.querySelector('.design-name').textContent,
+        meta: c.querySelector('.design-meta').textContent,
+        links: [...c.querySelectorAll('a')].map(a => ({ href: a.getAttribute('href'), text: a.textContent, h: Math.round(a.getBoundingClientRect().height), download: a.hasAttribute('download') })),
+        imgs: [...c.querySelectorAll('img')].map(i => ({ src: i.getAttribute('src'), ok: i.complete ? i.naturalWidth > 0 : true })),
+        text: c.textContent
+      })),
+      bookPages: document.querySelectorAll('#free-templates .free-pages figure').length,
+      overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+      christmas: /christmas|feliz navidad/i.test(document.body.innerText)
+    }));
+    assert.equal(shown.cards.length, 3);
+    assert.deepEqual(shown.cards.map(c => c.meta), ['5×7 in · front and back', '5×7 in · front and back', '5.5×8.5 in · 8 pages']);
+    assert.equal(shown.bookPages, 8);
+    shown.cards.forEach((c, i) => {
+      const t = DEC28_TEMPLATES[i];
+      assert.deepEqual(c.links.map(l => l.href), [`templates/dec28/${t.slug}-proof.pdf`, `templates/dec28/${t.slug}-editable.docx`, t.order]);
+      assert.deepEqual(c.links.map(l => l.download), [true, true, false]);
+      for (const l of c.links) assert.ok(l.h >= 44, c.name + ' tap target ' + l.h);
+      assert.doesNotMatch(c.text, /\$\d/, c.name + ' shows no invented price');
+      for (const im of c.imgs) {
+        assert.match(im.src, /^img\/templates\/dec28\//);
+        assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', im.src)), im.src);
+      }
+    });
+    assert.equal(shown.overflow, false, 'templates page fits ' + width);
+    assert.equal(shown.christmas, false);
+    // Lightbox opens the larger preview for a new template.
+    await page.click('[data-lightbox="valentine-arch-card-5x7-front"]');
+    await page.waitForFunction(() => document.querySelector('#design-lightbox').open && document.querySelector('#lb-img').complete);
+    const lb = await page.evaluate(() => ({ src: document.querySelector('#lb-img').getAttribute('src'), w: document.querySelector('#lb-img').naturalWidth, cta: document.querySelector('#lb-link').textContent }));
+    assert.deepEqual(lb, { src: 'img/templates/dec28/valentine-arch-card-5x7-front-960.jpg', w: 960, cta: 'Download print-ready PDF' });
+    assert.equal(page.__errors, undefined, (page.__errors || []).join(','));
+    await page.close();
+  }
+});

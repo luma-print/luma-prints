@@ -31,7 +31,7 @@ Node 18+. Without `STRIPE_SECRET_KEY` the site runs in **demo mode**: orders are
 
 ## Design studio templates
 
-- Templates live in `public/studio-templates.js` (groups: Classic Holiday, Modern Holiday, Birthday, Thank You, Baby, More Holiday, Celebrations, Prints).
+- Templates live in `public/studio-templates.js` (groups: Birthday, Thank You, Baby, More Holiday, Celebrations, Prints).
 - The Luma card designs draw their patterns and ornaments from `public/studio-art.js` (original SVG artwork, no third-party assets). Templates never include stickers.
 - Gallery thumbnails are static JPEGs in `public/img/template-thumbs/`. Rebuild with `node scripts/render-template-thumbs.js` (set `THUMB_ONLY=id1,id2` to redo only some).
 - Open a template directly: `order.html?type=invitations&design=card&template=<id>`.
